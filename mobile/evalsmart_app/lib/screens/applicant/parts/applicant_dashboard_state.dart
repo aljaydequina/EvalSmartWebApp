@@ -33,6 +33,11 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   int? _uploadingRequirementId;
 
+  // NEW: files selected in the single Dropbox
+  final List<Map<String, dynamic>> _pendingRequirementFiles = [];
+
+  bool _isUploadingRequirementFiles = false;
+
   @override
   void initState() {
     super.initState();
@@ -42,9 +47,6 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
     _loadMyResults();
     _loadApplicantAdmissionIntakes();
   }
-
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -58,21 +60,6 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
       ),
     );
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   Widget _functionCard(
     IconData icon,
@@ -97,9 +84,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
         child: Row(
           children: [
             Icon(icon, color: AppColors.primaryStart),
-
             const SizedBox(width: 14),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,9 +97,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
                       color: AppColors.textDark,
                     ),
                   ),
-
                   const SizedBox(height: 3),
-
                   Text(
                     subtitle,
                     style: const TextStyle(
@@ -125,62 +108,13 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
                 ],
               ),
             ),
-
-            const Icon(Icons.chevron_right, color: AppColors.textGray),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.textGray,
+            ),
           ],
         ),
       ),
     );
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

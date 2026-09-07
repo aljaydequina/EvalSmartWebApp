@@ -1591,6 +1591,9 @@ class AdmissionExamBookScheduleView(
         request,
         schedule_id,
     ):
+        from datetime import datetime
+        from django.utils import timezone
+
         applicant = request.user
 
         # =====================================================
@@ -1615,17 +1618,16 @@ class AdmissionExamBookScheduleView(
             return Response(
                 {
                     'error':
-                        'Schedule not found.'
+                        'Schedule not found or '
+                        'is no longer active.'
                 },
-                status=(
-                    status.HTTP_404_NOT_FOUND
-                ),
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         exam = schedule.exam
 
         # =====================================================
-        # CHECK IF EXAM HAS ADMISSION INTAKE
+        # CHECK ADMISSION INTAKE
         # =====================================================
 
         if exam.intake is None:
@@ -1635,18 +1637,17 @@ class AdmissionExamBookScheduleView(
                         'This admission exam is not '
                         'linked to an admission intake.'
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # =====================================================
-        # APPLICANT APPLICATION CHECK
+        # CHECK APPLICANT APPLICATION
         # =====================================================
 
         try:
             application = (
-                ApplicantApplication.objects
+                ApplicantApplication
+                .objects
                 .get(
                     applicant=applicant,
                     intake=exam.intake,
@@ -1660,13 +1661,11 @@ class AdmissionExamBookScheduleView(
                         'You have not applied to the '
                         'admission intake for this exam.'
                 },
-                status=(
-                    status.HTTP_403_FORBIDDEN
-                ),
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # =====================================================
-        # APPLICANT VERIFICATION CHECK
+        # VERIFIED APPLICANTS ONLY
         # =====================================================
 
         if (
@@ -1682,36 +1681,49 @@ class AdmissionExamBookScheduleView(
                         'Your admission requirements '
                         'must be verified before you '
                         'can book this examination.',
-
                     'verification_status':
                         application.verification_status,
                 },
-                status=(
-                    status.HTTP_403_FORBIDDEN
-                ),
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # =====================================================
-        # CHECK SCHEDULE CAPACITY
+        # CHECK BOOKING DEADLINE
         # =====================================================
 
-        if (
-            schedule.bookings.count()
-            >=
-            schedule.capacity
-        ):
+        now = timezone.now()
+
+        if schedule.booking_deadline:
+            booking_closes_at = (
+                schedule.booking_deadline
+            )
+        else:
+            booking_closes_at = datetime.combine(
+                schedule.schedule_date,
+                schedule.start_time,
+            )
+
+            if timezone.is_naive(
+                booking_closes_at
+            ):
+                booking_closes_at = (
+                    timezone.make_aware(
+                        booking_closes_at
+                    )
+                )
+
+        if now >= booking_closes_at:
             return Response(
                 {
                     'error':
-                        'This schedule is full.'
+                        'Booking for this schedule '
+                        'is already closed.'
                 },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # =====================================================
-        # PREVENT DUPLICATE BOOKING
+        # FIND EXISTING BOOKING FOR THIS EXAM
         # =====================================================
 
         existing = (
@@ -1724,20 +1736,79 @@ class AdmissionExamBookScheduleView(
             .first()
         )
 
-        if existing:
+        # Same schedule already selected
+        if (
+            existing is not None
+            and
+            existing.schedule_id == schedule.id
+        ):
             return Response(
-                {
-                    'error':
-                        'You already selected '
-                        'a schedule for this exam.'
-                },
-                status=(
-                    status.HTTP_400_BAD_REQUEST
-                ),
+                AdmissionExamBookingSerializer(
+                    existing
+                ).data,
+                status=status.HTTP_200_OK,
             )
 
         # =====================================================
-        # CREATE BOOKING
+        # CHECK NEW SCHEDULE CAPACITY
+        # =====================================================
+
+        booked_count = (
+            AdmissionExamBooking
+            .objects
+            .filter(
+                schedule=schedule
+            )
+            .count()
+        )
+
+        if booked_count >= schedule.capacity:
+            return Response(
+                {
+                    'error':
+                        'This schedule is full.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # =====================================================
+        # CHANGE EXISTING SCHEDULE
+        # =====================================================
+
+        if existing is not None:
+            old_schedule_id = (
+                existing.schedule_id
+            )
+
+            existing.schedule = schedule
+
+            existing.save(
+                update_fields=[
+                    'schedule',
+                ]
+            )
+
+            response_data = (
+                AdmissionExamBookingSerializer(
+                    existing
+                ).data
+            )
+
+            response_data[
+                'booking_changed'
+            ] = True
+
+            response_data[
+                'previous_schedule_id'
+            ] = old_schedule_id
+
+            return Response(
+                response_data,
+                status=status.HTTP_200_OK,
+            )
+
+        # =====================================================
+        # CREATE FIRST BOOKING
         # =====================================================
 
         booking = (
@@ -1749,14 +1820,21 @@ class AdmissionExamBookScheduleView(
             )
         )
 
-        return Response(
+        response_data = (
             AdmissionExamBookingSerializer(
                 booking
-            ).data,
-            status=(
-                status.HTTP_201_CREATED
-            ),
+            ).data
         )
+
+        response_data[
+            'booking_changed'
+        ] = False
+
+        return Response(
+            response_data,
+            status=status.HTTP_201_CREATED,
+        )
+
 class GenerateAdmissionPaperView(
     APIView
 ):
@@ -4799,16 +4877,20 @@ class AcademicResultDetailView(
             .none()
         )
 
-class MyAdmissionScheduleBookingView(APIView):
+class MyAdmissionScheduleBookingView(
+    APIView
+):
     permission_classes = [
         IsApplicant,
     ]
 
-    def get(self, request):
+    def get(
+        self,
+        request,
+    ):
         applicant = request.user
 
-
-        booking = (
+        bookings = (
             AdmissionExamBooking.objects
             .filter(
                 applicant=applicant
@@ -4816,47 +4898,64 @@ class MyAdmissionScheduleBookingView(APIView):
             .select_related(
                 'schedule',
                 'schedule__exam',
+                'schedule__exam__intake',
             )
             .order_by(
                 '-id'
             )
-            .first()
         )
 
-        if booking is None:
-            return Response(
-                {
-                    'booking': None
-                },
-                status=status.HTTP_200_OK,
-            )
+        data = []
+
+        for booking in bookings:
+            schedule = booking.schedule
+            exam = schedule.exam
+
+            data.append({
+                'id':
+                    booking.id,
+
+                'schedule_id':
+                    schedule.id,
+
+                'exam_id':
+                    exam.id,
+
+                'exam_title':
+                    exam.title,
+
+                'schedule_date':
+                    schedule.schedule_date,
+
+                'start_time':
+                    schedule.start_time,
+
+                'end_time':
+                    schedule.end_time,
+
+                'booking_deadline':
+                    schedule.booking_deadline,
+
+                'is_active':
+                    schedule.is_active,
+            })
 
         return Response(
             {
-                'booking': {
-                    'id': booking.id,
-                    'schedule_id':
-                        booking.schedule.id,
+                # Keep old field so existing
+                # Flutter code remains compatible.
+                'booking':
+                    data[0]
+                    if data
+                    else None,
 
-                    'exam_id':
-                        booking.schedule.exam.id,
-
-                    'exam_title':
-                        booking.schedule.exam.title,
-
-                    'schedule_date':
-                        booking.schedule.schedule_date,
-
-                    'start_time':
-                        booking.schedule.start_time,
-
-                    'end_time':
-                        booking.schedule.end_time,
-                }
+                # New field for multiple admission exams.
+                'bookings':
+                    data,
             },
             status=status.HTTP_200_OK,
         )
-
+    
 class AssignQuestionsToSectionView(APIView):
     permission_classes = [
         IsOSASOrAdmin,

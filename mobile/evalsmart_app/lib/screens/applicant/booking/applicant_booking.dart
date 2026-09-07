@@ -254,6 +254,15 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
 
         final bool isOtherSchedule = hasBooking && !isSelected;
 
+        final bool isBookingOpen = schedule['is_booking_open'] == true;
+
+        final bool canBook = schedule['can_book'] == true;
+
+        final String verificationStatus =
+            schedule['verification_status']?.toString() ?? '';
+
+        final bool notVerified = verificationStatus != 'VERIFIED';
+
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 10),
@@ -377,7 +386,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                 const OutlinedButton(onPressed: null, child: Text('Selected'))
               else
                 ElevatedButton(
-                  onPressed: isFull || isOtherSchedule
+                  onPressed: isFull || !isBookingOpen || !canBook
                       ? null
                       : () {
                           _confirmScheduleBooking(exam, schedule);
@@ -387,8 +396,12 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                     foregroundColor: Colors.white,
                   ),
                   child: Text(
-                    isOtherSchedule
-                        ? 'Unavailable'
+                    !isBookingOpen
+                        ? 'Closed'
+                        : notVerified
+                        ? 'Verification Required'
+                        : isOtherSchedule
+                        ? 'Change Schedule'
                         : isFull
                         ? 'Full'
                         : 'Select Schedule',
@@ -429,7 +442,13 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
 
               const SizedBox(height: 14),
 
-              const Text('Are you sure you want to select this schedule?'),
+              Text(
+                _myBooking != null &&
+                        _myBooking?['schedule_id'] != schedule['id']
+                    ? 'You already have a selected schedule. '
+                          'Do you want to change it to this schedule?'
+                    : 'Are you sure you want to select this schedule?',
+              ),
             ],
           ),
           actions: [
@@ -610,5 +629,4 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       ),
     );
   }
-
 }

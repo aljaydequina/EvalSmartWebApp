@@ -1736,13 +1736,23 @@ class AuthService {
       },
     );
 
-    final data = jsonDecode(response.body);
+    dynamic data;
 
-    if (response.statusCode == 201) {
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
       return Map<String, dynamic>.from(data);
     }
 
-    throw Exception('Failed to book exam schedule: $data');
+    final message = data is Map && data['error'] != null
+        ? data['error'].toString()
+        : 'Failed to book exam schedule.';
+
+    throw Exception(message);
   }
 
   static Future<Map<String, dynamic>?> getMyAdmissionBooking(

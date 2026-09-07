@@ -13,6 +13,7 @@ from .models import (
     AdmissionExamSection,
     AdmissionResultAnswer,
 
+
     # Academic
     AcademicTest,
     AcademicBloomBlueprint,
@@ -22,7 +23,7 @@ from .models import (
     AcademicResult,
     AcademicTestSection,
 )
-
+from accounts.models import ApplicantApplication
 from .bloom_classifier import classify_bloom_question
 
 
@@ -570,6 +571,18 @@ class AdmissionExamScheduleSerializer(
         serializers.SerializerMethodField()
     )
 
+    is_booking_open = (
+        serializers.SerializerMethodField()
+    )
+
+    verification_status = (
+        serializers.SerializerMethodField()
+    )
+
+    can_book = (
+        serializers.SerializerMethodField()
+    )
+
     class Meta:
         model = AdmissionExamSchedule
 
@@ -586,8 +599,14 @@ class AdmissionExamScheduleSerializer(
             'capacity',
             'is_active',
 
+            'booking_deadline',
+            'is_booking_open',
+
             'booked_count',
             'available_slots',
+
+            'verification_status',
+            'can_book',
         ]
 
         read_only_fields = [
@@ -595,6 +614,9 @@ class AdmissionExamScheduleSerializer(
             'exam_title',
             'booked_count',
             'available_slots',
+            'is_booking_open',
+            'verification_status',
+            'can_book',
         ]
 
     def get_booked_count(
@@ -614,6 +636,151 @@ class AdmissionExamScheduleSerializer(
         return max(
             obj.capacity - booked_count,
             0,
+        )
+
+    def get_is_booking_open(
+        self,
+        obj,
+    ):
+        from datetime import datetime
+        from django.utils import timezone
+
+        if not obj.is_active:
+            return False
+
+        now = timezone.now()
+
+        # If OSAS/Admin manually sets a deadline,
+        # use that deadline.
+        if obj.booking_deadline:
+            return now < obj.booking_deadline
+
+        # Otherwise automatically close when
+        # the actual exam schedule starts.
+        schedule_datetime = datetime.combine(
+            obj.schedule_date,
+            obj.start_time,
+        )
+
+        if timezone.is_naive(
+            schedule_datetime
+        ):
+            schedule_datetime = (
+                timezone.make_aware(
+                    schedule_datetime
+                )
+            )
+
+        return now < schedule_datetime
+
+    def get_verification_status(
+        self,
+        obj,
+    ):
+        request = self.context.get(
+            'request'
+        )
+
+        if (
+            request is None
+            or not request.user.is_authenticated
+        ):
+            return None
+
+        user = request.user
+
+        if getattr(
+            user,
+            'role',
+            None,
+        ) != 'APPLICANT':
+            return None
+
+        if obj.exam.intake is None:
+            return 'NO_APPLICATION'
+
+        try:
+            application = (
+                ApplicantApplication.objects.get(
+                    applicant=user,
+                    intake=obj.exam.intake,
+                )
+            )
+
+            return (
+                application
+                .verification_status
+            )
+
+        except ApplicantApplication.DoesNotExist:
+            return 'NO_APPLICATION'
+
+    def get_can_book(
+        self,
+        obj,
+    ):
+        request = self.context.get(
+            'request'
+        )
+
+        if (
+            request is None
+            or not request.user.is_authenticated
+        ):
+            return False
+
+        user = request.user
+
+        if getattr(
+            user,
+            'role',
+            None,
+        ) != 'APPLICANT':
+            return False
+
+        if not self.get_is_booking_open(
+            obj
+        ):
+            return False
+
+        if (
+            obj.bookings.count()
+            >= obj.capacity
+        ):
+            # Applicant's currently selected
+            # schedule is still considered valid.
+            current_booking = (
+                AdmissionExamBooking.objects
+                .filter(
+                    applicant=user,
+                    schedule=obj,
+                )
+                .exists()
+            )
+
+            if not current_booking:
+                return False
+
+        if obj.exam.intake is None:
+            return False
+
+        try:
+            application = (
+                ApplicantApplication.objects.get(
+                    applicant=user,
+                    intake=obj.exam.intake,
+                )
+            )
+
+        except ApplicantApplication.DoesNotExist:
+            return False
+
+        return (
+            application.verification_status
+            ==
+            ApplicantApplication
+            .VerificationStatus
+            .VERIFIED
         )
 
     def validate(
@@ -647,6 +814,24 @@ class AdmissionExamScheduleSerializer(
             ),
         )
 
+        booking_deadline = attrs.get(
+            'booking_deadline',
+            getattr(
+                self.instance,
+                'booking_deadline',
+                None,
+            ),
+        )
+
+        schedule_date = attrs.get(
+            'schedule_date',
+            getattr(
+                self.instance,
+                'schedule_date',
+                None,
+            ),
+        )
+
         if (
             start_time
             and end_time
@@ -665,8 +850,41 @@ class AdmissionExamScheduleSerializer(
                     'than zero.'
             })
 
-        return attrs
+        if (
+            booking_deadline
+            and schedule_date
+            and start_time
+        ):
+            from datetime import datetime
+            from django.utils import timezone
 
+            schedule_datetime = (
+                datetime.combine(
+                    schedule_date,
+                    start_time,
+                )
+            )
+
+            if timezone.is_naive(
+                schedule_datetime
+            ):
+                schedule_datetime = (
+                    timezone.make_aware(
+                        schedule_datetime
+                    )
+                )
+
+            if (
+                booking_deadline
+                >= schedule_datetime
+            ):
+                raise serializers.ValidationError({
+                    'booking_deadline':
+                        'Booking deadline must be '
+                        'before the exam schedule starts.'
+                })
+
+        return attrs
 
 # =========================================================
 # ADMISSION BOOKING

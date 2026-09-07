@@ -154,13 +154,20 @@ class AdmissionExamSchedule(
         default=True
     )
 
+    # Optional custom deadline.
+    # If empty, booking automatically closes
+    # when the exam schedule starts.
+    booking_deadline = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
     def __str__(self):
         return (
             f'{self.exam.title} - '
             f'{self.schedule_date} '
             f'{self.start_time}'
         )
-
 
 # =========================================================
 # ADMISSION EXAM BOOKING

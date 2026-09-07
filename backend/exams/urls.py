@@ -22,6 +22,7 @@ from .views import (
 
     AdmissionExamBookingListView,
     AdmissionExamBookScheduleView,
+    MyAdmissionScheduleBookingView,
 
     GenerateAdmissionPaperView,
     GenerateAdmissionBatchPaperView,
@@ -194,6 +195,11 @@ urlpatterns = [
         'book/',
         AdmissionExamBookScheduleView.as_view(),
         name='admission-schedule-book',
+    ),
+    path(
+        'admission/my-booking/',
+        MyAdmissionScheduleBookingView.as_view(),
+        name='my-admission-booking',
     ),
 
     path(
