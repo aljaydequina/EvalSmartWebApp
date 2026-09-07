@@ -1,0 +1,334 @@
+from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
+from django.db import models
+
+
+# =========================================================
+# DEPARTMENT
+# =========================================================
+
+class Department(models.Model):
+    name = models.CharField(
+        max_length=100
+    )
+
+    code = models.CharField(
+        max_length=20,
+        unique=True
+    )
+
+    def __str__(self):
+        return (
+            f'{self.code} - '
+            f'{self.name}'
+        )
+
+class UserManager(DjangoUserManager):
+
+    def create_superuser(
+        self,
+        username,
+        email=None,
+        password=None,
+        **extra_fields
+    ):
+        extra_fields.setdefault(
+            'is_staff',
+            True
+        )
+
+        extra_fields.setdefault(
+            'is_superuser',
+            True
+        )
+
+        extra_fields.setdefault(
+            'is_active',
+            True
+        )
+
+        extra_fields['role'] = 'ADMIN'
+
+        return super().create_superuser(
+            username,
+            email,
+            password,
+            **extra_fields
+        )
+    
+# =========================================================
+# USER
+# =========================================================
+
+class User(AbstractUser):
+
+    class Role(models.TextChoices):
+        ADMIN = (
+            'ADMIN',
+            'ICTD Administrator'
+        )
+
+        OSAS = (
+            'OSAS',
+            'OSAS Admission Officer'
+        )
+
+        DEPT_HEAD = (
+            'DEPT_HEAD',
+            'Department Head'
+        )
+
+        INSTRUCTOR = (
+            'INSTRUCTOR',
+            'Instructor'
+        )
+
+        STUDENT = (
+            'STUDENT',
+            'Student'
+        )
+
+        APPLICANT = (
+            'APPLICANT',
+            'Applicant'
+        )
+
+    objects = UserManager()
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.STUDENT
+    )
+
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='users'
+    )
+
+    def __str__(self):
+        return (
+            f'{self.username} '
+            f'({self.role})'
+        )
+
+# =========================================================
+# APPLICANT APPLICATION
+# =========================================================
+
+class ApplicantApplication(models.Model):
+
+    class VerificationStatus(models.TextChoices):
+        NOT_SUBMITTED = (
+            'NOT_SUBMITTED',
+            'Not Submitted'
+        )
+
+        FOR_VERIFICATION = (
+            'FOR_VERIFICATION',
+            'For Verification'
+        )
+
+        INCOMPLETE = (
+            'INCOMPLETE',
+            'Incomplete'
+        )
+
+        VERIFIED = (
+            'VERIFIED',
+            'Verified'
+        )
+
+    applicant = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='applicant_applications',
+        limit_choices_to={
+            'role': User.Role.APPLICANT
+        }
+    )
+
+    intake = models.ForeignKey(
+        'exams.AdmissionIntake',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='applicant_applications'
+    )
+
+    verification_status = models.CharField(
+        max_length=30,
+        choices=VerificationStatus.choices,
+        default=VerificationStatus.NOT_SUBMITTED
+    )
+
+    submitted_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    verified_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    verified_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verified_applications'
+    )
+
+    remarks = models.TextField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'applicant',
+                    'intake',
+                ],
+                name='unique_applicant_per_intake'
+            )
+        ]
+
+    def __str__(self):
+        intake_title = (
+        self.intake.title
+        if self.intake
+        else 'No Intake'
+    )
+        return (
+            f'{self.applicant.username} - '
+            f'{intake_title} - '
+            f'{self.verification_status}'
+        )
+
+
+# =========================================================
+# ADMISSION REQUIREMENT
+# =========================================================
+
+class AdmissionRequirement(models.Model):
+
+    name = models.CharField(
+        max_length=150
+    )
+
+    description = models.TextField(
+        blank=True
+    )
+
+    is_required = models.BooleanField(
+        default=True
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return self.name
+
+
+# =========================================================
+# APPLICANT REQUIREMENT SUBMISSION
+# =========================================================
+
+class ApplicantRequirementSubmission(models.Model):
+
+    class ReviewStatus(models.TextChoices):
+        PENDING = (
+            'PENDING',
+            'Pending Review'
+        )
+
+        VALID = (
+            'VALID',
+            'Valid'
+        )
+
+        INVALID = (
+            'INVALID',
+            'Invalid'
+        )
+
+    application = models.ForeignKey(
+        ApplicantApplication,
+        on_delete=models.CASCADE,
+        related_name='requirement_submissions'
+    )
+
+    requirement = models.ForeignKey(
+        AdmissionRequirement,
+        on_delete=models.CASCADE,
+        related_name='submissions'
+    )
+
+    file = models.FileField(
+        upload_to='admission_requirements/'
+    )
+
+    review_status = models.CharField(
+        max_length=20,
+        choices=ReviewStatus.choices,
+        default=ReviewStatus.PENDING
+    )
+
+    remarks = models.TextField(
+        blank=True
+    )
+
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_requirement_submissions'
+    )
+
+    submitted_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'application',
+                    'requirement',
+                ],
+                name='unique_requirement_per_application'
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f'{self.application.applicant.username} - '
+            f'{self.requirement.name}'
+        )

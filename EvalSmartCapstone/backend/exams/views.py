@@ -1,0 +1,4965 @@
+from io import BytesIO
+
+import qrcode
+
+from accounts.permissions import IsOSASOrAdmin, IsApplicant
+
+from django.db import models
+from django.db.models import Count
+from django.db import transaction
+from django.http import HttpResponse
+
+from rest_framework import (
+    generics,
+    permissions,
+    status,
+)
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
+
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+
+import math
+
+from accounts.models import User, ApplicantApplication
+
+from subjects.models import (
+    Subject,
+    Enrollment,
+)
+
+from .models import (
+    # Admission
+    AdmissionIntake,
+    AdmissionExam,
+    AdmissionExamSchedule,
+    AdmissionExamBooking,
+    Question,
+    AdmissionResult,
+    AdmissionExamSection,
+    AdmissionResultAnswer,
+
+    # Academic
+    AcademicTest,
+    AcademicBloomBlueprint,
+    AcademicQuestion,
+    AcademicTestSchedule,
+    AcademicTestParticipant,
+    AcademicResult,
+    AcademicTestSection,
+)
+
+from .serializers import (
+    # Admission
+    AdmissionIntakeSerializer,
+    AdmissionExamSerializer,
+    AdmissionExamScheduleSerializer,
+    AdmissionExamBookingSerializer,
+    QuestionSerializer,
+    AdmissionResultSerializer,
+    ApplicantAdmissionResultSerializer,
+    AdmissionExamSectionSerializer,
+
+    # Academic
+    AcademicTestSerializer,
+    AcademicBloomBlueprintSerializer,
+    AcademicQuestionSerializer,
+    AcademicTestScheduleSerializer,
+    AcademicTestParticipantSerializer,
+    AcademicResultSerializer,
+    AcademicTestSectionSerializer,
+)
+
+from .bloom_classifier import classify_bloom_question
+
+
+# =========================================================
+# =========================================================
+# GENERAL HELPERS
+# =========================================================
+# =========================================================
+
+
+def _get_full_name(user):
+    if user is None:
+        return ''
+
+    first_name = (
+        user.first_name or ''
+    ).strip()
+
+    last_name = (
+        user.last_name or ''
+    ).strip()
+
+    full_name = (
+        f'{first_name} '
+        f'{last_name}'
+    ).strip()
+
+    if full_name:
+        return full_name
+
+    return user.username
+
+
+def _normalize_text_file(content):
+    return (
+        content
+        .replace('\r\n', '\n')
+        .replace('\r', '\n')
+    )
+
+
+# =========================================================
+# QUESTION TXT PARSER
+# =========================================================
+
+def _parse_question_blocks(content):
+    """
+    Expected format:
+
+    1. What is HTML?
+    A. Choice A
+    B. Choice B
+    C. Choice C
+    D. Choice D
+    ANSWER: A
+
+    Bloom's Taxonomy is detected automatically for academic
+    questions. Older BLOOM: lines are accepted but ignored.
+
+    2. Next question?
+    A. Choice A
+    B. Choice B
+    C. Choice C
+    D. Choice D
+    ANSWER: B
+    """
+
+    content = (
+        _normalize_text_file(
+            content
+        )
+    )
+
+    blocks = []
+
+    current_block = []
+
+    for line in content.split('\n'):
+        stripped = line.strip()
+
+        if not stripped:
+            if current_block:
+                blocks.append(
+                    current_block
+                )
+
+                current_block = []
+
+            continue
+
+        current_block.append(
+            stripped
+        )
+
+    if current_block:
+        blocks.append(
+            current_block
+        )
+
+    parsed_questions = []
+
+    for block in blocks:
+        if len(block) < 6:
+            continue
+
+        question_line = (
+            block[0]
+        )
+
+        if (
+            '.' in question_line
+            and
+            question_line
+            .split('.', 1)[0]
+            .strip()
+            .isdigit()
+        ):
+            question_text = (
+                question_line
+                .split('.', 1)[1]
+                .strip()
+            )
+
+        else:
+            question_text = (
+                question_line
+                .strip()
+            )
+
+        choice_map = {
+            'A': '',
+            'B': '',
+            'C': '',
+            'D': '',
+        }
+
+        correct_answer = ''
+
+        for line in block[1:]:
+            upper_line = (
+                line.upper()
+            )
+
+            if (
+                upper_line
+                .startswith('A.')
+            ):
+                choice_map['A'] = (
+                    line[2:]
+                    .strip()
+                )
+
+            elif (
+                upper_line
+                .startswith('B.')
+            ):
+                choice_map['B'] = (
+                    line[2:]
+                    .strip()
+                )
+
+            elif (
+                upper_line
+                .startswith('C.')
+            ):
+                choice_map['C'] = (
+                    line[2:]
+                    .strip()
+                )
+
+            elif (
+                upper_line
+                .startswith('D.')
+            ):
+                choice_map['D'] = (
+                    line[2:]
+                    .strip()
+                )
+
+            elif (
+                upper_line
+                .startswith('ANSWER:')
+            ):
+                correct_answer = (
+                    line
+                    .split(':', 1)[1]
+                    .strip()
+                    .upper()
+                )
+
+            # BLOOM: lines from older TXT files are intentionally
+            # ignored. EvalSmart now classifies Bloom automatically.
+
+        if not question_text:
+            continue
+
+        if not all(
+            choice_map.values()
+        ):
+            continue
+
+        if correct_answer not in [
+            'A',
+            'B',
+            'C',
+            'D',
+        ]:
+            continue
+
+        parsed_questions.append({
+            'question_text':
+                question_text,
+
+            'choice_a':
+                choice_map['A'],
+
+            'choice_b':
+                choice_map['B'],
+
+            'choice_c':
+                choice_map['C'],
+
+            'choice_d':
+                choice_map['D'],
+
+            'correct_answer':
+                correct_answer,
+        })
+
+    return parsed_questions
+
+
+# =========================================================
+# UPLOADED TXT READER
+# =========================================================
+
+def _read_uploaded_txt(
+    uploaded_file
+):
+    if uploaded_file is None:
+        return (
+            None,
+            'No file uploaded.'
+        )
+
+    if not (
+        uploaded_file
+        .name
+        .lower()
+        .endswith('.txt')
+    ):
+        return (
+            None,
+            'Only .txt files are allowed.'
+        )
+
+    try:
+        content = (
+            uploaded_file
+            .read()
+            .decode(
+                'utf-8'
+            )
+        )
+
+    except UnicodeDecodeError:
+        return (
+            None,
+            'The text file must use '
+            'UTF-8 encoding.'
+        )
+
+    parsed = (
+        _parse_question_blocks(
+            content
+        )
+    )
+
+    if not parsed:
+        return (
+            None,
+            'No valid questions were '
+            'found in the file.'
+        )
+
+    return (
+        parsed,
+        None
+    )
+
+
+# =========================================================
+# =========================================================
+# PDF HELPERS
+# =========================================================
+# =========================================================
+
+
+def _draw_registration_marks(
+    pdf,
+    width,
+    height,
+):
+    mark_size = 10
+
+    pdf.rect(
+        30,
+        height - 30,
+        mark_size,
+        mark_size,
+        fill=1,
+    )
+
+    pdf.rect(
+        width - 40,
+        height - 30,
+        mark_size,
+        mark_size,
+        fill=1,
+    )
+
+    pdf.rect(
+        30,
+        30,
+        mark_size,
+        mark_size,
+        fill=1,
+    )
+
+    pdf.rect(
+        width - 40,
+        30,
+        mark_size,
+        mark_size,
+        fill=1,
+    )
+
+
+def _make_qr_reader(
+    qr_value
+):
+    qr_image = (
+        qrcode.make(
+            qr_value
+        )
+    )
+
+    qr_buffer = (
+        BytesIO()
+    )
+
+    qr_image.save(
+        qr_buffer,
+        format='PNG',
+    )
+
+    qr_buffer.seek(0)
+
+    return ImageReader(
+        qr_buffer
+    )
+
+
+def _draw_answer_sheet(
+    pdf,
+    questions,
+    width,
+    height,
+    start_y,
+):
+    y = start_y
+
+    bubble_radius = 7
+
+    x_number = 70
+
+    x_a = 145
+    x_b = 220
+    x_c = 295
+    x_d = 370
+
+    def draw_headers(
+        current_y
+    ):
+        pdf.setFont(
+            'Helvetica-Bold',
+            9,
+        )
+
+        pdf.drawString(
+            x_a - 4,
+            current_y + 18,
+            'A',
+        )
+
+        pdf.drawString(
+            x_b - 4,
+            current_y + 18,
+            'B',
+        )
+
+        pdf.drawString(
+            x_c - 4,
+            current_y + 18,
+            'C',
+        )
+
+        pdf.drawString(
+            x_d - 4,
+            current_y + 18,
+            'D',
+        )
+
+    draw_headers(y)
+
+    for question in questions:
+        if y < 70:
+            pdf.showPage()
+
+            _draw_registration_marks(
+                pdf,
+                width,
+                height,
+            )
+
+            y = (
+                height - 70
+            )
+
+            draw_headers(y)
+
+        pdf.setFont(
+            'Helvetica',
+            9,
+        )
+
+        pdf.drawString(
+            x_number,
+            y - 3,
+            f'{question.order}.',
+        )
+
+        for x, label in [
+            (x_a, 'A'),
+            (x_b, 'B'),
+            (x_c, 'C'),
+            (x_d, 'D'),
+        ]:
+            pdf.circle(
+                x,
+                y,
+                bubble_radius,
+                stroke=1,
+                fill=0,
+            )
+
+            pdf.setFont(
+                'Helvetica',
+                7,
+            )
+
+            pdf.drawCentredString(
+                x,
+                y - 2.5,
+                label,
+            )
+
+        y -= 24
+
+
+# =========================================================
+# =========================================================
+# ADMISSION EXAM
+# =========================================================
+# =========================================================
+
+# =========================================================
+# ADMISSION INTAKE LIST / CREATE
+# =========================================================
+
+class AdmissionIntakeListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = AdmissionIntakeSerializer
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        return (
+            AdmissionIntake.objects
+            .select_related(
+                'created_by'
+            )
+            .prefetch_related(
+                'requirements'
+            )
+            .all()
+            .order_by(
+                '-created_at'
+            )
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+        serializer.save(
+            created_by=self.request.user
+        )
+
+
+# =========================================================
+# ADMISSION INTAKE DETAIL / EDIT / DELETE
+# =========================================================
+
+class AdmissionIntakeDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = AdmissionIntakeSerializer
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    queryset = (
+        AdmissionIntake.objects
+        .select_related(
+            'created_by'
+        )
+        .prefetch_related(
+            'requirements'
+        )
+        .all()
+    )
+
+# =========================================================
+# ADMISSION EXAM LIST / CREATE
+# =========================================================
+
+class AdmissionExamListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionExamSerializer
+    )
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            permission_classes = [
+                IsOSASOrAdmin,
+            ]
+        else:
+            permission_classes = [
+                permissions.IsAuthenticated,
+            ]
+
+        return [
+            permission()
+            for permission in permission_classes
+        ]
+
+    def get_queryset(self):
+        return (
+            AdmissionExam.objects
+            .select_related(
+                'created_by'
+            )
+            .all()
+            .order_by(
+                '-created_at'
+            )
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+        serializer.save(
+            created_by=
+                self.request.user
+        )
+
+
+# =========================================================
+# ADMISSION EXAM DETAIL
+# =========================================================
+
+class AdmissionExamDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionExamSerializer
+    )
+
+    def get_permissions(self):
+        if self.request.method in [
+            'PUT',
+            'PATCH',
+            'DELETE',
+        ]:
+            permission_classes = [
+                IsOSASOrAdmin,
+            ]
+        else:
+            permission_classes = [
+                permissions.IsAuthenticated,
+            ]
+
+        return [
+            permission()
+            for permission in permission_classes
+        ]
+
+    queryset = (
+        AdmissionExam.objects
+        .select_related(
+            'created_by'
+        )
+        .all()
+    )
+
+
+# =========================================================
+# ADMISSION UPLOAD / REPLACE QUESTIONS
+# =========================================================
+
+class UploadQuestionsView(
+    APIView
+):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def post(
+        self,
+        request,
+        exam_id,
+    ):
+        try:
+            exam = (
+                AdmissionExam.objects
+                .get(
+                    id=exam_id
+                )
+            )
+
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Exam not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        uploaded_file = (
+            request.FILES.get(
+                'file'
+            )
+        )
+
+        parsed, error = (
+            _read_uploaded_txt(
+                uploaded_file
+            )
+        )
+
+        if error:
+            return Response(
+                {
+                    'error': error
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        questions = []
+
+        for index, item in enumerate(
+            parsed,
+            start=1,
+        ):
+            questions.append(
+                Question(
+                    exam=exam,
+
+                    question_text=
+                        item[
+                            'question_text'
+                        ],
+
+                    choice_a=
+                        item[
+                            'choice_a'
+                        ],
+
+                    choice_b=
+                        item[
+                            'choice_b'
+                        ],
+
+                    choice_c=
+                        item[
+                            'choice_c'
+                        ],
+
+                    choice_d=
+                        item[
+                            'choice_d'
+                        ],
+
+                    correct_answer=
+                        item[
+                            'correct_answer'
+                        ],
+
+                    order=index,
+                )
+            )
+
+        # Only replace after the file
+        # has passed validation.
+        exam.questions.all().delete()
+
+        Question.objects.bulk_create(
+            questions
+        )
+
+        saved_questions = (
+            Question.objects
+            .filter(
+                exam=exam
+            )
+            .order_by(
+                'order'
+            )
+        )
+
+        serializer = (
+            QuestionSerializer(
+                saved_questions,
+                many=True,
+            )
+        )
+
+        return Response(
+            serializer.data,
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+class AdmissionExamSectionListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionExamSectionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+
+        return (
+            AdmissionExamSection.objects
+            .filter(
+                exam_id=self.kwargs['exam_id']
+            )
+            .order_by('order')
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+
+        exam = AdmissionExam.objects.get(
+            id=self.kwargs['exam_id']
+        )
+
+        serializer.save(
+            exam=exam
+        )
+
+class AdmissionExamSectionDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionExamSectionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+
+        return AdmissionExamSection.objects.all()
+
+    def perform_update(
+        self,
+        serializer,
+    ):
+
+        serializer.save()
+
+    def perform_destroy(
+        self,
+        instance,
+    ):
+
+        instance.delete()
+# =========================================================
+# ADMISSION QUESTION LIST
+# =========================================================
+
+class QuestionListView(
+    generics.ListAPIView
+):
+    serializer_class = (
+        QuestionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        return (
+            Question.objects
+            .filter(
+                exam_id=
+                    self.kwargs[
+                        'exam_id'
+                    ]
+            )
+            .order_by(
+                'order'
+            )
+        )
+
+
+# =========================================================
+# ADMISSION QUESTION CREATE
+# =========================================================
+
+class QuestionCreateView(
+    generics.CreateAPIView
+):
+    queryset = (
+        Question.objects.all()
+    )
+
+    serializer_class = (
+        QuestionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+
+# =========================================================
+# ADMISSION QUESTION DETAIL
+# =========================================================
+
+class QuestionDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    queryset = (
+        Question.objects.all()
+    )
+
+    serializer_class = (
+        QuestionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+
+# =========================================================
+# ADMISSION RESULTS
+# =========================================================
+
+class AdmissionResultListCreateView(
+    generics.ListAPIView
+):
+    serializer_class = (
+        AdmissionResultSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+
+        queryset = (
+            AdmissionResult.objects
+            .select_related(
+                'exam',
+                'applicant',
+            )
+            .all()
+        )
+
+        exam_id = (
+            self.request
+            .query_params
+            .get(
+                'exam'
+            )
+        )
+
+        result_status = (
+            self.request
+            .query_params
+            .get(
+                'status'
+            )
+        )
+
+        if exam_id:
+            queryset = (
+                queryset.filter(
+                    exam_id=
+                        exam_id
+                )
+            )
+
+        if (
+            result_status
+            == 'QUALIFIED'
+        ):
+            queryset = (
+                queryset.filter(
+                    score__gte=
+                        models.F(
+                            'exam__qualifying_score'
+                        )
+                )
+            )
+
+        elif (
+            result_status
+            == 'NOT_QUALIFIED'
+        ):
+            queryset = (
+                queryset.filter(
+                    score__lt=
+                        models.F(
+                            'exam__qualifying_score'
+                        )
+                )
+            )
+
+        return queryset.order_by(
+            '-processed_at'
+        )
+
+class AdmissionResultDetailView(
+    generics.RetrieveAPIView
+):
+    serializer_class = (
+        AdmissionResultSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        
+        return (
+            AdmissionResult.objects
+            .select_related(
+                'exam',
+                'applicant',
+            )
+            .prefetch_related(
+                'answers',
+                'answers__question',
+            )
+            .all()
+        )
+
+class ProcessAdmissionResultView(APIView):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    @transaction.atomic
+    def post(
+        self,
+        request,
+        exam_id,
+    ):
+        try:
+            exam = AdmissionExam.objects.get(
+                id=exam_id,
+            )
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {
+                    'error': 'Admission exam not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        applicant_id = request.data.get(
+            'applicant'
+        )
+
+        answers_data = request.data.get(
+            'answers',
+            [],
+        )
+
+        if not applicant_id:
+            return Response(
+                {
+                    'error': 'Applicant is required.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            applicant = User.objects.get(
+                id=applicant_id,
+                role=User.Role.APPLICANT,
+            )
+        except User.DoesNotExist:
+            return Response(
+                {
+                    'error': 'Applicant not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        questions = list(
+            exam.questions
+            .all()
+            .order_by('order')
+        )
+
+        if not questions:
+            return Response(
+                {
+                    'error':
+                        'This admission exam has no questions.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        submitted_answers = {}
+
+        for answer in answers_data:
+            question_id = answer.get(
+                'question'
+            )
+
+            selected_answer = answer.get(
+                'selected_answer'
+            )
+
+            if selected_answer:
+                selected_answer = (
+                    str(selected_answer)
+                    .strip()
+                    .upper()
+                )
+
+                if selected_answer not in [
+                    'A',
+                    'B',
+                    'C',
+                    'D',
+                ]:
+                    selected_answer = None
+
+            submitted_answers[
+                str(question_id)
+            ] = selected_answer
+
+        score = 0
+        answer_records = []
+
+        result, created = (
+            AdmissionResult.objects
+            .update_or_create(
+                exam=exam,
+                applicant=applicant,
+                defaults={
+                    'score': 0,
+                    'total_items': len(questions),
+                },
+            )
+        )
+
+        # Rescan = replace previous answers.
+        result.answers.all().delete()
+
+        for question in questions:
+            selected_answer = (
+                submitted_answers.get(
+                    str(question.id)
+                )
+            )
+
+            is_correct = (
+                selected_answer is not None
+                and selected_answer
+                == question.correct_answer
+            )
+
+            if is_correct:
+                score += 1
+
+            answer_records.append(
+                AdmissionResultAnswer(
+                    result=result,
+                    question=question,
+                    selected_answer=selected_answer,
+                    is_correct=is_correct,
+                )
+            )
+
+        AdmissionResultAnswer.objects.bulk_create(
+            answer_records
+        )
+
+        result.score = score
+        result.total_items = len(
+            questions
+        )
+        result.save()
+
+        serializer = AdmissionResultSerializer(
+            result
+        )
+
+        return Response(
+            {
+                'message': (
+                    'Admission result processed successfully.'
+                    if created
+                    else
+                    'Admission result rescanned and updated successfully.'
+                ),
+                'result': serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ApplicantAdmissionResultListView(
+    generics.ListAPIView
+):
+    serializer_class = (
+        ApplicantAdmissionResultSerializer
+    )
+
+    permission_classes = [
+        IsApplicant,
+    ]
+
+    def get_queryset(self):
+        return (
+            AdmissionResult.objects
+            .filter(
+                applicant=self.request.user
+            )
+            .select_related(
+                'exam',
+                'applicant',
+            )
+            .order_by(
+                '-processed_at'
+            )
+        )
+
+class AdmissionItemAnalysisView(
+    APIView
+):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get(
+        self,
+        request,
+        exam_id,
+    ):
+        
+        try:
+            exam = AdmissionExam.objects.get(
+                id=exam_id,
+            )
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Admission exam not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        questions = (
+            Question.objects
+            .filter(
+                exam=exam
+            )
+            .order_by(
+                'order'
+            )
+        )
+
+        analysis = []
+
+        for question in questions:
+            answers = (
+                AdmissionResultAnswer.objects
+                .filter(
+                    question=question
+                )
+            )
+
+            total_responses = (
+                answers.count()
+            )
+
+            correct_count = (
+                answers.filter(
+                    is_correct=True
+                ).count()
+            )
+
+            blank_count = (
+                answers.filter(
+                    selected_answer__isnull=True
+                ).count()
+            )
+            a_count = (
+                answers.filter(
+                    selected_answer='A'
+                ).count()
+            )
+
+            b_count = (
+                answers.filter(
+                    selected_answer='B'
+                ).count()
+            )
+
+            c_count = (
+                answers.filter(
+                    selected_answer='C'
+                ).count()
+            )
+
+            d_count = (
+                answers.filter(
+                    selected_answer='D'
+                ).count()
+            )
+
+            incorrect_count = (
+                total_responses
+                - correct_count
+                - blank_count
+            )
+
+            if total_responses > 0:
+                difficulty_percentage = (
+                    correct_count
+                    / total_responses
+                    * 100
+                )
+            else:
+                difficulty_percentage = 0
+
+            if total_responses == 0:
+                difficulty_level = 'NO DATA'
+
+            elif difficulty_percentage >= 75:
+                difficulty_level = 'EASY'
+
+            elif difficulty_percentage >= 50:
+                difficulty_level = 'MODERATE'
+
+            else:
+                difficulty_level = 'DIFFICULT'
+
+            analysis.append({
+                'question_id':
+                    question.id,
+
+                'question_order':
+                    question.order,
+
+                'question_text':
+                    question.question_text,
+
+                'correct_answer':
+                    question.correct_answer,
+
+                'total_responses':
+                    total_responses,
+
+                'correct_count':
+                    correct_count,
+
+                'incorrect_count':
+                    incorrect_count,
+
+                'blank_count':
+                    blank_count,
+
+                'answer_distribution': {
+                    'A': a_count,
+                    'B': b_count,
+                    'C': c_count,
+                    'D': d_count,
+                },
+
+                'difficulty_percentage':
+                    round(
+                        difficulty_percentage,
+                        2,
+                    ),
+
+                'difficulty_level':
+                    difficulty_level,
+            })
+
+        return Response(
+            {
+                'exam_id':
+                    exam.id,
+
+                'exam_title':
+                    exam.title,
+
+                'total_items':
+                    questions.count(),
+
+                'analysis':
+                    analysis,
+            },
+            status=status.HTTP_200_OK,
+        )
+# =========================================================
+# ADMISSION SCHEDULE LIST / CREATE
+# =========================================================
+
+class AdmissionExamScheduleListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionExamScheduleSerializer
+    )
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            permission_classes = [
+                IsOSASOrAdmin,
+            ]
+        else:
+            permission_classes = [
+                permissions.IsAuthenticated,
+            ]
+
+        return [
+            permission()
+            for permission in permission_classes
+        ]
+
+    def get_queryset(self):
+        return (
+            AdmissionExamSchedule.objects
+            .filter(
+                exam_id=
+                    self.kwargs[
+                        'exam_id'
+                    ]
+            )
+            .annotate(
+                booked_count_value=
+                    Count(
+                        'bookings'
+                    )
+            )
+            .order_by(
+                'schedule_date',
+                'start_time',
+            )
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+        exam = (
+            AdmissionExam.objects
+            .get(
+                id=
+                    self.kwargs[
+                        'exam_id'
+                    ]
+            )
+        )
+
+        serializer.save(
+            exam=exam
+        )
+
+
+# =========================================================
+# ADMISSION SCHEDULE DETAIL
+# =========================================================
+
+class AdmissionExamScheduleDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionExamScheduleSerializer
+    )
+
+    def get_permissions(self):
+        if self.request.method in [
+            'PUT',
+            'PATCH',
+            'DELETE',
+        ]:
+            permission_classes = [
+                IsOSASOrAdmin,
+            ]
+        else:
+            permission_classes = [
+                permissions.IsAuthenticated,
+            ]
+
+        return [
+            permission()
+            for permission in permission_classes
+        ]
+
+    queryset = (
+        AdmissionExamSchedule.objects
+        .all()
+    )
+
+
+# =========================================================
+# ADMISSION BOOKING LIST
+# =========================================================
+
+class AdmissionExamBookingListView(
+    generics.ListAPIView
+):
+    serializer_class = (
+        AdmissionExamBookingSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        return (
+            AdmissionExamBooking.objects
+            .filter(
+                schedule_id=
+                    self.kwargs[
+                        'schedule_id'
+                    ]
+            )
+            .select_related(
+                'applicant',
+                'schedule',
+            )
+            .order_by(
+                'applicant__last_name',
+                'applicant__first_name',
+                'applicant__username',
+            )
+        )
+
+
+# =========================================================
+# APPLICANT BOOK SCHEDULE
+# =========================================================
+
+class AdmissionExamBookScheduleView(
+    APIView
+):
+    permission_classes = [
+        IsApplicant,
+    ]
+
+    def post(
+        self,
+        request,
+        schedule_id,
+    ):
+        applicant = request.user
+
+        # =====================================================
+        # GET ACTIVE SCHEDULE
+        # =====================================================
+
+        try:
+            schedule = (
+                AdmissionExamSchedule
+                .objects
+                .select_related(
+                    'exam',
+                    'exam__intake',
+                )
+                .get(
+                    id=schedule_id,
+                    is_active=True,
+                )
+            )
+
+        except AdmissionExamSchedule.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status.HTTP_404_NOT_FOUND
+                ),
+            )
+
+        exam = schedule.exam
+
+        # =====================================================
+        # CHECK IF EXAM HAS ADMISSION INTAKE
+        # =====================================================
+
+        if exam.intake is None:
+            return Response(
+                {
+                    'error':
+                        'This admission exam is not '
+                        'linked to an admission intake.'
+                },
+                status=(
+                    status.HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        # =====================================================
+        # APPLICANT APPLICATION CHECK
+        # =====================================================
+
+        try:
+            application = (
+                ApplicantApplication.objects
+                .get(
+                    applicant=applicant,
+                    intake=exam.intake,
+                )
+            )
+
+        except ApplicantApplication.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'You have not applied to the '
+                        'admission intake for this exam.'
+                },
+                status=(
+                    status.HTTP_403_FORBIDDEN
+                ),
+            )
+
+        # =====================================================
+        # APPLICANT VERIFICATION CHECK
+        # =====================================================
+
+        if (
+            application.verification_status
+            !=
+            ApplicantApplication
+            .VerificationStatus
+            .VERIFIED
+        ):
+            return Response(
+                {
+                    'error':
+                        'Your admission requirements '
+                        'must be verified before you '
+                        'can book this examination.',
+
+                    'verification_status':
+                        application.verification_status,
+                },
+                status=(
+                    status.HTTP_403_FORBIDDEN
+                ),
+            )
+
+        # =====================================================
+        # CHECK SCHEDULE CAPACITY
+        # =====================================================
+
+        if (
+            schedule.bookings.count()
+            >=
+            schedule.capacity
+        ):
+            return Response(
+                {
+                    'error':
+                        'This schedule is full.'
+                },
+                status=(
+                    status.HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        # =====================================================
+        # PREVENT DUPLICATE BOOKING
+        # =====================================================
+
+        existing = (
+            AdmissionExamBooking
+            .objects
+            .filter(
+                applicant=applicant,
+                schedule__exam=exam,
+            )
+            .first()
+        )
+
+        if existing:
+            return Response(
+                {
+                    'error':
+                        'You already selected '
+                        'a schedule for this exam.'
+                },
+                status=(
+                    status.HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        # =====================================================
+        # CREATE BOOKING
+        # =====================================================
+
+        booking = (
+            AdmissionExamBooking
+            .objects
+            .create(
+                schedule=schedule,
+                applicant=applicant,
+            )
+        )
+
+        return Response(
+            AdmissionExamBookingSerializer(
+                booking
+            ).data,
+            status=(
+                status.HTTP_201_CREATED
+            ),
+        )
+class GenerateAdmissionPaperView(
+    APIView
+):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def post(
+        self,
+        request,
+        exam_id,
+        applicant_id,
+    ):
+        try:
+            exam = (
+                AdmissionExam.objects
+                .get(
+                    id=exam_id
+                )
+            )
+
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Exam not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        try:
+            applicant = (
+                User.objects.get(
+                    id=applicant_id,
+                    role=
+                        User.Role.APPLICANT,
+                )
+            )
+
+        except User.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Applicant not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        questions = list(
+            exam.questions
+            .select_related(
+                'section'
+            )
+            .all()
+            .order_by(
+                'order'
+            )
+        )
+
+        if not questions:
+            return Response(
+                {
+                    'error':
+                        'This exam has '
+                        'no questions.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        buffer = (
+            BytesIO()
+        )
+
+        pdf = canvas.Canvas(
+            buffer,
+            pagesize=A4,
+        )
+
+        width, height = A4
+
+        _draw_registration_marks(
+            pdf,
+            width,
+            height,
+        )
+
+        pdf.setFont(
+            'Helvetica-Bold',
+            14,
+        )
+
+        pdf.drawCentredString(
+            width / 2,
+            height - 45,
+            (
+                'MANUEL S. ENVERGA '
+                'UNIVERSITY FOUNDATION'
+            ),
+        )
+
+        pdf.setFont(
+            'Helvetica-Bold',
+            12,
+        )
+
+        pdf.drawCentredString(
+            width / 2,
+            height - 65,
+            'ADMISSION EXAMINATION',
+        )
+
+        pdf.setFont(
+            'Helvetica',
+            10,
+        )
+
+        pdf.drawCentredString(
+            width / 2,
+            height - 82,
+            (
+                'Office of Student '
+                'Affairs and Services'
+            ),
+        )
+
+        applicant_name = (
+            _get_full_name(
+                applicant
+            )
+        )
+
+        pdf.drawString(
+            50,
+            height - 120,
+            f'Exam: {exam.title}',
+        )
+
+        pdf.drawString(
+            50,
+            height - 138,
+            (
+                f'Applicant: '
+                f'{applicant_name}'
+            ),
+        )
+
+        pdf.drawString(
+            50,
+            height - 156,
+            (
+                f'Applicant ID: '
+                f'{applicant.id}'
+            ),
+        )
+
+        qr_value = (
+            f'TYPE:ADMISSION;'
+            f'EXAM:{exam.id};'
+            f'APPLICANT:{applicant.id}'
+        )
+
+        pdf.drawImage(
+            _make_qr_reader(
+                qr_value
+            ),
+            width - 130,
+            height - 175,
+            width=75,
+            height=75,
+        )
+
+        pdf.setFont(
+            'Helvetica-Bold',
+            9,
+        )
+
+        pdf.drawString(
+            50,
+            height - 195,
+            'Instructions:',
+        )
+
+        pdf.setFont(
+            'Helvetica',
+            8,
+        )
+
+        pdf.drawString(
+            50,
+            height - 208,
+            (
+                'Shade only one answer '
+                'for each item.'
+            ),
+        )
+
+        _draw_answer_sheet(
+            pdf=pdf,
+            questions=questions,
+            width=width,
+            height=height,
+            start_y=height - 245,
+        )
+
+        pdf.save()
+
+        buffer.seek(0)
+
+        response = (
+            HttpResponse(
+                buffer.getvalue(),
+                content_type=
+                    'application/pdf',
+            )
+        )
+
+        response[
+            'Content-Disposition'
+        ] = (
+            'attachment; '
+            f'filename="admission_exam_'
+            f'{exam.id}_'
+            f'{applicant.id}.pdf"'
+        )
+
+        return response
+
+
+# =========================================================
+# ADMISSION BATCH PAPER
+# =========================================================
+
+class GenerateAdmissionBatchPaperView(
+    APIView
+):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def post(
+        self,
+        request,
+        exam_id,
+        schedule_id,
+    ):
+        try:
+            schedule = (
+                AdmissionExamSchedule
+                .objects
+                .select_related(
+                    'exam'
+                )
+                .get(
+                    id=schedule_id,
+                    exam_id=exam_id,
+                )
+            )
+
+        except (
+            AdmissionExamSchedule
+            .DoesNotExist
+        ):
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        exam = (
+            schedule.exam
+        )
+
+        questions = list(
+            exam.questions
+            .select_related(
+                'section'
+            )
+            .all()
+            .order_by(
+                'order'
+            )
+        )
+
+        if not questions:
+            return Response(
+                {
+                    'error':
+                        'This exam has '
+                        'no questions.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        bookings = list(
+            schedule.bookings
+            .select_related(
+                'applicant'
+            )
+            .order_by(
+                'applicant__last_name',
+                'applicant__first_name',
+                'applicant__username',
+            )
+        )
+
+        if not bookings:
+            return Response(
+                {
+                    'error':
+                        'No applicants are '
+                        'booked in this batch.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        buffer = BytesIO()
+
+        pdf = canvas.Canvas(
+            buffer,
+            pagesize=A4,
+        )
+
+        width, height = A4
+
+        for index, booking in enumerate(
+            bookings
+        ):
+            applicant = (
+                booking.applicant
+            )
+
+            _draw_registration_marks(
+                pdf,
+                width,
+                height,
+            )
+
+            pdf.setFont(
+                'Helvetica-Bold',
+                14,
+            )
+
+            pdf.drawCentredString(
+                width / 2,
+                height - 45,
+                (
+                    'MANUEL S. ENVERGA '
+                    'UNIVERSITY FOUNDATION'
+                ),
+            )
+
+            pdf.setFont(
+                'Helvetica-Bold',
+                12,
+            )
+
+            pdf.drawCentredString(
+                width / 2,
+                height - 65,
+                'ADMISSION EXAMINATION',
+            )
+
+            pdf.setFont(
+                'Helvetica',
+                10,
+            )
+
+            pdf.drawCentredString(
+                width / 2,
+                height - 82,
+                (
+                    'Office of Student '
+                    'Affairs and Services'
+                ),
+            )
+
+            pdf.drawString(
+                50,
+                height - 120,
+                f'Exam: {exam.title}',
+            )
+
+            pdf.drawString(
+                50,
+                height - 138,
+                (
+                    'Applicant: '
+                    f'{_get_full_name(applicant)}'
+                ),
+            )
+
+            pdf.drawString(
+                50,
+                height - 156,
+                (
+                    f'Applicant ID: '
+                    f'{applicant.id}'
+                ),
+            )
+
+            pdf.drawString(
+                50,
+                height - 174,
+                (
+                    f'Schedule: '
+                    f'{schedule.schedule_date} '
+                    f'{schedule.start_time} - '
+                    f'{schedule.end_time}'
+                ),
+            )
+
+            qr_value = (
+                f'TYPE:ADMISSION;'
+                f'EXAM:{exam.id};'
+                f'APPLICANT:{applicant.id};'
+                f'SCHEDULE:{schedule.id}'
+            )
+
+            pdf.drawImage(
+                _make_qr_reader(
+                    qr_value
+                ),
+                width - 130,
+                height - 175,
+                width=75,
+                height=75,
+            )
+
+            pdf.setFont(
+                'Helvetica-Bold',
+                9,
+            )
+
+            pdf.drawString(
+                50,
+                height - 200,
+                'Instructions:',
+            )
+
+            pdf.setFont(
+                'Helvetica',
+                8,
+            )
+
+            pdf.drawString(
+                50,
+                height - 213,
+                (
+                    'Shade only one answer '
+                    'for each item.'
+                ),
+            )
+
+            _draw_answer_sheet(
+                pdf=pdf,
+                questions=questions,
+                width=width,
+                height=height,
+                start_y=height - 250,
+            )
+
+            if (
+                index
+                <
+                len(bookings) - 1
+            ):
+                pdf.showPage()
+
+        pdf.save()
+
+        buffer.seek(0)
+
+        response = HttpResponse(
+            buffer.getvalue(),
+            content_type=
+                'application/pdf',
+        )
+
+        response[
+            'Content-Disposition'
+        ] = (
+            'attachment; '
+            f'filename="admission_batch_'
+            f'{schedule.id}.pdf"'
+        )
+
+        return response
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC HELPERS
+# =========================================================
+# =========================================================
+
+
+def _get_instructor_subject(
+    user,
+    subject_id,
+):
+    if (
+        user.role
+        != User.Role.INSTRUCTOR
+    ):
+        return None
+
+    try:
+        return (
+            Subject.objects
+            .select_related(
+                'department',
+                'instructor',
+            )
+            .get(
+                id=subject_id,
+                instructor=user,
+                is_active=True,
+            )
+        )
+
+    except Subject.DoesNotExist:
+        return None
+
+
+def _get_instructor_test(
+    user,
+    test_id,
+):
+    if (
+        user.role
+        != User.Role.INSTRUCTOR
+    ):
+        return None
+
+    try:
+        return (
+            AcademicTest.objects
+            .select_related(
+                'subject',
+                'subject__department',
+                'subject__instructor',
+                'created_by',
+            )
+            .get(
+                id=test_id,
+                subject__instructor=user,
+            )
+        )
+
+    except AcademicTest.DoesNotExist:
+        return None
+
+
+def _get_instructor_schedule(
+    user,
+    schedule_id,
+):
+    if (
+        user.role
+        != User.Role.INSTRUCTOR
+    ):
+        return None
+
+    try:
+        return (
+            AcademicTestSchedule
+            .objects
+            .select_related(
+                'test',
+                'test__subject',
+                'test__subject__instructor',
+            )
+            .get(
+                id=schedule_id,
+                test__subject__instructor=
+                    user,
+            )
+        )
+
+    except (
+        AcademicTestSchedule
+        .DoesNotExist
+    ):
+        return None
+
+
+def _student_is_enrolled(
+    student,
+    subject,
+):
+    return (
+        Enrollment.objects
+        .filter(
+            student=student,
+            subject=subject,
+        )
+        .exists()
+    )
+
+
+def _student_already_in_test_batch(
+    student,
+    test,
+    exclude_schedule_id=None,
+):
+    queryset = (
+        AcademicTestParticipant
+        .objects
+        .filter(
+            student=student,
+            schedule__test=test,
+        )
+    )
+
+    if exclude_schedule_id:
+        queryset = (
+            queryset.exclude(
+                schedule_id=
+                    exclude_schedule_id
+            )
+        )
+
+    return queryset.exists()
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC TEST
+# =========================================================
+# =========================================================
+
+
+# =========================================================
+# TEST LIST / CREATE
+# =========================================================
+
+class AcademicTestListCreateView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        subject_id,
+    ):
+        subject = (
+            _get_instructor_subject(
+                request.user,
+                subject_id,
+            )
+        )
+
+        if subject is None:
+            return Response(
+                {
+                    'error':
+                        'Subject not found '
+                        'or not assigned '
+                        'to you.'
+                },
+                status=(
+                    status
+                    .HTTP_403_FORBIDDEN
+                ),
+            )
+
+        tests = (
+            AcademicTest.objects
+            .filter(
+                subject=subject
+            )
+            .select_related(
+                'subject',
+                'subject__department',
+                'created_by',
+            )
+            .annotate(
+                question_count_value=
+                    Count(
+                        'questions',
+                        distinct=True,
+                    ),
+
+                schedule_count_value=
+                    Count(
+                        'schedules',
+                        distinct=True,
+                    ),
+            )
+            .order_by(
+                '-created_at'
+            )
+        )
+
+        return Response(
+            AcademicTestSerializer(
+                tests,
+                many=True,
+            ).data,
+            status=(
+                status.HTTP_200_OK
+            ),
+        )
+
+    def post(
+        self,
+        request,
+        subject_id,
+    ):
+        subject = (
+            _get_instructor_subject(
+                request.user,
+                subject_id,
+            )
+        )
+
+        if subject is None:
+            return Response(
+                {
+                    'error':
+                        'Subject not found '
+                        'or not assigned '
+                        'to you.'
+                },
+                status=(
+                    status
+                    .HTTP_403_FORBIDDEN
+                ),
+            )
+
+        serializer = (
+            AcademicTestSerializer(
+                data=request.data
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        test = (
+            serializer.save(
+                subject=subject,
+                created_by=
+                    request.user,
+            )
+        )
+
+        return Response(
+            AcademicTestSerializer(
+                test
+            ).data,
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+
+# =========================================================
+# TEST DETAIL / EDIT / DELETE
+# =========================================================
+
+class AcademicTestDetailView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        return Response(
+            AcademicTestSerializer(
+                test
+            ).data
+        )
+
+    def patch(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        serializer = (
+            AcademicTestSerializer(
+                test,
+                data=request.data,
+                partial=True,
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        serializer.save()
+
+        return Response(
+            serializer.data
+        )
+
+    def delete(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        test.delete()
+
+        return Response(
+            status=(
+                status
+                .HTTP_204_NO_CONTENT
+            )
+        )
+
+
+# =========================================================
+# UPLOAD / REPLACE ACADEMIC QUESTIONNAIRE
+# =========================================================
+
+class AcademicUploadQuestionsView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def post(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        uploaded_file = (
+            request.FILES.get(
+                'file'
+            )
+        )
+
+        parsed, error = (
+            _read_uploaded_txt(
+                uploaded_file
+            )
+        )
+
+        if error:
+            return Response(
+                {
+                    'error': error
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        new_questions = []
+
+        for index, item in enumerate(
+            parsed,
+            start=1,
+        ):
+            classification = (
+                classify_bloom_question(
+                    item[
+                        'question_text'
+                    ]
+                )
+            )
+
+            new_questions.append(
+                AcademicQuestion(
+                    test=test,
+
+                    question_text=
+                        item[
+                            'question_text'
+                        ],
+
+                    choice_a=
+                        item[
+                            'choice_a'
+                        ],
+
+                    choice_b=
+                        item[
+                            'choice_b'
+                        ],
+
+                    choice_c=
+                        item[
+                            'choice_c'
+                        ],
+
+                    choice_d=
+                        item[
+                            'choice_d'
+                        ],
+
+                    correct_answer=
+                        item[
+                            'correct_answer'
+                        ],
+
+                    bloom_level=
+                        classification[
+                            'level'
+                        ],
+
+                    bloom_confidence=
+                        classification[
+                            'confidence'
+                        ],
+
+                    order=index,
+                )
+            )
+
+        # Same behavior as admission:
+        # new questionnaire replaces
+        # existing questionnaire.
+        test.questions.all().delete()
+
+        AcademicQuestion.objects.bulk_create(
+            new_questions
+        )
+
+        questions = (
+            test.questions
+            .all()
+            .order_by(
+                'order'
+            )
+        )
+
+        return Response(
+            AcademicQuestionSerializer(
+                questions,
+                many=True,
+            ).data,
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+class AcademicTestSectionListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AcademicTestSectionSerializer
+    )
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get_queryset(self):
+        return (
+            AcademicTestSection.objects
+            .filter(
+                test_id=self.kwargs['test_id']
+            )
+            .order_by('order')
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+        test = AcademicTest.objects.get(
+            id=self.kwargs['test_id']
+        )
+
+        serializer.save(
+            test=test
+        )
+
+
+class AcademicTestSectionDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    queryset = (
+        AcademicTestSection.objects.all()
+    )
+
+    serializer_class = (
+        AcademicTestSectionSerializer
+    )
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+class AssignAcademicQuestionsToSectionView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def post(
+        self,
+        request,
+        section_id,
+    ):
+        try:
+            section = (
+                AcademicTestSection.objects
+                .select_related('test')
+                .get(id=section_id)
+            )
+
+        except AcademicTestSection.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Section not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        start_item = request.data.get(
+            'start_item'
+        )
+
+        end_item = request.data.get(
+            'end_item'
+        )
+
+        try:
+            start_item = int(start_item)
+            end_item = int(end_item)
+
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'error':
+                        'Start and end item '
+                        'must be valid numbers.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            start_item <= 0
+            or end_item <= 0
+            or end_item < start_item
+        ):
+            return Response(
+                {
+                    'error':
+                        'Invalid item range.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        questions = (
+            AcademicQuestion.objects
+            .filter(
+                test=section.test,
+                order__gte=start_item,
+                order__lte=end_item,
+            )
+        )
+
+        if not questions.exists():
+            return Response(
+                {
+                    'error':
+                        'No questions found '
+                        'in the selected range.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        AcademicQuestion.objects.filter(
+            section=section
+        ).update(
+            section=None
+        )
+
+        questions.update(
+            section=section
+        )
+
+        return Response(
+            {
+                'message':
+                    'Questions assigned successfully.',
+                'section_id':
+                    section.id,
+                'start_item':
+                    start_item,
+                'end_item':
+                    end_item,
+                'question_count':
+                    questions.count(),
+            },
+            status=status.HTTP_200_OK,
+        )
+# =========================================================
+# BLOOM'S TAXONOMY BLUEPRINT / TRACKER
+# =========================================================
+
+class AcademicBloomBlueprintView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    @staticmethod
+    def _build_tracker(
+        test,
+    ):
+        target_rows = {
+            row.bloom_level: row
+            for row in (
+                AcademicBloomBlueprint.objects
+                .filter(test=test)
+            )
+        }
+
+        actual_counts = {
+            row['bloom_level']: row['total']
+            for row in (
+                test.questions
+                .values('bloom_level')
+                .annotate(total=Count('id'))
+            )
+        }
+
+        levels = []
+
+        for (
+            bloom_value,
+            bloom_label,
+        ) in AcademicQuestion.BloomLevel.choices:
+            blueprint = target_rows.get(
+                bloom_value
+            )
+
+            target_count = (
+                blueprint.target_count
+                if blueprint is not None
+                else 0
+            )
+
+            actual_count = actual_counts.get(
+                bloom_value,
+                0,
+            )
+
+            remaining_count = max(
+                target_count - actual_count,
+                0,
+            )
+
+            levels.append({
+                'id': (
+                    blueprint.id
+                    if blueprint is not None
+                    else None
+                ),
+                'test': test.id,
+                'bloom_level': bloom_value,
+                'bloom_label': bloom_label,
+                'target_count': target_count,
+                'actual_count': actual_count,
+                'remaining_count': remaining_count,
+                'is_complete': (
+                    actual_count >= target_count
+                ),
+            })
+
+        total_target = sum(
+            item['target_count']
+            for item in levels
+        )
+
+        total_actual = sum(
+            item['actual_count']
+            for item in levels
+        )
+
+        return {
+            'test': test.id,
+            'test_title': test.title,
+            'total_target': total_target,
+            'total_actual': total_actual,
+            'remaining_total': max(
+                total_target - total_actual,
+                0,
+            ),
+            'is_complete': (
+                total_actual >= total_target
+                and all(
+                    item['is_complete']
+                    for item in levels
+                )
+            ),
+            'levels': levels,
+        }
+
+    def get(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        return Response(
+            self._build_tracker(test),
+            status=status.HTTP_200_OK,
+        )
+
+    def put(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        targets = request.data.get(
+            'targets'
+        )
+
+        if not isinstance(
+            targets,
+            dict,
+        ):
+            return Response(
+                {
+                    'targets':
+                        'Targets must be an object '
+                        'containing Bloom levels '
+                        'and target counts.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        valid_levels = {
+            value
+            for value, _label
+            in AcademicQuestion
+            .BloomLevel
+            .choices
+        }
+
+        cleaned_targets = {}
+
+        for raw_level, raw_count in targets.items():
+            level = str(
+                raw_level
+            ).strip().upper()
+
+            if level not in valid_levels:
+                return Response(
+                    {
+                        'targets':
+                            f'Invalid Bloom level: '
+                            f'{raw_level}.'
+                    },
+                    status=(
+                        status
+                        .HTTP_400_BAD_REQUEST
+                    ),
+                )
+
+            if isinstance(
+                raw_count,
+                bool,
+            ):
+                return Response(
+                    {
+                        'targets':
+                            f'Target for {level} '
+                            f'must be a non-negative '
+                            f'integer.'
+                    },
+                    status=(
+                        status
+                        .HTTP_400_BAD_REQUEST
+                    ),
+                )
+
+            try:
+                count = int(
+                    raw_count
+                )
+            except (
+                TypeError,
+                ValueError,
+            ):
+                return Response(
+                    {
+                        'targets':
+                            f'Target for {level} '
+                            f'must be a non-negative '
+                            f'integer.'
+                    },
+                    status=(
+                        status
+                        .HTTP_400_BAD_REQUEST
+                    ),
+                )
+
+            if count < 0:
+                return Response(
+                    {
+                        'targets':
+                            f'Target for {level} '
+                            f'cannot be negative.'
+                    },
+                    status=(
+                        status
+                        .HTTP_400_BAD_REQUEST
+                    ),
+                )
+
+            cleaned_targets[level] = (
+                count
+            )
+
+        with transaction.atomic():
+            for (
+                level,
+                count,
+            ) in cleaned_targets.items():
+                AcademicBloomBlueprint.objects.update_or_create(
+                    test=test,
+                    bloom_level=level,
+                    defaults={
+                        'target_count':
+                            count,
+                    },
+                )
+
+        return Response(
+            self._build_tracker(test),
+            status=status.HTTP_200_OK,
+        )
+
+
+# =========================================================
+# QUESTION LIST
+# =========================================================
+
+class AcademicQuestionListView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        questions = (
+            test.questions
+            .all()
+            .order_by(
+                'order'
+            )
+        )
+
+        return Response(
+            AcademicQuestionSerializer(
+                questions,
+                many=True,
+            ).data
+        )
+
+
+# =========================================================
+# MANUAL ADD QUESTION
+# =========================================================
+
+class AcademicQuestionCreateView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def post(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        data = (
+            request.data.copy()
+        )
+
+        data['test'] = (
+            test.id
+        )
+
+        if not data.get(
+            'order'
+        ):
+            last_question = (
+                test.questions
+                .order_by(
+                    '-order'
+                )
+                .first()
+            )
+
+            data['order'] = (
+                (
+                    last_question.order
+                    if last_question
+                    else 0
+                )
+                + 1
+            )
+
+        serializer = (
+            AcademicQuestionSerializer(
+                data=data
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        question = (
+            serializer.save(
+                test=test
+            )
+        )
+
+        return Response(
+            AcademicQuestionSerializer(
+                question
+            ).data,
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+
+# =========================================================
+# QUESTION DETAIL / EDIT / DELETE
+# =========================================================
+
+class AcademicQuestionDetailView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def _get_question(
+        self,
+        request,
+        question_id,
+    ):
+        if (
+            request.user.role
+            != User.Role.INSTRUCTOR
+        ):
+            return None
+
+        try:
+            return (
+                AcademicQuestion.objects
+                .select_related(
+                    'test',
+                    'test__subject',
+                    'test__subject__instructor',
+                )
+                .get(
+                    id=question_id,
+                    test__subject__instructor=
+                        request.user,
+                )
+            )
+
+        except (
+            AcademicQuestion.DoesNotExist
+        ):
+            return None
+
+    def get(
+        self,
+        request,
+        question_id,
+    ):
+        question = (
+            self._get_question(
+                request,
+                question_id,
+            )
+        )
+
+        if question is None:
+            return Response(
+                {
+                    'error':
+                        'Question not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        return Response(
+            AcademicQuestionSerializer(
+                question
+            ).data
+        )
+
+    def patch(
+        self,
+        request,
+        question_id,
+    ):
+        question = (
+            self._get_question(
+                request,
+                question_id,
+            )
+        )
+
+        if question is None:
+            return Response(
+                {
+                    'error':
+                        'Question not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        serializer = (
+            AcademicQuestionSerializer(
+                question,
+                data=request.data,
+                partial=True,
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        serializer.save()
+
+        return Response(
+            serializer.data
+        )
+
+    def delete(
+        self,
+        request,
+        question_id,
+    ):
+        question = (
+            self._get_question(
+                request,
+                question_id,
+            )
+        )
+
+        if question is None:
+            return Response(
+                {
+                    'error':
+                        'Question not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        question.delete()
+
+        return Response(
+            status=(
+                status
+                .HTTP_204_NO_CONTENT
+            )
+        )
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC SCHEDULE / BATCH
+# =========================================================
+# =========================================================
+
+
+# =========================================================
+# SCHEDULE LIST / CREATE
+# =========================================================
+
+class AcademicTestScheduleListCreateView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        schedules = (
+            AcademicTestSchedule
+            .objects
+            .filter(
+                test=test
+            )
+            .select_related(
+                'test',
+                'test__subject',
+            )
+            .annotate(
+                participant_count_value=
+                    Count(
+                        'participants',
+                        distinct=True,
+                    )
+            )
+            .order_by(
+                'schedule_date',
+                'start_time',
+            )
+        )
+
+        return Response(
+            AcademicTestScheduleSerializer(
+                schedules,
+                many=True,
+            ).data
+        )
+
+    def post(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        serializer = (
+            AcademicTestScheduleSerializer(
+                data=request.data
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        schedule = (
+            serializer.save(
+                test=test
+            )
+        )
+
+        return Response(
+            AcademicTestScheduleSerializer(
+                schedule
+            ).data,
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+
+# =========================================================
+# SCHEDULE DETAIL / EDIT / DELETE
+# =========================================================
+
+class AcademicTestScheduleDetailView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        return Response(
+            AcademicTestScheduleSerializer(
+                schedule
+            ).data
+        )
+
+    def patch(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        serializer = (
+            AcademicTestScheduleSerializer(
+                schedule,
+                data=request.data,
+                partial=True,
+            )
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        serializer.save()
+
+        return Response(
+            serializer.data
+        )
+
+    def delete(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        schedule.delete()
+
+        return Response(
+            status=(
+                status
+                .HTTP_204_NO_CONTENT
+            )
+        )
+
+
+# =========================================================
+# AVAILABLE ENROLLED STUDENTS FOR A BATCH
+# =========================================================
+
+class AcademicBatchAvailableStudentsView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        test = (
+            schedule.test
+        )
+
+        subject = (
+            test.subject
+        )
+
+        enrollments = (
+            Enrollment.objects
+            .filter(
+                subject=subject
+            )
+            .select_related(
+                'student',
+                'student__department',
+            )
+            .order_by(
+                'student__last_name',
+                'student__first_name',
+                'student__username',
+            )
+        )
+
+        data = []
+
+        for enrollment in enrollments:
+            student = (
+                enrollment.student
+            )
+
+            existing_assignment = (
+                AcademicTestParticipant
+                .objects
+                .filter(
+                    student=student,
+                    schedule__test=test,
+                )
+                .select_related(
+                    'schedule'
+                )
+                .first()
+            )
+
+            data.append({
+                'id':
+                    student.id,
+
+                'username':
+                    student.username,
+
+                'first_name':
+                    student.first_name,
+
+                'last_name':
+                    student.last_name,
+
+                'full_name':
+                    _get_full_name(
+                        student
+                    ),
+
+                'email':
+                    student.email,
+
+                'department_id':
+                    student.department_id,
+
+                'already_assigned':
+                    existing_assignment
+                    is not None,
+
+                'assigned_schedule_id': (
+                    existing_assignment
+                    .schedule_id
+                    if existing_assignment
+                    else None
+                ),
+
+                'assigned_to_this_batch': (
+                    existing_assignment
+                    is not None
+                    and
+                    existing_assignment
+                    .schedule_id
+                    ==
+                    schedule.id
+                ),
+            })
+
+        return Response(
+            data
+        )
+
+
+# =========================================================
+# BATCH PARTICIPANT LIST / ADD
+# =========================================================
+
+class AcademicBatchParticipantListAddView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        participants = (
+            AcademicTestParticipant
+            .objects
+            .filter(
+                schedule=schedule
+            )
+            .select_related(
+                'student',
+                'schedule',
+                'schedule__test',
+                'schedule__test__subject',
+            )
+            .order_by(
+                'student__last_name',
+                'student__first_name',
+                'student__username',
+            )
+        )
+
+        return Response(
+            AcademicTestParticipantSerializer(
+                participants,
+                many=True,
+            ).data
+        )
+
+    def post(
+        self,
+        request,
+        schedule_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        student_ids = (
+            request.data.get(
+                'student_ids',
+                []
+            )
+        )
+
+        if (
+            not isinstance(
+                student_ids,
+                list,
+            )
+            or
+            not student_ids
+        ):
+            return Response(
+                {
+                    'error':
+                        'Select at least '
+                        'one student.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        cleaned_ids = set()
+
+        for student_id in student_ids:
+            try:
+                cleaned_ids.add(
+                    int(student_id)
+                )
+
+            except (
+                TypeError,
+                ValueError,
+            ):
+                pass
+
+        if not cleaned_ids:
+            return Response(
+                {
+                    'error':
+                        'No valid students '
+                        'were selected.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        subject = (
+            schedule
+            .test
+            .subject
+        )
+
+        # Only students enrolled
+        # in this subject are valid.
+        valid_student_ids = set(
+            Enrollment.objects
+            .filter(
+                subject=subject,
+                student_id__in=
+                    cleaned_ids,
+            )
+            .values_list(
+                'student_id',
+                flat=True,
+            )
+        )
+
+        invalid_ids = (
+            cleaned_ids
+            -
+            valid_student_ids
+        )
+
+        if invalid_ids:
+            return Response(
+                {
+                    'error':
+                        'One or more selected '
+                        'students are not '
+                        'enrolled in this '
+                        'subject.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        current_count = (
+            schedule
+            .participants
+            .count()
+        )
+
+        already_here_ids = set(
+            schedule.participants
+            .filter(
+                student_id__in=
+                    valid_student_ids
+            )
+            .values_list(
+                'student_id',
+                flat=True,
+            )
+        )
+
+        new_student_ids = (
+            valid_student_ids
+            -
+            already_here_ids
+        )
+
+        if (
+            current_count
+            +
+            len(new_student_ids)
+            >
+            schedule.capacity
+        ):
+            return Response(
+                {
+                    'error':
+                        'Adding these students '
+                        'would exceed the '
+                        'batch capacity.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        # Student cannot be in two
+        # batches for the SAME TEST.
+        conflicting_ids = set(
+            AcademicTestParticipant
+            .objects
+            .filter(
+                student_id__in=
+                    new_student_ids,
+
+                schedule__test=
+                    schedule.test,
+            )
+            .exclude(
+                schedule=schedule
+            )
+            .values_list(
+                'student_id',
+                flat=True,
+            )
+        )
+
+        if conflicting_ids:
+            return Response(
+                {
+                    'error':
+                        'One or more students '
+                        'are already assigned '
+                        'to another batch '
+                        'for this test.',
+
+                    'student_ids':
+                        list(
+                            conflicting_ids
+                        ),
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        participants = []
+
+        for student_id in (
+            new_student_ids
+        ):
+            participants.append(
+                AcademicTestParticipant(
+                    schedule=schedule,
+                    student_id=
+                        student_id,
+                )
+            )
+
+        if participants:
+            AcademicTestParticipant.objects.bulk_create(
+                participants
+            )
+
+        saved = (
+            AcademicTestParticipant
+            .objects
+            .filter(
+                schedule=schedule
+            )
+            .select_related(
+                'student',
+                'schedule',
+                'schedule__test',
+                'schedule__test__subject',
+            )
+            .order_by(
+                'student__last_name',
+                'student__first_name',
+            )
+        )
+
+        return Response(
+            {
+                'message':
+                    'Students added to '
+                    'batch successfully.',
+
+                'participant_count':
+                    saved.count(),
+
+                'participants':
+                    AcademicTestParticipantSerializer(
+                        saved,
+                        many=True,
+                    ).data,
+            },
+            status=(
+                status
+                .HTTP_201_CREATED
+            ),
+        )
+
+
+# =========================================================
+# REMOVE STUDENT FROM BATCH
+# =========================================================
+
+class AcademicBatchParticipantRemoveView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def delete(
+        self,
+        request,
+        schedule_id,
+        student_id,
+    ):
+        schedule = (
+            _get_instructor_schedule(
+                request.user,
+                schedule_id,
+            )
+        )
+
+        if schedule is None:
+            return Response(
+                {
+                    'error':
+                        'Schedule not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        try:
+            participant = (
+                AcademicTestParticipant
+                .objects
+                .get(
+                    schedule=schedule,
+                    student_id=
+                        student_id,
+                )
+            )
+
+        except (
+            AcademicTestParticipant
+            .DoesNotExist
+        ):
+            return Response(
+                {
+                    'error':
+                        'Student is not '
+                        'in this batch.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        participant.delete()
+
+        return Response(
+            status=(
+                status
+                .HTTP_204_NO_CONTENT
+            )
+        )
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC PAPER GENERATION
+# =========================================================
+# =========================================================
+
+
+def _draw_academic_student_page(
+    pdf,
+    test,
+    student,
+    questions,
+    width,
+    height,
+    schedule=None,
+):
+    subject = test.subject
+
+    _draw_registration_marks(
+        pdf,
+        width,
+        height,
+    )
+
+    # =====================================================
+    # SCHOOL HEADER
+    # =====================================================
+
+    pdf.setFont(
+        'Helvetica-Bold',
+        14,
+    )
+
+    pdf.drawCentredString(
+        width / 2,
+        height - 45,
+        (
+            'MANUEL S. ENVERGA '
+            'UNIVERSITY FOUNDATION'
+        ),
+    )
+
+    pdf.setFont(
+        'Helvetica-Bold',
+        12,
+    )
+
+    pdf.drawCentredString(
+        width / 2,
+        height - 65,
+        'ACADEMIC EXAMINATION',
+    )
+
+    pdf.setFont(
+        'Helvetica',
+        9,
+    )
+
+    department_name = (
+        subject.department.name
+        if subject.department
+        else ''
+    )
+
+    if department_name:
+        pdf.drawCentredString(
+            width / 2,
+            height - 82,
+            department_name,
+        )
+
+    # =====================================================
+    # TEST INFORMATION
+    # =====================================================
+
+    pdf.setFont(
+        'Helvetica',
+        10,
+    )
+
+    pdf.drawString(
+        50,
+        height - 115,
+        (
+            f'Subject: '
+            f'{subject.code} - '
+            f'{subject.name}'
+        ),
+    )
+
+    pdf.drawString(
+        50,
+        height - 133,
+        (
+            f'Test: '
+            f'{test.title}'
+        ),
+    )
+
+    # =====================================================
+    # STUDENT WRITES THESE MANUALLY
+    # =====================================================
+
+    pdf.drawString(
+        50,
+        height - 158,
+        'Name:',
+    )
+
+    pdf.line(
+        90,
+        height - 160,
+        360,
+        height - 160,
+    )
+
+    pdf.drawString(
+        385,
+        height - 158,
+        'Date:',
+    )
+
+    pdf.line(
+        420,
+        height - 160,
+        540,
+        height - 160,
+    )
+
+    pdf.drawString(
+        50,
+        height - 183,
+        'Section Code:',
+    )
+
+    pdf.line(
+        125,
+        height - 185,
+        300,
+        height - 185,
+    )
+
+    pdf.drawString(
+        330,
+        height - 183,
+        'Score:',
+    )
+
+    pdf.line(
+        370,
+        height - 185,
+        455,
+        height - 185,
+    )
+
+    pdf.drawString(
+        462,
+        height - 183,
+        f'/ {len(questions)}',
+    )
+
+    # =====================================================
+    # INSTRUCTIONS
+    # =====================================================
+
+    instruction_y = (
+        height - 215
+    )
+
+    pdf.setFont(
+        'Helvetica-Bold',
+        9,
+    )
+
+    pdf.drawString(
+        50,
+        instruction_y,
+        'Instructions:',
+    )
+
+    pdf.setFont(
+        'Helvetica',
+        8,
+    )
+
+    pdf.drawString(
+        50,
+        instruction_y - 13,
+        (
+            'Shade only one answer '
+            'for each item.'
+        ),
+    )
+
+    # =====================================================
+    # OMR ANSWERS
+    # =====================================================
+
+    answer_start = (
+        instruction_y - 45
+    )
+
+    _draw_answer_sheet(
+        pdf,
+        questions,
+        width,
+        height,
+        answer_start,
+    )
+
+
+# =========================================================
+# SINGLE STUDENT ACADEMIC PAPER
+# =========================================================
+
+class GenerateAcademicPaperView(
+    APIView
+):
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def post(
+        self,
+        request,
+        test_id,
+    ):
+        test = (
+            _get_instructor_test(
+                request.user,
+                test_id,
+            )
+        )
+
+        if test is None:
+            return Response(
+                {
+                    'error':
+                        'Test not found.'
+                },
+                status=(
+                    status
+                    .HTTP_404_NOT_FOUND
+                ),
+            )
+
+        questions = list(
+            test.questions
+            .select_related('section')
+            .all()
+            .order_by('order')
+        )
+
+        if not questions:
+            return Response(
+                {
+                    'error':
+                        'This test has '
+                        'no questions.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        buffer = BytesIO()
+
+        pdf = canvas.Canvas(
+            buffer,
+            pagesize=A4,
+        )
+
+        width, height = A4
+
+        _draw_academic_student_page(
+            pdf,
+            test,
+            None,
+            questions,
+            width,
+            height,
+        )
+
+        pdf.save()
+
+        buffer.seek(0)
+
+        response = HttpResponse(
+            buffer.getvalue(),
+            content_type=
+                'application/pdf',
+        )
+
+        response[
+            'Content-Disposition'
+        ] = (
+            'attachment; '
+            f'filename="academic_test_'
+            f'{test.id}_paper.pdf"'
+        )
+
+        return response
+
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC RESULTS
+# =========================================================
+# =========================================================
+
+
+class AcademicResultListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AcademicResultSerializer
+    )
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get_queryset(self):
+        user = (
+            self.request.user
+        )
+
+        queryset = (
+            AcademicResult.objects
+            .select_related(
+                'test',
+                'test__subject',
+                'student',
+            )
+            .all()
+        )
+
+        if (
+            user.role
+            == User.Role.INSTRUCTOR
+        ):
+            queryset = (
+                queryset.filter(
+                    test__subject__instructor=
+                        user
+                )
+            )
+
+        elif (
+            user.role
+            == User.Role.STUDENT
+        ):
+            queryset = (
+                queryset.filter(
+                    student=user
+                )
+            )
+
+        else:
+            return (
+                AcademicResult.objects
+                .none()
+            )
+
+        test_id = (
+            self.request
+            .query_params
+            .get(
+                'test'
+            )
+        )
+
+        subject_id = (
+            self.request
+            .query_params
+            .get(
+                'subject'
+            )
+        )
+
+        if test_id:
+            queryset = (
+                queryset.filter(
+                    test_id=
+                        test_id
+                )
+            )
+
+        if subject_id:
+            queryset = (
+                queryset.filter(
+                    test__subject_id=
+                        subject_id
+                )
+            )
+
+        return queryset.order_by(
+            '-processed_at'
+        )
+
+    def perform_create(
+        self,
+        serializer,
+    ):
+        user = (
+            self.request.user
+        )
+
+        if (
+            user.role
+            != User.Role.INSTRUCTOR
+        ):
+            from rest_framework.exceptions import (
+                PermissionDenied,
+            )
+
+            raise PermissionDenied(
+                'Only instructors can '
+                'create academic results.'
+            )
+
+        serializer.save()
+
+
+class AcademicResultDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AcademicResultSerializer
+    )
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+    ]
+
+    def get_queryset(self):
+        user = (
+            self.request.user
+        )
+
+        queryset = (
+            AcademicResult.objects
+            .select_related(
+                'test',
+                'test__subject',
+                'student',
+            )
+        )
+
+        if (
+            user.role
+            == User.Role.INSTRUCTOR
+        ):
+            return queryset.filter(
+                test__subject__instructor=
+                    user
+            )
+
+        if (
+            user.role
+            == User.Role.STUDENT
+        ):
+            return queryset.filter(
+                student=user
+            )
+
+        return (
+            AcademicResult.objects
+            .none()
+        )
+
+class MyAdmissionScheduleBookingView(APIView):
+    permission_classes = [
+        IsApplicant,
+    ]
+
+    def get(self, request):
+        applicant = request.user
+
+
+        booking = (
+            AdmissionExamBooking.objects
+            .filter(
+                applicant=applicant
+            )
+            .select_related(
+                'schedule',
+                'schedule__exam',
+            )
+            .order_by(
+                '-id'
+            )
+            .first()
+        )
+
+        if booking is None:
+            return Response(
+                {
+                    'booking': None
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        return Response(
+            {
+                'booking': {
+                    'id': booking.id,
+                    'schedule_id':
+                        booking.schedule.id,
+
+                    'exam_id':
+                        booking.schedule.exam.id,
+
+                    'exam_title':
+                        booking.schedule.exam.title,
+
+                    'schedule_date':
+                        booking.schedule.schedule_date,
+
+                    'start_time':
+                        booking.schedule.start_time,
+
+                    'end_time':
+                        booking.schedule.end_time,
+                }
+            },
+            status=status.HTTP_200_OK,
+        )
+
+class AssignQuestionsToSectionView(APIView):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def post(
+        self,
+        request,
+        section_id,
+    ):
+        try:
+            section = (
+                AdmissionExamSection.objects
+                .select_related('exam')
+                .get(id=section_id)
+            )
+        except AdmissionExamSection.DoesNotExist:
+            return Response(
+                {
+                    'error':
+                        'Section not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        start_item = request.data.get(
+            'start_item'
+        )
+
+        end_item = request.data.get(
+            'end_item'
+        )
+
+        try:
+            start_item = int(start_item)
+            end_item = int(end_item)
+        except (
+            TypeError,
+            ValueError,
+        ):
+            return Response(
+                {
+                    'error':
+                        'Start and end item '
+                        'must be valid numbers.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            start_item <= 0
+            or end_item <= 0
+            or end_item < start_item
+        ):
+            return Response(
+                {
+                    'error':
+                        'Invalid item range.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        questions = (
+            Question.objects
+            .filter(
+                exam=section.exam,
+                order__gte=start_item,
+                order__lte=end_item,
+            )
+        )
+
+        if not questions.exists():
+            return Response(
+                {
+                    'error':
+                        'No questions found '
+                        'in the selected range.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Remove these questions from any previous section
+        Question.objects.filter(
+            section=section
+        ).update(
+            section=None
+        )
+
+        questions.update(
+            section=section
+        )
+        return Response(
+            {
+                'message':
+                    'Questions assigned successfully.',
+                'section_id':
+                    section.id,
+                'start_item':
+                    start_item,
+                'end_item':
+                    end_item,
+                'question_count':
+                    questions.count(),
+            },
+            status=status.HTTP_200_OK,
+        )

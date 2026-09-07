@@ -1,0 +1,1897 @@
+from rest_framework import serializers
+
+from subjects.models import Enrollment
+
+from .models import (
+    # Admission
+    AdmissionIntake,
+    AdmissionExam,
+    AdmissionExamSchedule,
+    AdmissionExamBooking,
+    Question,
+    AdmissionResult,
+    AdmissionExamSection,
+    AdmissionResultAnswer,
+
+    # Academic
+    AcademicTest,
+    AcademicBloomBlueprint,
+    AcademicQuestion,
+    AcademicTestSchedule,
+    AcademicTestParticipant,
+    AcademicResult,
+    AcademicTestSection,
+)
+
+from .bloom_classifier import classify_bloom_question
+
+
+# =========================================================
+# =========================================================
+# ADMISSION
+# =========================================================
+# =========================================================
+
+# =========================================================
+# ADMISSION INTAKE
+# =========================================================
+
+class AdmissionIntakeSerializer(
+    serializers.ModelSerializer
+):
+    created_by_username = serializers.CharField(
+        source='created_by.username',
+        read_only=True,
+    )
+
+    requirement_names = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdmissionIntake
+
+        fields = [
+            'id',
+
+            'title',
+            'school_year',
+            'description',
+
+            'application_start',
+            'application_end',
+
+            'requirements',
+            'requirement_names',
+
+            'created_by',
+            'created_by_username',
+
+            'is_published',
+            'is_active',
+
+            'created_at',
+            'updated_at',
+        ]
+
+        read_only_fields = [
+            'id',
+            'created_by',
+            'created_by_username',
+            'requirement_names',
+            'created_at',
+            'updated_at',
+        ]
+
+    def get_requirement_names(
+        self,
+        obj,
+    ):
+        return [
+            requirement.name
+            for requirement
+            in obj.requirements.all()
+        ]
+
+    def validate(
+        self,
+        attrs,
+    ):
+        application_start = attrs.get(
+            'application_start',
+            getattr(
+                self.instance,
+                'application_start',
+                None,
+            ),
+        )
+
+        application_end = attrs.get(
+            'application_end',
+            getattr(
+                self.instance,
+                'application_end',
+                None,
+            ),
+        )
+
+        if (
+            application_start
+            and application_end
+            and application_end < application_start
+        ):
+            raise serializers.ValidationError({
+                'application_end':
+                    'Application end date cannot be earlier '
+                    'than application start date.'
+            })
+
+        return attrs
+
+# =========================================================
+# ADMISSION EXAM
+# =========================================================
+
+class AdmissionExamSerializer(
+    serializers.ModelSerializer
+):
+    intake_title = serializers.CharField(
+        source='intake.title',
+        read_only=True,
+    )
+
+    created_by_username = (
+        serializers.CharField(
+            source='created_by.username',
+            read_only=True,
+        )
+    )
+
+    question_count = (
+        serializers.SerializerMethodField()
+    )
+
+    class Meta:
+        model = AdmissionExam
+
+        fields = [
+            'id',
+            'intake',
+            'intake_title',
+
+            'title',
+            'description',
+            'qualifying_score',
+
+            'start_date',
+            'end_date',
+
+            'created_by',
+            'created_by_username',
+
+            'question_count',
+
+            'created_at',
+            'is_active',
+        ]
+
+        read_only_fields = [
+            'id',
+            'created_by',
+            'created_by_username',
+            'question_count',
+            'created_at',
+        ]
+
+    def get_question_count(
+        self,
+        obj,
+    ):
+        return obj.questions.count()
+
+    def validate_qualifying_score(
+        self,
+        value,
+    ):
+        if value < 0:
+            raise serializers.ValidationError(
+                'Qualifying score cannot '
+                'be negative.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        start_date = attrs.get(
+            'start_date',
+            getattr(
+                self.instance,
+                'start_date',
+                None,
+            ),
+        )
+
+        end_date = attrs.get(
+            'end_date',
+            getattr(
+                self.instance,
+                'end_date',
+                None,
+            ),
+        )
+
+        if (
+            start_date
+            and end_date
+            and end_date < start_date
+        ):
+            raise serializers.ValidationError({
+                'end_date':
+                    'End date cannot be earlier '
+                    'than start date.'
+            })
+
+        return attrs
+
+
+# =========================================================
+# ADMISSION QUESTION
+# =========================================================
+
+class QuestionSerializer(
+    serializers.ModelSerializer
+):
+    class Meta:
+        model = Question
+
+        fields = [
+            'id',
+
+            'exam',
+
+            'section',
+
+            'question_text',
+
+            'choice_a',
+            'choice_b',
+            'choice_c',
+            'choice_d',
+
+            'correct_answer',
+
+            'order',
+        ]
+
+        read_only_fields = [
+            'id',
+        ]
+
+    def validate_correct_answer(
+        self,
+        value,
+    ):
+        value = (
+            value
+            .strip()
+            .upper()
+        )
+
+        if value not in [
+            'A',
+            'B',
+            'C',
+            'D',
+        ]:
+            raise serializers.ValidationError(
+                'Correct answer must be '
+                'A, B, C, or D.'
+            )
+
+        return value
+
+class AdmissionExamSectionSerializer(
+    serializers.ModelSerializer
+):
+    question_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdmissionExamSection
+
+        fields = [
+            'id',
+            'exam',
+            'title',
+            'instructions',
+            'order',
+            'question_count',
+        ]
+
+        read_only_fields = [
+            'id',
+            'exam',
+            'question_count',
+        ]
+
+    def get_question_count(
+        self,
+        obj
+    ):
+        return obj.questions.count()
+
+# =========================================================
+# ADMISSION RESULT
+# =========================================================
+class AdmissionResultAnswerSerializer(
+    serializers.ModelSerializer
+):
+    question_order = serializers.IntegerField(
+        source='question.order',
+        read_only=True,
+    )
+
+    question_text = serializers.CharField(
+        source='question.question_text',
+        read_only=True,
+    )
+
+    correct_answer = serializers.CharField(
+        source='question.correct_answer',
+        read_only=True,
+    )
+
+    class Meta:
+        model = AdmissionResultAnswer
+
+        fields = [
+            'id',
+            'question',
+            'question_order',
+            'question_text',
+            'selected_answer',
+            'correct_answer',
+            'is_correct',
+        ]
+
+        read_only_fields = [
+            'id',
+            'is_correct',
+        ]
+
+class AdmissionResultSerializer(
+    serializers.ModelSerializer
+):
+    applicant_username = (
+        serializers.CharField(
+            source='applicant.username',
+            read_only=True,
+        )
+    )
+
+    applicant_email = (
+        serializers.CharField(
+            source='applicant.email',
+            read_only=True,
+        )
+    )
+
+    applicant_first_name = (
+        serializers.CharField(
+            source='applicant.first_name',
+            read_only=True,
+        )
+    )
+
+    applicant_last_name = (
+        serializers.CharField(
+            source='applicant.last_name',
+            read_only=True,
+        )
+    )
+
+    exam_title = (
+        serializers.CharField(
+            source='exam.title',
+            read_only=True,
+        )
+    )
+
+    qualifying_score = (
+        serializers.IntegerField(
+            source='exam.qualifying_score',
+            read_only=True,
+        )
+    )
+
+    qualification_status = (
+        serializers.CharField(
+            read_only=True,
+        )
+    )
+    answers = AdmissionResultAnswerSerializer(
+        many=True,
+        read_only=True,
+    )
+
+    class Meta:
+        model = AdmissionResult
+
+        fields = [
+            'id',
+
+            'exam',
+            'exam_title',
+
+            'applicant',
+
+            'applicant_username',
+            'applicant_email',
+            'applicant_first_name',
+            'applicant_last_name',
+
+            'answers',
+            'score',
+            'total_items',
+
+            'qualifying_score',
+            'qualification_status',
+
+            'processed_at',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'exam_title',
+
+            'applicant_username',
+            'applicant_email',
+            'applicant_first_name',
+            'applicant_last_name',
+
+            'qualifying_score',
+            'qualification_status',
+
+            'processed_at',
+        ]
+
+    def validate_applicant(
+        self,
+        value,
+    ):
+        if value.role != value.Role.APPLICANT:
+            raise serializers.ValidationError(
+                'Selected user is not '
+                'an applicant.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        score = attrs.get(
+            'score',
+            getattr(
+                self.instance,
+                'score',
+                0,
+            ),
+        )
+
+        total_items = attrs.get(
+            'total_items',
+            getattr(
+                self.instance,
+                'total_items',
+                0,
+            ),
+        )
+
+        if score < 0:
+            raise serializers.ValidationError({
+                'score':
+                    'Score cannot be negative.'
+            })
+
+        if total_items < 0:
+            raise serializers.ValidationError({
+                'total_items':
+                    'Total items cannot '
+                    'be negative.'
+            })
+
+        if (
+            total_items
+            and score > total_items
+        ):
+            raise serializers.ValidationError({
+                'score':
+                    'Score cannot exceed '
+                    'total items.'
+            })
+
+        return attrs
+
+class ApplicantAdmissionResultSerializer(
+    serializers.ModelSerializer
+):
+    exam_title = serializers.CharField(
+        source='exam.title',
+        read_only=True,
+    )
+
+    qualifying_score = serializers.IntegerField(
+        source='exam.qualifying_score',
+        read_only=True,
+    )
+
+    qualification_status = serializers.CharField(
+        read_only=True,
+    )
+
+    class Meta:
+        model = AdmissionResult
+
+        fields = [
+            'id',
+            'exam',
+            'exam_title',
+            'score',
+            'total_items',
+            'qualifying_score',
+            'qualification_status',
+            'processed_at',
+        ]
+
+        read_only_fields = fields
+
+# =========================================================
+# ADMISSION SCHEDULE
+# =========================================================
+
+class AdmissionExamScheduleSerializer(
+    serializers.ModelSerializer
+):
+    exam_title = (
+        serializers.CharField(
+            source='exam.title',
+            read_only=True,
+        )
+    )
+
+    booked_count = (
+        serializers.SerializerMethodField()
+    )
+
+    available_slots = (
+        serializers.SerializerMethodField()
+    )
+
+    class Meta:
+        model = AdmissionExamSchedule
+
+        fields = [
+            'id',
+
+            'exam',
+            'exam_title',
+
+            'schedule_date',
+            'start_time',
+            'end_time',
+
+            'capacity',
+            'is_active',
+
+            'booked_count',
+            'available_slots',
+        ]
+
+        read_only_fields = [
+            'id',
+            'exam_title',
+            'booked_count',
+            'available_slots',
+        ]
+
+    def get_booked_count(
+        self,
+        obj,
+    ):
+        return obj.bookings.count()
+
+    def get_available_slots(
+        self,
+        obj,
+    ):
+        booked_count = (
+            obj.bookings.count()
+        )
+
+        return max(
+            obj.capacity - booked_count,
+            0,
+        )
+
+    def validate(
+        self,
+        attrs,
+    ):
+        start_time = attrs.get(
+            'start_time',
+            getattr(
+                self.instance,
+                'start_time',
+                None,
+            ),
+        )
+
+        end_time = attrs.get(
+            'end_time',
+            getattr(
+                self.instance,
+                'end_time',
+                None,
+            ),
+        )
+
+        capacity = attrs.get(
+            'capacity',
+            getattr(
+                self.instance,
+                'capacity',
+                30,
+            ),
+        )
+
+        if (
+            start_time
+            and end_time
+            and end_time <= start_time
+        ):
+            raise serializers.ValidationError({
+                'end_time':
+                    'End time must be later '
+                    'than start time.'
+            })
+
+        if capacity <= 0:
+            raise serializers.ValidationError({
+                'capacity':
+                    'Capacity must be greater '
+                    'than zero.'
+            })
+
+        return attrs
+
+
+# =========================================================
+# ADMISSION BOOKING
+# =========================================================
+
+class AdmissionExamBookingSerializer(
+    serializers.ModelSerializer
+):
+    applicant_username = (
+        serializers.CharField(
+            source='applicant.username',
+            read_only=True,
+        )
+    )
+
+    applicant_first_name = (
+        serializers.CharField(
+            source='applicant.first_name',
+            read_only=True,
+        )
+    )
+
+    applicant_last_name = (
+        serializers.CharField(
+            source='applicant.last_name',
+            read_only=True,
+        )
+    )
+
+    applicant_email = (
+        serializers.CharField(
+            source='applicant.email',
+            read_only=True,
+        )
+    )
+
+    class Meta:
+        model = AdmissionExamBooking
+
+        fields = [
+            'id',
+
+            'schedule',
+
+            'applicant',
+            'applicant_username',
+            'applicant_first_name',
+            'applicant_last_name',
+            'applicant_email',
+
+            'created_at',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'applicant_username',
+            'applicant_first_name',
+            'applicant_last_name',
+            'applicant_email',
+
+            'created_at',
+        ]
+
+
+# =========================================================
+# =========================================================
+# ACADEMIC TEST
+# =========================================================
+# =========================================================
+
+class AcademicTestSectionSerializer(
+    serializers.ModelSerializer
+):
+    question_count = (
+        serializers.SerializerMethodField()
+    )
+
+    class Meta:
+        model = AcademicTestSection
+
+        fields = [
+            'id',
+            'test',
+            'title',
+            'instructions',
+            'order',
+            'question_count',
+        ]
+
+        read_only_fields = [
+            'id',
+            'test',
+            'question_count',
+        ]
+
+    def get_question_count(
+        self,
+        obj,
+    ):
+        return obj.questions.count()
+    
+# =========================================================
+# ACADEMIC TEST
+# =========================================================
+
+class AcademicTestSerializer(
+    serializers.ModelSerializer
+):
+    subject_code = (
+        serializers.CharField(
+            source='subject.code',
+            read_only=True,
+        )
+    )
+
+    subject_name = (
+        serializers.CharField(
+            source='subject.name',
+            read_only=True,
+        )
+    )
+
+    department_name = (
+        serializers.CharField(
+            source='subject.department.name',
+            read_only=True,
+        )
+    )
+
+    department_code = (
+        serializers.CharField(
+            source='subject.department.code',
+            read_only=True,
+        )
+    )
+
+    instructor_username = (
+        serializers.CharField(
+            source='created_by.username',
+            read_only=True,
+        )
+    )
+
+    instructor_name = (
+        serializers.SerializerMethodField()
+    )
+
+    question_count = (
+        serializers.SerializerMethodField()
+    )
+
+    schedule_count = (
+        serializers.SerializerMethodField()
+    )
+
+    class Meta:
+        model = AcademicTest
+
+        fields = [
+            'id',
+
+            'subject',
+            'subject_code',
+            'subject_name',
+
+            'department_name',
+            'department_code',
+
+            'title',
+            'description',
+
+            'qualifying_score',
+
+            'start_date',
+            'end_date',
+
+            'created_by',
+            'instructor_username',
+            'instructor_name',
+
+            'question_count',
+            'schedule_count',
+
+            'created_at',
+            'updated_at',
+
+            'is_active',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'subject',
+            'subject_code',
+            'subject_name',
+
+            'department_name',
+            'department_code',
+
+            'created_by',
+            'instructor_username',
+            'instructor_name',
+
+            'question_count',
+            'schedule_count',
+
+            'created_at',
+            'updated_at',
+        ]
+
+    def get_instructor_name(
+        self,
+        obj,
+    ):
+        instructor = (
+            obj.created_by
+        )
+
+        if instructor is None:
+            return ''
+
+        first_name = (
+            instructor.first_name
+            or ''
+        ).strip()
+
+        last_name = (
+            instructor.last_name
+            or ''
+        ).strip()
+
+        full_name = (
+            f'{first_name} '
+            f'{last_name}'
+        ).strip()
+
+        if full_name:
+            return full_name
+
+        return instructor.username
+
+    def get_question_count(
+        self,
+        obj,
+    ):
+        annotated = getattr(
+            obj,
+            'question_count_value',
+            None,
+        )
+
+        if annotated is not None:
+            return annotated
+
+        return obj.questions.count()
+
+    def get_schedule_count(
+        self,
+        obj,
+    ):
+        annotated = getattr(
+            obj,
+            'schedule_count_value',
+            None,
+        )
+
+        if annotated is not None:
+            return annotated
+
+        return obj.schedules.count()
+
+    def validate_qualifying_score(
+        self,
+        value,
+    ):
+        if value < 0:
+            raise serializers.ValidationError(
+                'Qualifying score cannot '
+                'be negative.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        start_date = attrs.get(
+            'start_date',
+            getattr(
+                self.instance,
+                'start_date',
+                None,
+            ),
+        )
+
+        end_date = attrs.get(
+            'end_date',
+            getattr(
+                self.instance,
+                'end_date',
+                None,
+            ),
+        )
+
+        if (
+            start_date
+            and end_date
+            and end_date < start_date
+        ):
+            raise serializers.ValidationError({
+                'end_date':
+                    'End date cannot be earlier '
+                    'than start date.'
+            })
+
+        return attrs
+
+
+# =========================================================
+# ACADEMIC BLOOM BLUEPRINT
+# =========================================================
+
+class AcademicBloomBlueprintSerializer(
+    serializers.ModelSerializer
+):
+    bloom_label = serializers.CharField(
+        source='get_bloom_level_display',
+        read_only=True,
+    )
+
+    actual_count = serializers.IntegerField(
+        read_only=True,
+    )
+
+    remaining_count = serializers.IntegerField(
+        read_only=True,
+    )
+
+    is_complete = serializers.BooleanField(
+        read_only=True,
+    )
+
+    class Meta:
+        model = AcademicBloomBlueprint
+
+        fields = [
+            'id',
+            'test',
+            'bloom_level',
+            'bloom_label',
+            'target_count',
+            'actual_count',
+            'remaining_count',
+            'is_complete',
+        ]
+
+        read_only_fields = [
+            'id',
+            'bloom_label',
+            'actual_count',
+            'remaining_count',
+            'is_complete',
+        ]
+
+
+# =========================================================
+# ACADEMIC QUESTION
+# =========================================================
+
+class AcademicQuestionSerializer(
+    serializers.ModelSerializer
+):
+    test_title = (
+        serializers.CharField(
+            source='test.title',
+            read_only=True,
+        )
+    )
+
+    class Meta:
+        model = AcademicQuestion
+
+        fields = [
+            'id',
+            'section',
+            'test',
+            'test_title',
+
+            'question_text',
+
+            'choice_a',
+            'choice_b',
+            'choice_c',
+            'choice_d',
+
+            'correct_answer',
+
+            'bloom_level',
+            'bloom_confidence',
+
+            'order',
+        ]
+
+        read_only_fields = [
+            'id',
+            'test_title',
+
+            # Automatically assigned by EvalSmart.
+            'bloom_level',
+            'bloom_confidence',
+        ]
+
+    def validate_correct_answer(
+        self,
+        value,
+    ):
+        value = (
+            value
+            .strip()
+            .upper()
+        )
+
+        if value not in [
+            'A',
+            'B',
+            'C',
+            'D',
+        ]:
+            raise serializers.ValidationError(
+                'Correct answer must be '
+                'A, B, C, or D.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        question_text = attrs.get(
+            'question_text',
+            getattr(
+                self.instance,
+                'question_text',
+                '',
+            ),
+        )
+
+        choice_a = attrs.get(
+            'choice_a',
+            getattr(
+                self.instance,
+                'choice_a',
+                '',
+            ),
+        )
+
+        choice_b = attrs.get(
+            'choice_b',
+            getattr(
+                self.instance,
+                'choice_b',
+                '',
+            ),
+        )
+
+        choice_c = attrs.get(
+            'choice_c',
+            getattr(
+                self.instance,
+                'choice_c',
+                '',
+            ),
+        )
+
+        choice_d = attrs.get(
+            'choice_d',
+            getattr(
+                self.instance,
+                'choice_d',
+                '',
+            ),
+        )
+
+        if not str(
+            question_text
+        ).strip():
+            raise serializers.ValidationError({
+                'question_text':
+                    'Question text is required.'
+            })
+
+        choices = {
+            'choice_a': choice_a,
+            'choice_b': choice_b,
+            'choice_c': choice_c,
+            'choice_d': choice_d,
+        }
+
+        for field, value in choices.items():
+            if not str(
+                value
+            ).strip():
+                raise serializers.ValidationError({
+                    field:
+                        'This choice cannot '
+                        'be empty.'
+                })
+
+        return attrs
+
+    def create(
+        self,
+        validated_data,
+    ):
+        classification = (
+            classify_bloom_question(
+                validated_data.get(
+                    'question_text',
+                    '',
+                )
+            )
+        )
+
+        validated_data[
+            'bloom_level'
+        ] = classification['level']
+
+        validated_data[
+            'bloom_confidence'
+        ] = classification['confidence']
+
+        return super().create(
+            validated_data
+        )
+
+    def update(
+        self,
+        instance,
+        validated_data,
+    ):
+        question_text = (
+            validated_data.get(
+                'question_text',
+                instance.question_text,
+            )
+        )
+
+        classification = (
+            classify_bloom_question(
+                question_text
+            )
+        )
+
+        validated_data[
+            'bloom_level'
+        ] = classification['level']
+
+        validated_data[
+            'bloom_confidence'
+        ] = classification['confidence']
+
+        return super().update(
+            instance,
+            validated_data,
+        )
+
+
+# =========================================================
+# ACADEMIC TEST SCHEDULE / BATCH
+# =========================================================
+
+class AcademicTestScheduleSerializer(
+    serializers.ModelSerializer
+):
+    test_title = (
+        serializers.CharField(
+            source='test.title',
+            read_only=True,
+        )
+    )
+
+    subject_id = (
+        serializers.IntegerField(
+            source='test.subject.id',
+            read_only=True,
+        )
+    )
+
+    subject_code = (
+        serializers.CharField(
+            source='test.subject.code',
+            read_only=True,
+        )
+    )
+
+    subject_name = (
+        serializers.CharField(
+            source='test.subject.name',
+            read_only=True,
+        )
+    )
+
+    participant_count = (
+        serializers.SerializerMethodField()
+    )
+
+    available_slots = (
+        serializers.SerializerMethodField()
+    )
+
+    class Meta:
+        model = AcademicTestSchedule
+
+        fields = [
+            'id',
+
+            'test',
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'schedule_date',
+            'start_time',
+            'end_time',
+
+            'capacity',
+
+            'participant_count',
+            'available_slots',
+
+            'is_active',
+            'created_at',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'test',
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'participant_count',
+            'available_slots',
+
+            'created_at',
+        ]
+
+    def get_participant_count(
+        self,
+        obj,
+    ):
+        annotated = getattr(
+            obj,
+            'participant_count_value',
+            None,
+        )
+
+        if annotated is not None:
+            return annotated
+
+        return obj.participants.count()
+
+    def get_available_slots(
+        self,
+        obj,
+    ):
+        participant_count = (
+            self.get_participant_count(
+                obj
+            )
+        )
+
+        return max(
+            obj.capacity
+            - participant_count,
+            0,
+        )
+
+    def validate(
+        self,
+        attrs,
+    ):
+        start_time = attrs.get(
+            'start_time',
+            getattr(
+                self.instance,
+                'start_time',
+                None,
+            ),
+        )
+
+        end_time = attrs.get(
+            'end_time',
+            getattr(
+                self.instance,
+                'end_time',
+                None,
+            ),
+        )
+
+        capacity = attrs.get(
+            'capacity',
+            getattr(
+                self.instance,
+                'capacity',
+                30,
+            ),
+        )
+
+        if (
+            start_time
+            and end_time
+            and end_time <= start_time
+        ):
+            raise serializers.ValidationError({
+                'end_time':
+                    'End time must be later '
+                    'than start time.'
+            })
+
+        if capacity <= 0:
+            raise serializers.ValidationError({
+                'capacity':
+                    'Capacity must be greater '
+                    'than zero.'
+            })
+
+        if self.instance is not None:
+            current_participants = (
+                self.instance
+                .participants
+                .count()
+            )
+
+            if (
+                capacity
+                <
+                current_participants
+            ):
+                raise serializers.ValidationError({
+                    'capacity':
+                        'Capacity cannot be '
+                        'lower than the current '
+                        'number of students '
+                        'in this batch.'
+                })
+
+        return attrs
+
+
+# =========================================================
+# ACADEMIC TEST PARTICIPANT
+# =========================================================
+
+class AcademicTestParticipantSerializer(
+    serializers.ModelSerializer
+):
+    student_username = (
+        serializers.CharField(
+            source='student.username',
+            read_only=True,
+        )
+    )
+
+    student_first_name = (
+        serializers.CharField(
+            source='student.first_name',
+            read_only=True,
+        )
+    )
+
+    student_last_name = (
+        serializers.CharField(
+            source='student.last_name',
+            read_only=True,
+        )
+    )
+
+    student_email = (
+        serializers.CharField(
+            source='student.email',
+            read_only=True,
+        )
+    )
+
+    student_name = (
+        serializers.SerializerMethodField()
+    )
+
+    schedule_date = (
+        serializers.DateField(
+            source='schedule.schedule_date',
+            read_only=True,
+        )
+    )
+
+    start_time = (
+        serializers.TimeField(
+            source='schedule.start_time',
+            read_only=True,
+        )
+    )
+
+    end_time = (
+        serializers.TimeField(
+            source='schedule.end_time',
+            read_only=True,
+        )
+    )
+
+    test_id = (
+        serializers.IntegerField(
+            source='schedule.test.id',
+            read_only=True,
+        )
+    )
+
+    test_title = (
+        serializers.CharField(
+            source='schedule.test.title',
+            read_only=True,
+        )
+    )
+
+    subject_id = (
+        serializers.IntegerField(
+            source='schedule.test.subject.id',
+            read_only=True,
+        )
+    )
+
+    subject_code = (
+        serializers.CharField(
+            source='schedule.test.subject.code',
+            read_only=True,
+        )
+    )
+
+    subject_name = (
+        serializers.CharField(
+            source='schedule.test.subject.name',
+            read_only=True,
+        )
+    )
+
+    class Meta:
+        model = AcademicTestParticipant
+
+        fields = [
+            'id',
+
+            'schedule',
+
+            'test_id',
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'schedule_date',
+            'start_time',
+            'end_time',
+
+            'student',
+
+            'student_username',
+            'student_first_name',
+            'student_last_name',
+            'student_email',
+            'student_name',
+
+            'added_at',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'schedule',
+
+            'test_id',
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'schedule_date',
+            'start_time',
+            'end_time',
+
+            'student',
+
+            'student_username',
+            'student_first_name',
+            'student_last_name',
+            'student_email',
+            'student_name',
+
+            'added_at',
+        ]
+
+    def get_student_name(
+        self,
+        obj,
+    ):
+        first_name = (
+            obj.student.first_name
+            or ''
+        ).strip()
+
+        last_name = (
+            obj.student.last_name
+            or ''
+        ).strip()
+
+        full_name = (
+            f'{first_name} '
+            f'{last_name}'
+        ).strip()
+
+        if full_name:
+            return full_name
+
+        return obj.student.username
+
+
+# =========================================================
+# STUDENT OPTION FOR BATCH SELECTION
+# =========================================================
+
+class AcademicBatchStudentSerializer(
+    serializers.Serializer
+):
+    id = serializers.IntegerField()
+
+    username = serializers.CharField()
+
+    first_name = serializers.CharField()
+
+    last_name = serializers.CharField()
+
+    email = serializers.CharField()
+
+    full_name = serializers.CharField()
+
+    department_id = (
+        serializers.IntegerField(
+            allow_null=True,
+        )
+    )
+
+    already_assigned = (
+        serializers.BooleanField()
+    )
+
+    assigned_schedule_id = (
+        serializers.IntegerField(
+            allow_null=True,
+        )
+    )
+
+
+# =========================================================
+# ACADEMIC RESULT
+# =========================================================
+
+class AcademicResultSerializer(
+    serializers.ModelSerializer
+):
+    student_username = (
+        serializers.CharField(
+            source='student.username',
+            read_only=True,
+        )
+    )
+
+    student_email = (
+        serializers.CharField(
+            source='student.email',
+            read_only=True,
+        )
+    )
+
+    student_first_name = (
+        serializers.CharField(
+            source='student.first_name',
+            read_only=True,
+        )
+    )
+
+    student_last_name = (
+        serializers.CharField(
+            source='student.last_name',
+            read_only=True,
+        )
+    )
+
+    student_name = (
+        serializers.SerializerMethodField()
+    )
+
+    test_title = (
+        serializers.CharField(
+            source='test.title',
+            read_only=True,
+        )
+    )
+
+    subject_id = (
+        serializers.IntegerField(
+            source='test.subject.id',
+            read_only=True,
+        )
+    )
+
+    subject_code = (
+        serializers.CharField(
+            source='test.subject.code',
+            read_only=True,
+        )
+    )
+
+    subject_name = (
+        serializers.CharField(
+            source='test.subject.name',
+            read_only=True,
+        )
+    )
+
+    qualifying_score = (
+        serializers.IntegerField(
+            source='test.qualifying_score',
+            read_only=True,
+        )
+    )
+
+    result_status = (
+        serializers.CharField(
+            source='status',
+            read_only=True,
+        )
+    )
+
+    class Meta:
+        model = AcademicResult
+
+        fields = [
+            'id',
+
+            'test',
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'student',
+
+            'student_username',
+            'student_email',
+            'student_first_name',
+            'student_last_name',
+            'student_name',
+
+            'score',
+            'total_items',
+
+            'qualifying_score',
+            'result_status',
+
+            'processed_at',
+        ]
+
+        read_only_fields = [
+            'id',
+
+            'test_title',
+
+            'subject_id',
+            'subject_code',
+            'subject_name',
+
+            'student_username',
+            'student_email',
+            'student_first_name',
+            'student_last_name',
+            'student_name',
+
+            'qualifying_score',
+            'result_status',
+
+            'processed_at',
+        ]
+
+    def get_student_name(
+        self,
+        obj,
+    ):
+        first_name = (
+            obj.student.first_name
+            or ''
+        ).strip()
+
+        last_name = (
+            obj.student.last_name
+            or ''
+        ).strip()
+
+        full_name = (
+            f'{first_name} '
+            f'{last_name}'
+        ).strip()
+
+        if full_name:
+            return full_name
+
+        return obj.student.username
+
+    def validate_student(
+        self,
+        value,
+    ):
+        if value.role != value.Role.STUDENT:
+            raise serializers.ValidationError(
+                'Selected user is not '
+                'a student.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        test = attrs.get(
+            'test',
+            getattr(
+                self.instance,
+                'test',
+                None,
+            ),
+        )
+
+        student = attrs.get(
+            'student',
+            getattr(
+                self.instance,
+                'student',
+                None,
+            ),
+        )
+
+        score = attrs.get(
+            'score',
+            getattr(
+                self.instance,
+                'score',
+                0,
+            ),
+        )
+
+        total_items = attrs.get(
+            'total_items',
+            getattr(
+                self.instance,
+                'total_items',
+                0,
+            ),
+        )
+
+        if score < 0:
+            raise serializers.ValidationError({
+                'score':
+                    'Score cannot be negative.'
+            })
+
+        if total_items < 0:
+            raise serializers.ValidationError({
+                'total_items':
+                    'Total items cannot '
+                    'be negative.'
+            })
+
+        if (
+            total_items
+            and score > total_items
+        ):
+            raise serializers.ValidationError({
+                'score':
+                    'Score cannot exceed '
+                    'total items.'
+            })
+
+        # =================================================
+        # STUDENT MUST BE ENROLLED IN THE TEST SUBJECT
+        # =================================================
+
+        if (
+            test is not None
+            and student is not None
+        ):
+            is_enrolled = (
+                Enrollment.objects
+                .filter(
+                    student=student,
+                    subject=test.subject,
+                )
+                .exists()
+            )
+
+            if not is_enrolled:
+                raise serializers.ValidationError({
+                    'student':
+                        'Student is not '
+                        'enrolled in the '
+                        'subject of this test.'
+                })
+
+        return attrs

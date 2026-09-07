@@ -1,0 +1,408 @@
+from django.urls import path
+
+from .views import (
+    # ADMISSION
+    AdmissionIntakeListCreateView,
+    AdmissionIntakeDetailView,
+
+    AdmissionExamListCreateView,
+    AdmissionExamDetailView,
+
+    UploadQuestionsView,
+    QuestionListView,
+    QuestionCreateView,
+    QuestionDetailView,
+
+    AdmissionResultListCreateView,
+    AdmissionResultDetailView,
+
+    AdmissionExamScheduleListCreateView,
+    AdmissionExamScheduleDetailView,
+    ProcessAdmissionResultView,
+
+    AdmissionExamBookingListView,
+    AdmissionExamBookScheduleView,
+
+    GenerateAdmissionPaperView,
+    GenerateAdmissionBatchPaperView,
+
+    ApplicantAdmissionResultListView,
+
+    AdmissionItemAnalysisView,
+    AdmissionExamSectionListCreateView,
+    AdmissionExamSectionDetailView,
+    AssignQuestionsToSectionView,
+
+
+    # =====================================================
+    # INSTRUCTOR ACADEMIC
+    # =====================================================
+    AcademicTestListCreateView,
+    AcademicTestDetailView,
+
+    AcademicBloomBlueprintView,
+
+    AcademicUploadQuestionsView,
+    AcademicQuestionListView,
+    AcademicQuestionCreateView,
+    AcademicQuestionDetailView,
+
+    AcademicTestScheduleListCreateView,
+    AcademicTestScheduleDetailView,
+
+    AcademicBatchAvailableStudentsView,
+    AcademicBatchParticipantListAddView,
+    AcademicBatchParticipantRemoveView,
+
+    GenerateAcademicPaperView,
+
+    AcademicResultListCreateView,
+    AcademicResultDetailView,
+
+    AcademicTestSectionListCreateView,
+    AcademicTestSectionDetailView,
+    AssignAcademicQuestionsToSectionView,
+)
+
+from .student_views import (
+    StudentAcademicCalendarView,
+    StudentAcademicTestDetailView,
+)
+
+
+urlpatterns = [
+    # =========================================================
+    # =========================================================
+    # ADMISSION
+    # =========================================================
+    # =========================================================
+
+    # =========================================================
+# ADMISSION INTAKES
+# =========================================================
+
+    path(
+        'admission-intakes/',
+        AdmissionIntakeListCreateView.as_view(),
+        name='admission-intake-list-create',
+    ),
+
+    path(
+        'admission-intakes/<int:pk>/',
+        AdmissionIntakeDetailView.as_view(),
+        name='admission-intake-detail',
+    ),
+    path(
+        'admission/',
+        AdmissionExamListCreateView.as_view(),
+        name='admission-exam-list',
+    ),
+
+    path(
+        'admission/<int:pk>/',
+        AdmissionExamDetailView.as_view(),
+        name='admission-exam-detail',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'upload-questions/',
+        UploadQuestionsView.as_view(),
+        name='upload-questions',
+    ),
+
+    path(
+        'admission/<int:exam_id>/sections/',
+        AdmissionExamSectionListCreateView.as_view(),
+        name='admission-section-list-create',
+    ),
+
+    path(
+        'admission/sections/<int:pk>/',
+        AdmissionExamSectionDetailView.as_view(),
+        name='admission-section-detail',
+    ),
+
+    path(
+        'admission/sections/<int:section_id>/assign-questions/',
+        AssignQuestionsToSectionView.as_view(),
+        name='assign-admission-questions-to-section',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'questions/',
+        QuestionListView.as_view(),
+        name='question-list',
+    ),
+
+    path(
+        'questions/create/',
+        QuestionCreateView.as_view(),
+        name='question-create',
+    ),
+
+    path(
+        'questions/<int:pk>/',
+        QuestionDetailView.as_view(),
+        name='question-detail',
+    ),
+
+    path(
+        'admission-results/',
+        AdmissionResultListCreateView.as_view(),
+        name='admission-result-list',
+    ),
+
+    path(
+        'admission-results/<int:pk>/',
+        AdmissionResultDetailView.as_view(),
+        name='admission-result-detail',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'schedules/',
+        AdmissionExamScheduleListCreateView.as_view(),
+        name='admission-exam-schedules',
+    ),
+
+    path(
+        'admission/'
+        'schedules/'
+        '<int:pk>/',
+        AdmissionExamScheduleDetailView.as_view(),
+        name='admission-exam-schedule-detail',
+    ),
+
+    path(
+        'admission/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'bookings/',
+        AdmissionExamBookingListView.as_view(),
+        name='admission-schedule-bookings',
+    ),
+
+    path(
+        'admission/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'book/',
+        AdmissionExamBookScheduleView.as_view(),
+        name='admission-schedule-book',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'paper/'
+        '<int:applicant_id>/',
+        GenerateAdmissionPaperView.as_view(),
+        name='generate-admission-paper',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'generate-paper/',
+        GenerateAdmissionBatchPaperView.as_view(),
+        name='generate-admission-batch-paper',
+    ),
+
+    path(
+        'admission/<int:exam_id>/process-result/',
+        ProcessAdmissionResultView.as_view(),
+        name='process-admission-result',
+    ),
+
+    path(
+        'admission/<int:exam_id>/item-analysis/',
+        AdmissionItemAnalysisView.as_view(),
+        name='admission-item-analysis',
+    ),
+
+    # =========================================================
+    # =========================================================
+    # INSTRUCTOR ACADEMIC TESTS
+    # =========================================================
+    # =========================================================
+
+    path(
+        'academic/'
+        'subjects/'
+        '<int:subject_id>/'
+        'tests/',
+        AcademicTestListCreateView.as_view(),
+        name='academic-test-list-create',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/',
+        AcademicTestDetailView.as_view(),
+        name='academic-test-detail',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'bloom-blueprint/',
+        AcademicBloomBlueprintView.as_view(),
+        name='academic-bloom-blueprint',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'upload-questions/',
+        AcademicUploadQuestionsView.as_view(),
+        name='academic-upload-questions',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'questions/',
+        AcademicQuestionListView.as_view(),
+        name='academic-question-list',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'questions/'
+        'create/',
+        AcademicQuestionCreateView.as_view(),
+        name='academic-question-create',
+    ),
+
+    path(
+        'academic/'
+        'questions/'
+        '<int:question_id>/',
+        AcademicQuestionDetailView.as_view(),
+        name='academic-question-detail',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'schedules/',
+        AcademicTestScheduleListCreateView.as_view(),
+        name='academic-test-schedules',
+    ),
+
+    path(
+        'academic/'
+        'schedules/'
+        '<int:schedule_id>/',
+        AcademicTestScheduleDetailView.as_view(),
+        name='academic-schedule-detail',
+    ),
+
+    path(
+        'academic/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'available-students/',
+        AcademicBatchAvailableStudentsView.as_view(),
+        name='academic-batch-available-students',
+    ),
+
+    path(
+        'academic/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'participants/',
+        AcademicBatchParticipantListAddView.as_view(),
+        name='academic-batch-participants',
+    ),
+
+    path(
+        'academic/'
+        'schedules/'
+        '<int:schedule_id>/'
+        'participants/'
+        '<int:student_id>/',
+        AcademicBatchParticipantRemoveView.as_view(),
+        name='academic-remove-batch-participant',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'paper/',
+        GenerateAcademicPaperView.as_view(),
+        name='generate-academic-paper',
+    ),
+
+    path(
+        'academic-results/',
+        AcademicResultListCreateView.as_view(),
+        name='academic-result-list-create',
+    ),
+
+    path(
+        'academic-results/<int:pk>/',
+        AcademicResultDetailView.as_view(),
+        name='academic-result-detail',
+    ),
+    path(
+        'academic/tests/<int:test_id>/sections/',
+        AcademicTestSectionListCreateView.as_view(),
+        name='academic-section-list-create',
+    ),
+
+    path(
+        'academic/sections/<int:pk>/',
+        AcademicTestSectionDetailView.as_view(),
+        name='academic-section-detail',
+    ),
+
+    path(
+        'academic/sections/<int:section_id>/assign-questions/',
+        AssignAcademicQuestionsToSectionView.as_view(),
+        name='assign-academic-questions-to-section',
+    ),
+
+    # =========================================================
+    # =========================================================
+    # STUDENT ACADEMIC CALENDAR
+    # =========================================================
+    # =========================================================
+
+    path(
+        'student/'
+        'calendar/',
+        StudentAcademicCalendarView.as_view(),
+        name='student-academic-calendar',
+    ),
+
+    path(
+        'student/'
+        'tests/'
+        '<int:test_id>/',
+        StudentAcademicTestDetailView.as_view(),
+        name='student-academic-test-detail',
+    ),
+
+    # Applicant
+    path(
+        'applicant/admission-results/',
+        ApplicantAdmissionResultListView.as_view(),
+        name='applicant-admission-results',
+    ),
+]
