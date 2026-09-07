@@ -722,8 +722,4 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
     );
   }
 
-  // =========================================================
-  // GENERATE SINGLE / BATCH PAPER
-  // =========================================================
-
 }
