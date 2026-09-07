@@ -37,6 +37,10 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     }
   }
 
+  // =========================================================
+  // BUILD
+  // =========================================================
+
   Widget _buildTests(Map<String, dynamic> subject) {
     final subjectId = _toInt(subject['id']);
 
@@ -100,7 +104,80 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     );
   }
 
-  Future<void> _loadTestDetails(int testId, {bool force = false}
+  // =========================================================
+  // LOAD TEST QUESTIONS + SCHEDULES
+  // =========================================================
+
+  Future<void> _loadTestDetails(int testId, {bool force = false}) async {
+    if (_loadingTestDetails.contains(testId)) return;
+
+    if (!force &&
+        _questionsByTest.containsKey(testId) &&
+        _sectionsByTest.containsKey(testId) &&
+        _schedulesByTest.containsKey(testId) &&
+        _bloomBlueprintByTest.containsKey(testId)) {
+      return;
+    }
+
+    setState(() {
+      _loadingTestDetails.add(testId);
+    });
+
+    try {
+      final results = await Future.wait<Object?>([
+        InstructorService.getTestQuestions(
+          token: widget.token,
+          testId: testId,
+        ),
+        InstructorService.getAcademicTestSections(
+          token: widget.token,
+          testId: testId,
+        ),
+        InstructorService.getTestSchedules(
+          token: widget.token,
+          testId: testId,
+        ),
+        InstructorService.getBloomBlueprint(
+          token: widget.token,
+          testId: testId,
+        ),
+      ]);
+
+      if (!mounted) return;
+
+      setState(() {
+        _questionsByTest[testId] = List<Map<String, dynamic>>.from(
+          results[0] as List,
+        );
+
+        _sectionsByTest[testId] = List<dynamic>.from(
+          results[1] as List,
+        );
+
+        _schedulesByTest[testId] = List<Map<String, dynamic>>.from(
+          results[2] as List,
+        );
+
+        _bloomBlueprintByTest[testId] = Map<String, dynamic>.from(
+          results[3] as Map,
+        );
+
+        _loadingTestDetails.remove(testId);
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _loadingTestDetails.remove(testId);
+      });
+
+      _showMessage(_cleanError(e), isError: true);
+    }
+  }
+
+  // =========================================================
+  // TEST CARD / DROPDOWN
+  // =========================================================
 
   Widget _testCard(Map<String, dynamic> test) {
     final testId = _toInt(test['id']);
@@ -288,44 +365,16 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     );
   }
 
-  Widget _buildExpandedSchedules(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
-
-    if (testId == null) return const SizedBox();
-
-    final schedules = _schedulesByTest[testId] ?? [];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _miniInfo(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Schedules / Batches',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
-                ),
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () => _showCreateScheduleDialog(testId),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Batch'),
-            ),
-          ],
+        Icon(icon, size: 15, color: AppColors.textGray),
+        const SizedBox(width: 5),
+        Text(
+          text,
+          style: const TextStyle(fontSize: 12, color: AppColors.textGray),
         ),
-        const SizedBox(height: 12),
-        if (schedules.isEmpty)
-          _emptyState(
-            icon: Icons.schedule_outlined,
-            title: 'No batches yet',
-            subtitle: 'Create a schedule/batch for this test.',
-          )
-        else
-          ...schedules.map((schedule) => _scheduleCard(test, schedule)),
       ],
     );
   }
@@ -590,6 +639,10 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     scoreController.dispose();
   }
 
+  // =========================================================
+  // EDIT TEST + OPTIONAL REPLACE QUESTIONNAIRE
+  // =========================================================
+
   Future<void> _showEditTestDialog(Map<String, dynamic> test) async {
     final testId = _toInt(test['id']);
 
@@ -844,18 +897,35 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     scoreController.dispose();
   }
 
-  Future<void> _showCreateScheduleDialog(int testId) async {
-    await _showScheduleEditorDialog(testId: testId, title: 'Add Batch');
-  }
+  // =========================================================
+  // REPLACE QUESTIONNAIRE ONLY
+  // =========================================================
 
-  Future<void> _deleteSchedule(int testId, int scheduleId) async {
+  Future<void> _replaceQuestionnaire(int testId) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['txt'],
+      withData: true,
+    );
+
+    if (result == null || result.files.isEmpty) return;
+
+    final file = result.files.first;
+
+    if (file.bytes == null) {
+      _showMessage('Unable to read selected file.', isError: true);
+      return;
+    }
+
+    if (!mounted) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Batch'),
+          title: const Text('Replace Questionnaire?'),
           content: const Text(
-            'Deleting this batch will also remove its student assignments.',
+            'Uploading this file will replace all existing questions for this test.',
           ),
           actions: [
             TextButton(
@@ -864,11 +934,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Delete'),
+              child: const Text('Replace'),
             ),
           ],
         );
@@ -878,14 +944,17 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     if (confirmed != true) return;
 
     try {
-      await InstructorService.deleteTestSchedule(
+      await InstructorService.uploadTestQuestions(
         token: widget.token,
-        scheduleId: scheduleId,
+        testId: testId,
+        bytes: file.bytes!,
+        filename: file.name,
       );
 
       if (!mounted) return;
 
-      _showMessage('Batch deleted.');
+      _showMessage('Questionnaire replaced successfully.');
+
       await _loadTestDetails(testId, force: true);
 
       final subjectId = _toInt(_selectedSubject?['id']);
@@ -896,6 +965,10 @@ extension _InstructorExamsActions on _InstructorDashboardState {
       _showMessage(_cleanError(e), isError: true);
     }
   }
+
+  // =========================================================
+  // ADD QUESTION
+  // =========================================================
 
   Future<void> _generateTestPaper(int testId) async {
     try {
@@ -933,6 +1006,10 @@ extension _InstructorExamsActions on _InstructorDashboardState {
       _showMessage(_cleanError(e), isError: true);
     }
   }
+
+  // =========================================================
+  // DELETE TEST
+  // =========================================================
 
   Future<void> _deleteTest(int testId, String title) async {
     final confirmed = await showDialog<bool>(
@@ -981,5 +1058,9 @@ extension _InstructorExamsActions on _InstructorDashboardState {
       _showMessage(_cleanError(e), isError: true);
     }
   }
+
+  // =========================================================
+  // TEST HELPERS
+  // =========================================================
 
 }

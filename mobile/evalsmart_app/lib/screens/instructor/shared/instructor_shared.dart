@@ -1,359 +1,6 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorSharedActions on _InstructorDashboardState {
-  Widget _buildMobileScaffold() {
-    if (_selectedSubject != null) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        body: SafeArea(child: _buildMobileSubjectDetails()),
-      );
-    }
-
-    Widget content;
-
-    switch (_selectedMenu) {
-      case 'My Subjects':
-        content = _buildMobileMySubjects();
-        break;
-      case 'Settings':
-        content = _buildMobileSettings();
-        break;
-      default:
-        content = _buildMobileDashboard();
-    }
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(child: content),
-      bottomNavigationBar: _buildMobileBottomNavigation(),
-    );
-  }
-
-  Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mobilePageHeader(
-            title: 'Profile',
-            subtitle: 'Instructor account',
-            icon: Icons.person_outline_rounded,
-          ),
-          const SizedBox(height: 22),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE3E7EF)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryStart.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_outline_rounded,
-                    color: AppColors.primaryStart,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Instructor',
-                        style: TextStyle(
-                          color: AppColors.textGray,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          InkWell(
-            onTap: _confirmLogout,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E7EF)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.logout_rounded, color: AppColors.error),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Logout',
-                      style: TextStyle(
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: AppColors.textGray),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobileBottomNavigation() {
-    int currentIndex;
-
-    switch (_selectedMenu) {
-      case 'My Subjects':
-        currentIndex = 1;
-        break;
-      case 'Settings':
-        currentIndex = 2;
-        break;
-      default:
-        currentIndex = 0;
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE8EAF0))),
-      ),
-      child: SafeArea(
-        top: false,
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          elevation: 0,
-          selectedItemColor: AppColors.primaryStart,
-          unselectedItemColor: AppColors.textGray,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          onTap: (index) {
-            final label = switch (index) {
-              1 => 'My Subjects',
-              2 => 'Settings',
-              _ => 'Dashboard',
-            };
-
-            setState(() {
-              _selectedMenu = label;
-              _selectedSubject = null;
-              _selectedSubjectTab = 'Overview';
-            });
-          },
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined),
-              activeIcon: Icon(Icons.menu_book_rounded),
-              label: 'Subjects',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings_outlined),
-              activeIcon: Icon(Icons.settings_rounded),
-              label: 'Settings',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _mobileMeta(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppColors.textGray),
-        const SizedBox(width: 5),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 210),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textGray,
-              fontSize: 11,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOverview(Map<String, dynamic> subject) {
-    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                title: 'Enrolled Students',
-
-                value: '$enrolled',
-
-                icon: Icons.people_outline,
-              ),
-            ),
-
-            const SizedBox(width: 16),
-
-            Expanded(
-              child: _statCard(
-                title: 'Tests',
-
-                value: '${_tests.length}',
-
-                icon: Icons.assignment_outlined,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 25),
-
-        _sectionCard(
-          title: 'Subject Information',
-
-          child: Column(
-            children: [
-              _detailRow('Subject Code', subject['code']?.toString() ?? '-'),
-
-              const Divider(),
-
-              _detailRow('Subject Name', subject['name']?.toString() ?? '-'),
-
-              const Divider(),
-
-              _detailRow(
-                'Department',
-                subject['department_name']?.toString() ?? '-',
-              ),
-
-              const Divider(),
-
-              _detailRow(
-                'Schedule',
-                subject['schedule']?.toString().isNotEmpty == true
-                    ? subject['schedule'].toString()
-                    : '-',
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _generateCode(int subjectId) async {
-    setState(() {
-      _isGeneratingCode = true;
-    });
-
-    try {
-      final result = await InstructorService.generateCode(
-        token: widget.token,
-        subjectId: subjectId,
-      );
-
-      if (!mounted) {
-        return;
-      }
-
-      final newCode = result['invitation_code']?.toString();
-
-      final expires =
-          result['invitation_code_expires_at']?.toString() ??
-          result['expires_at']?.toString();
-
-      setState(() {
-        for (int i = 0; i < _subjects.length; i++) {
-          if (_toInt(_subjects[i]['id']) == subjectId) {
-            _subjects[i] = {
-              ..._subjects[i],
-
-              'invitation_code': newCode,
-
-              'invitation_code_expires_at': expires,
-
-              'invitation_code_valid': true,
-
-              'invitation_code_expired': false,
-            };
-
-            _selectedSubject = _subjects[i];
-
-            break;
-          }
-        }
-
-        _isGeneratingCode = false;
-      });
-
-      _showMessage('Invitation code generated.');
-    } catch (e) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _isGeneratingCode = false;
-      });
-
-      _showMessage(_cleanError(e), isError: true);
-    }
-  }
-
-  Widget _miniInfo(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: AppColors.textGray),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, color: AppColors.textGray),
-        ),
-      ],
-    );
-  }
-
   String _apiTime(TimeOfDay time) {
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
@@ -378,6 +25,10 @@ extension _InstructorSharedActions on _InstructorDashboardState {
 
     return '$hour:$minute $period';
   }
+
+  // =========================================================
+  // SETTINGS
+  // =========================================================
 
   Widget _buildSettings() {
     return SingleChildScrollView(
@@ -459,6 +110,10 @@ extension _InstructorSharedActions on _InstructorDashboardState {
     );
   }
 
+  // =========================================================
+  // FORMATTERS
+  // =========================================================
+
   String _formatPickerDate(DateTime date) {
     return '${date.month}/'
         '${date.day}/'
@@ -515,11 +170,82 @@ extension _InstructorSharedActions on _InstructorDashboardState {
     }
   }
 
+  // =========================================================
+  // HELPERS
+  // =========================================================
+
+  DateTime? _tryParseDate(dynamic value) {
+    if (value == null) return null;
+
+    try {
+      return DateTime.parse(value.toString()).toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  TimeOfDay? _tryParseTime(dynamic value) {
+    if (value == null) return null;
+
+    final text = value.toString();
+    final parts = text.split(':');
+
+    if (parts.length < 2) return null;
+
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+
+    if (hour == null || minute == null) return null;
+
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  int? _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  String _formatBloomLevel(String value) {
+    switch (value.trim().toUpperCase()) {
+      case 'REMEMBER':
+        return 'Remember';
+      case 'UNDERSTAND':
+        return 'Understand';
+      case 'APPLY':
+        return 'Apply';
+      case 'ANALYZE':
+        return 'Analyze';
+      case 'EVALUATE':
+        return 'Evaluate';
+      case 'CREATE':
+        return 'Create';
+      default:
+        return value;
+    }
+  }
+
   String _cleanError(Object error) {
     return error.toString().replaceFirst('Exception: ', '');
   }
 
-  void _showMessage(String message, {bool isError = false}
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+
+        backgroundColor: isError ? AppColors.error : AppColors.primaryStart,
+      ),
+    );
+  }
 
   Widget _infoRow(IconData icon, String text) {
     return Row(
@@ -571,4 +297,187 @@ extension _InstructorSharedActions on _InstructorDashboardState {
     );
   }
 
+  Widget _statCard({
+    required String title,
+    required String value,
+    required IconData icon,
+  }) {
+    return Container(
+      height: 110,
+
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(10),
+
+        border: Border.all(color: const Color(0xFFE3E7EF)),
+      ),
+
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              mainAxisAlignment: MainAxisAlignment.center,
+
+              children: [
+                Text(title, style: const TextStyle(color: AppColors.textGray)),
+
+                const SizedBox(height: 7),
+
+                Text(
+                  value,
+
+                  style: const TextStyle(
+                    fontSize: 24,
+
+                    fontWeight: FontWeight.bold,
+
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Icon(icon, size: 32, color: AppColors.primaryStart),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionCard({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+
+      padding: const EdgeInsets.all(22),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(10),
+
+        border: Border.all(color: const Color(0xFFE3E7EF)),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          Text(
+            title,
+
+            style: const TextStyle(
+              fontSize: 18,
+
+              fontWeight: FontWeight.bold,
+
+              color: AppColors.textDark,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      width: double.infinity,
+
+      padding: const EdgeInsets.all(30),
+
+      decoration: BoxDecoration(
+        color: AppColors.background,
+
+        borderRadius: BorderRadius.circular(8),
+      ),
+
+      child: Column(
+        children: [
+          Icon(icon, size: 38, color: AppColors.textGray),
+
+          const SizedBox(height: 12),
+
+          Text(
+            title,
+
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+
+              color: AppColors.textDark,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            subtitle,
+
+            textAlign: TextAlign.center,
+
+            style: const TextStyle(color: AppColors.textGray, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================
+  // LOGOUT
+  // =========================================================
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Logout'),
+
+          content: const Text('Are you sure you want to logout?'),
+
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+
+              child: const Text('Cancel'),
+            ),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+
+      (route) => false,
+    );
+  }
 }

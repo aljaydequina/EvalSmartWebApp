@@ -1,7 +1,49 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorSubjectsActions on _InstructorDashboardState {
-  Future<void> _loadSubjects({bool showMainLoader = false}
+  Future<void> _loadSubjects({bool showMainLoader = false}) async {
+    if (showMainLoader) {
+      setState(() {
+        _isLoadingSubjects = true;
+        _subjectError = null;
+      });
+    } else {
+      setState(() {
+        _isRefreshingSubjects = true;
+        _subjectError = null;
+      });
+    }
+
+    try {
+      final subjects = await InstructorService.getMySubjects(
+        token: widget.token,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _subjects = subjects;
+
+        _isLoadingSubjects = false;
+        _isRefreshingSubjects = false;
+      });
+
+      _refreshSelectedSubject();
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isLoadingSubjects = false;
+        _isRefreshingSubjects = false;
+
+        _subjectError = _cleanError(e);
+      });
+    }
+  }
 
   void _refreshSelectedSubject() {
     final selected = _selectedSubject;
@@ -27,6 +69,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     }
   }
 
+  // =========================================================
+  // OPEN SUBJECT
+  // =========================================================
+
   void _openSubject(Map<String, dynamic> subject) {
     setState(() {
       _selectedSubject = subject;
@@ -38,6 +84,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       _tests = [];
     });
   }
+
+  // =========================================================
+  // SELECT SUBJECT TAB
+  // =========================================================
 
   void _selectSubjectTab(String tab) {
     setState(() {
@@ -58,6 +108,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       _loadTests(subjectId);
     }
   }
+
+  // =========================================================
+  // ENROLLED STUDENTS
+  // =========================================================
 
   Future<void> _loadEnrolledStudents(int subjectId) async {
     if (_isLoadingEnrolledStudents) {
@@ -96,6 +150,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     }
   }
 
+  // =========================================================
+  // AVAILABLE STUDENTS
+  // =========================================================
+
   Future<void> _loadAvailableStudents(int subjectId) async {
     setState(() {
       _isLoadingAvailableStudents = true;
@@ -129,291 +187,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     }
   }
 
-  Widget _buildMobileMySubjects() {
-    return RefreshIndicator(
-      onRefresh: () => _loadSubjects(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _mobilePageHeader(
-              title: 'My Subjects',
-              subtitle: 'Subjects assigned to you',
-              icon: Icons.menu_book_outlined,
-            ),
-            const SizedBox(height: 22),
-            if (_isLoadingSubjects)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 50),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_subjectError != null && _subjects.isEmpty)
-              _mobileEmptyCard(
-                icon: Icons.cloud_off_outlined,
-                title: 'Unable to load subjects',
-                subtitle: _subjectError!,
-              )
-            else if (_subjects.isEmpty)
-              _mobileEmptyCard(
-                icon: Icons.menu_book_outlined,
-                title: 'No assigned subjects',
-                subtitle: 'Your assigned subjects will appear here.',
-              )
-            else
-              ..._subjects.map(
-                (subject) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _mobileSubjectCard(subject),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobileSubjectDetails() {
-    final subject = _selectedSubject!;
-    final code = subject['code']?.toString() ?? '';
-    final name = subject['name']?.toString() ?? '';
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _selectedSubject = null;
-                    _selectedSubjectTab = 'Overview';
-                  });
-                },
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE3E7EF)),
-                ),
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        color: AppColors.primaryStart,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF1F6),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Overview',
-                    Icons.dashboard_outlined,
-                  ),
-                ),
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Students',
-                    Icons.people_outline,
-                  ),
-                ),
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Tests',
-                    Icons.assignment_outlined,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (_selectedSubjectTab == 'Overview') _buildOverview(subject),
-          if (_selectedSubjectTab == 'Students') _buildStudents(subject),
-          if (_selectedSubjectTab == 'Tests') _buildTests(subject),
-        ],
-      ),
-    );
-  }
-
-  Widget _mobileSubjectTab(String label, IconData icon) {
-    final selected = _selectedSubjectTab == label;
-
-    return InkWell(
-      onTap: () => _selectSubjectTab(label),
-      borderRadius: BorderRadius.circular(10),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? AppColors.primaryStart : AppColors.textGray,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: selected ? AppColors.primaryStart : AppColors.textGray,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _mobileSubjectCard(Map<String, dynamic> subject) {
-    final code = subject['code']?.toString() ?? '';
-    final name = subject['name']?.toString() ?? '';
-    final schedule = subject['schedule']?.toString() ?? '';
-    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
-
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: () => _openSubject(subject),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE3E7EF)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryStart.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.menu_book_outlined,
-                  color: AppColors.primaryStart,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        color: AppColors.primaryStart,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 7,
-                      children: [
-                        _mobileMeta(
-                          Icons.people_outline_rounded,
-                          '$enrolled student${enrolled == 1 ? '' : 's'}',
-                        ),
-                        if (schedule.isNotEmpty)
-                          _mobileMeta(Icons.schedule_outlined, schedule),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textGray,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  int _totalStudents() {
-    int total = 0;
-
-    for (final subject in _subjects) {
-      total += _toInt(subject['enrolled_students']) ?? 0;
-    }
-
-    return total;
-  }
+  // =========================================================
+  // TESTS
+  // =========================================================
 
   Widget _buildMySubjects() {
     return SingleChildScrollView(
@@ -473,7 +249,46 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     );
   }
 
-  Widget _buildSubjects({required bool dashboardMode}
+  Widget _buildSubjects({required bool dashboardMode}) {
+    if (_isLoadingSubjects) {
+      return const Padding(
+        padding: EdgeInsets.all(30),
+
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_subjectError != null && _subjects.isEmpty) {
+      return _emptyState(
+        icon: Icons.error_outline,
+
+        title: 'Unable to load subjects',
+
+        subtitle: _subjectError!,
+      );
+    }
+
+    if (_subjects.isEmpty) {
+      return _emptyState(
+        icon: Icons.menu_book_outlined,
+
+        title: 'No assigned subjects',
+
+        subtitle: 'Your assigned subjects will appear here.',
+      );
+    }
+
+    final list = dashboardMode ? _subjects.take(4).toList() : _subjects;
+
+    return Wrap(
+      spacing: 16,
+      runSpacing: 16,
+
+      children: list.map((subject) {
+        return SizedBox(width: 420, child: _subjectCard(subject));
+      }).toList(),
+    );
+  }
 
   Widget _subjectCard(Map<String, dynamic> subject) {
     final code = subject['code']?.toString() ?? '';
@@ -577,6 +392,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       ),
     );
   }
+
+  // =========================================================
+  // SUBJECT DETAILS
+  // =========================================================
 
   Widget _buildSubjectDetails() {
     final subject = _selectedSubject!;
@@ -705,6 +524,80 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       ),
     );
   }
+
+  // =========================================================
+  // OVERVIEW
+  // =========================================================
+
+  Widget _buildOverview(Map<String, dynamic> subject) {
+    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _statCard(
+                title: 'Enrolled Students',
+
+                value: '$enrolled',
+
+                icon: Icons.people_outline,
+              ),
+            ),
+
+            const SizedBox(width: 16),
+
+            Expanded(
+              child: _statCard(
+                title: 'Tests',
+
+                value: '${_tests.length}',
+
+                icon: Icons.assignment_outlined,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 25),
+
+        _sectionCard(
+          title: 'Subject Information',
+
+          child: Column(
+            children: [
+              _detailRow('Subject Code', subject['code']?.toString() ?? '-'),
+
+              const Divider(),
+
+              _detailRow('Subject Name', subject['name']?.toString() ?? '-'),
+
+              const Divider(),
+
+              _detailRow(
+                'Department',
+                subject['department_name']?.toString() ?? '-',
+              ),
+
+              const Divider(),
+
+              _detailRow(
+                'Schedule',
+                subject['schedule']?.toString().isNotEmpty == true
+                    ? subject['schedule'].toString()
+                    : '-',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // =========================================================
+  // STUDENTS
+  // =========================================================
 
   Widget _buildStudents(Map<String, dynamic> subject) {
     final subjectId = _toInt(subject['id']);
@@ -950,6 +843,73 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     );
   }
 
+  // =========================================================
+  // GENERATE CODE
+  // =========================================================
+
+  Future<void> _generateCode(int subjectId) async {
+    setState(() {
+      _isGeneratingCode = true;
+    });
+
+    try {
+      final result = await InstructorService.generateCode(
+        token: widget.token,
+        subjectId: subjectId,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      final newCode = result['invitation_code']?.toString();
+
+      final expires =
+          result['invitation_code_expires_at']?.toString() ??
+          result['expires_at']?.toString();
+
+      setState(() {
+        for (int i = 0; i < _subjects.length; i++) {
+          if (_toInt(_subjects[i]['id']) == subjectId) {
+            _subjects[i] = {
+              ..._subjects[i],
+
+              'invitation_code': newCode,
+
+              'invitation_code_expires_at': expires,
+
+              'invitation_code_valid': true,
+
+              'invitation_code_expired': false,
+            };
+
+            _selectedSubject = _subjects[i];
+
+            break;
+          }
+        }
+
+        _isGeneratingCode = false;
+      });
+
+      _showMessage('Invitation code generated.');
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isGeneratingCode = false;
+      });
+
+      _showMessage(_cleanError(e), isError: true);
+    }
+  }
+
+  // =========================================================
+  // INVITE STUDENTS
+  // =========================================================
+
   Future<void> _showInviteStudentsDialog(int subjectId) async {
     await _loadAvailableStudents(subjectId);
 
@@ -1077,5 +1037,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       },
     );
   }
+
+  // =========================================================
+  // TESTS TAB
+  // =========================================================
 
 }

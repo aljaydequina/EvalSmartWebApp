@@ -1,613 +1,6 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorQuestionsActions on _InstructorDashboardState {
-  Widget _buildExpandedSections(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
-
-    if (testId == null) {
-      return const SizedBox();
-    }
-
-    final sections = _sectionsByTest[testId] ?? [];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Sections',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
-                ),
-              ),
-            ),
-
-            ElevatedButton.icon(
-              onPressed: () {
-                _showAddSectionDialog(testId);
-              },
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Section'),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 12),
-
-        if (sections.isEmpty)
-          _emptyState(
-            icon: Icons.view_list_outlined,
-            title: 'No sections yet',
-            subtitle: 'Add sections to organize the test questions.',
-          )
-        else
-          ...sections.map((section) {
-            final sectionId = _toInt(section['id']);
-
-            final title = section['title']?.toString() ?? 'Untitled Section';
-
-            final instructions = section['instructions']?.toString() ?? '';
-
-            final questionCount = _toInt(section['question_count']) ?? 0;
-
-            return Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8F9FC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE3E7EF)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-
-                        const SizedBox(height: 5),
-
-                        Text(
-                          '$questionCount question(s)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-
-                        if (instructions.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            instructions,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textGray,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  if (sectionId != null)
-                    PopupMenuButton<String>(
-                      tooltip: 'Section Actions',
-                      onSelected: (value) {
-                        if (value == 'assign') {
-                          _showAssignSectionDialog(testId, section);
-                        } else if (value == 'edit') {
-                          _showEditSectionDialog(testId, section);
-                        } else if (value == 'delete') {
-                          _deleteSection(testId, sectionId, title);
-                        }
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: 'assign',
-                          child: Text('Assign Questions'),
-                        ),
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit Section'),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete Section'),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            );
-          }),
-      ],
-    );
-  }
-
-  Future<void> _showAddSectionDialog(int testId) async {
-    final titleController = TextEditingController();
-
-    final instructionsController = TextEditingController();
-
-    final orderController = TextEditingController(text: '1');
-
-    bool saving = false;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Add Section'),
-
-              content: SizedBox(
-                width: 500,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Section Title',
-                        hintText: 'Example: Mathematics',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: instructionsController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Instructions',
-                        hintText: 'Example: Solve each item carefully.',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: orderController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Section Order',
-                        hintText: '1',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              actions: [
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () {
-                          Navigator.pop(dialogContext);
-                        },
-                  child: const Text('Cancel'),
-                ),
-
-                ElevatedButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final title = titleController.text.trim();
-
-                          final instructions = instructionsController.text
-                              .trim();
-
-                          final order = int.tryParse(
-                            orderController.text.trim(),
-                          );
-
-                          if (title.isEmpty) {
-                            _showMessage(
-                              'Please enter a section title.',
-                              isError: true,
-                            );
-                            return;
-                          }
-
-                          if (order == null || order <= 0) {
-                            _showMessage(
-                              'Please enter a valid section order.',
-                              isError: true,
-                            );
-                            return;
-                          }
-
-                          setDialogState(() {
-                            saving = true;
-                          });
-
-                          try {
-                            await InstructorService.createAcademicTestSection(
-                              token: widget.token,
-                              testId: testId,
-                              title: title,
-                              instructions: instructions,
-                              order: order,
-                            );
-
-                            if (!mounted) {
-                              return;
-                            }
-
-                            Navigator.pop(dialogContext);
-
-                            await _loadTestDetails(testId, force: true);
-
-                            _showMessage('Section added successfully.');
-                          } catch (e) {
-                            setDialogState(() {
-                              saving = false;
-                            });
-
-                            _showMessage(_cleanError(e), isError: true);
-                          }
-                        },
-
-                  child: Text(saving ? 'Saving...' : 'Add Section'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    titleController.dispose();
-    instructionsController.dispose();
-    orderController.dispose();
-  }
-
-  Future<void> _showAssignSectionDialog(int testId, dynamic section) async {
-    final sectionId = _toInt(section['id']);
-
-    if (sectionId == null) {
-      _showMessage('Invalid section.', isError: true);
-      return;
-    }
-
-    final startController = TextEditingController();
-
-    final endController = TextEditingController();
-
-    bool saving = false;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                'Assign Questions - '
-                '${section['title'] ?? 'Section'}',
-              ),
-
-              content: SizedBox(
-                width: 450,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: startController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Start Item',
-                        hintText: '1',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: endController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'End Item',
-                        hintText: '25',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              actions: [
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () {
-                          Navigator.pop(dialogContext);
-                        },
-                  child: const Text('Cancel'),
-                ),
-
-                ElevatedButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final startItem = int.tryParse(
-                            startController.text.trim(),
-                          );
-
-                          final endItem = int.tryParse(
-                            endController.text.trim(),
-                          );
-
-                          if (startItem == null ||
-                              endItem == null ||
-                              startItem <= 0 ||
-                              endItem <= 0 ||
-                              endItem < startItem) {
-                            _showMessage(
-                              'Please enter a valid item range.',
-                              isError: true,
-                            );
-                            return;
-                          }
-
-                          setDialogState(() {
-                            saving = true;
-                          });
-
-                          try {
-                            await InstructorService.assignQuestionsToAcademicSection(
-                              token: widget.token,
-                              sectionId: sectionId,
-                              startItem: startItem,
-                              endItem: endItem,
-                            );
-
-                            if (!mounted) {
-                              return;
-                            }
-
-                            Navigator.pop(dialogContext);
-
-                            await _loadTestDetails(testId, force: true);
-
-                            _showMessage('Questions assigned successfully.');
-                          } catch (e) {
-                            setDialogState(() {
-                              saving = false;
-                            });
-
-                            _showMessage(_cleanError(e), isError: true);
-                          }
-                        },
-
-                  child: Text(saving ? 'Assigning...' : 'Assign'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    startController.dispose();
-    endController.dispose();
-  }
-
-  Future<void> _showEditSectionDialog(int testId, dynamic section) async {
-    final sectionId = _toInt(section['id']);
-
-    if (sectionId == null) {
-      _showMessage('Invalid section.', isError: true);
-      return;
-    }
-
-    final titleController = TextEditingController(
-      text: section['title']?.toString() ?? '',
-    );
-
-    final instructionsController = TextEditingController(
-      text: section['instructions']?.toString() ?? '',
-    );
-
-    final orderController = TextEditingController(
-      text: section['order']?.toString() ?? '1',
-    );
-
-    bool saving = false;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Edit Section'),
-
-              content: SizedBox(
-                width: 500,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Section Title',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: instructionsController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Instructions',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: orderController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Section Order',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              actions: [
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () {
-                          Navigator.pop(dialogContext);
-                        },
-                  child: const Text('Cancel'),
-                ),
-
-                ElevatedButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final title = titleController.text.trim();
-
-                          final instructions = instructionsController.text
-                              .trim();
-
-                          final order = int.tryParse(
-                            orderController.text.trim(),
-                          );
-
-                          if (title.isEmpty) {
-                            _showMessage(
-                              'Please enter a section title.',
-                              isError: true,
-                            );
-                            return;
-                          }
-
-                          if (order == null || order <= 0) {
-                            _showMessage(
-                              'Please enter a valid section order.',
-                              isError: true,
-                            );
-                            return;
-                          }
-
-                          setDialogState(() {
-                            saving = true;
-                          });
-
-                          try {
-                            await InstructorService.updateAcademicTestSection(
-                              token: widget.token,
-                              sectionId: sectionId,
-                              title: title,
-                              instructions: instructions,
-                              order: order,
-                            );
-
-                            if (!mounted) {
-                              return;
-                            }
-
-                            Navigator.pop(dialogContext);
-
-                            await _loadTestDetails(testId, force: true);
-
-                            _showMessage('Section updated successfully.');
-                          } catch (e) {
-                            setDialogState(() {
-                              saving = false;
-                            });
-
-                            _showMessage(_cleanError(e), isError: true);
-                          }
-                        },
-
-                  child: Text(saving ? 'Saving...' : 'Save Changes'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    titleController.dispose();
-    instructionsController.dispose();
-    orderController.dispose();
-  }
-
-  Future<void> _deleteSection(int testId, int sectionId, String title) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete Section'),
-          content: Text('Are you sure you want to delete "$title"?'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true) {
-      return;
-    }
-
-    try {
-      await InstructorService.deleteAcademicTestSection(
-        token: widget.token,
-        sectionId: sectionId,
-      );
-
-      if (!mounted) {
-        return;
-      }
-
-      await _loadTestDetails(testId, force: true);
-
-      _showMessage('Section deleted successfully.');
-    } catch (e) {
-      _showMessage(_cleanError(e), isError: true);
-    }
-  }
-
   Widget _buildExpandedQuestions(Map<String, dynamic> test) {
     final testId = _toInt(test['id']);
 
@@ -738,73 +131,317 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
     );
   }
 
-  Future<void> _replaceQuestionnaire(int testId) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['txt'],
-      withData: true,
+  // =========================================================
+  // EXPANDED SCHEDULES / BATCHES
+  // =========================================================
+
+  Future<void> _showAddQuestionDialog(int testId) async {
+    await _showQuestionEditorDialog(testId: testId, title: 'Add Question');
+  }
+
+  // =========================================================
+  // EDIT QUESTION
+  // =========================================================
+
+  Future<void> _showEditQuestionDialog(
+    int testId,
+    Map<String, dynamic> question,
+  ) async {
+    await _showQuestionEditorDialog(
+      testId: testId,
+      title: 'Edit Question',
+      question: question,
+    );
+  }
+
+  Future<void> _showQuestionEditorDialog({
+    required int testId,
+    required String title,
+    Map<String, dynamic>? question,
+  }) async {
+    final questionController = TextEditingController(
+      text: question?['question_text']?.toString() ?? '',
+    );
+    final aController = TextEditingController(
+      text: question?['choice_a']?.toString() ?? '',
+    );
+    final bController = TextEditingController(
+      text: question?['choice_b']?.toString() ?? '',
+    );
+    final cController = TextEditingController(
+      text: question?['choice_c']?.toString() ?? '',
+    );
+    final dController = TextEditingController(
+      text: question?['choice_d']?.toString() ?? '',
     );
 
-    if (result == null || result.files.isEmpty) return;
+    String answer = question?['correct_answer']?.toString() ?? 'A';
+    bool saving = false;
 
-    final file = result.files.first;
-
-    if (file.bytes == null) {
-      _showMessage('Unable to read selected file.', isError: true);
-      return;
-    }
-
-    if (!mounted) return;
-
-    final confirmed = await showDialog<bool>(
+    await showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Replace Questionnaire?'),
-          content: const Text(
-            'Uploading this file will replace all existing questions for this test.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Replace'),
-            ),
-          ],
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isMobile = MediaQuery.sizeOf(context).width < 700;
+
+            return AlertDialog(
+              insetPadding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 16 : 40,
+                vertical: isMobile ? 20 : 24,
+              ),
+              title: Text(title),
+              content: SizedBox(
+                width: isMobile
+                    ? MediaQuery.sizeOf(context).width - 64
+                    : 560,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: questionController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Question',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: aController,
+                        decoration: const InputDecoration(
+                          labelText: 'Choice A',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: bController,
+                        decoration: const InputDecoration(
+                          labelText: 'Choice B',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: cController,
+                        decoration: const InputDecoration(
+                          labelText: 'Choice C',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: dController,
+                        decoration: const InputDecoration(
+                          labelText: 'Choice D',
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      DropdownButtonFormField<String>(
+                        value: answer,
+                        decoration: const InputDecoration(
+                          labelText: 'Correct Answer',
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'A', child: Text('A')),
+                          DropdownMenuItem(value: 'B', child: Text('B')),
+                          DropdownMenuItem(value: 'C', child: Text('C')),
+                          DropdownMenuItem(value: 'D', child: Text('D')),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    answer = value;
+                                  });
+                                }
+                              },
+                      ),
+                      const SizedBox(height: 15),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8F9FC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: const Color(0xFFE3E7EF),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 20,
+                              color: AppColors.primaryStart,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Automatic Bloom's Taxonomy",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    question == null
+                                        ? 'EvalSmart will automatically classify this question after saving.'
+                                        : 'EvalSmart will automatically reclassify this question when the question text is changed and saved.',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textGray,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final questionText = questionController.text.trim();
+                          final choiceA = aController.text.trim();
+                          final choiceB = bController.text.trim();
+                          final choiceC = cController.text.trim();
+                          final choiceD = dController.text.trim();
+
+                          if (questionText.isEmpty ||
+                              choiceA.isEmpty ||
+                              choiceB.isEmpty ||
+                              choiceC.isEmpty ||
+                              choiceD.isEmpty) {
+                            _showMessage(
+                              'Complete all question fields.',
+                              isError: true,
+                            );
+                            return;
+                          }
+
+                          setDialogState(() {
+                            saving = true;
+                          });
+
+                          try {
+                            final questionId = _toInt(question?['id']);
+                            late final Map<String, dynamic> savedQuestion;
+
+                            if (questionId == null) {
+                              savedQuestion = await InstructorService.createQuestion(
+                                token: widget.token,
+                                testId: testId,
+                                questionText: questionText,
+                                choiceA: choiceA,
+                                choiceB: choiceB,
+                                choiceC: choiceC,
+                                choiceD: choiceD,
+                                correctAnswer: answer,
+                              );
+                            } else {
+                              savedQuestion = await InstructorService.updateQuestion(
+                                token: widget.token,
+                                questionId: questionId,
+                                questionText: questionText,
+                                choiceA: choiceA,
+                                choiceB: choiceB,
+                                choiceC: choiceC,
+                                choiceD: choiceD,
+                                correctAnswer: answer,
+                                order: _toInt(question?['order']),
+                              );
+                            }
+
+                            if (!mounted || !dialogContext.mounted) return;
+
+                            // Refresh while the dialog is still mounted. This avoids
+                            // calling the dialog's StateSetter after Navigator.pop().
+                            await _loadTestDetails(testId, force: true);
+
+                            if (!mounted || !dialogContext.mounted) return;
+
+                            final subjectId = _toInt(_selectedSubject?['id']);
+                            if (subjectId != null) {
+                              await _loadTests(subjectId);
+                            }
+
+                            if (!mounted || !dialogContext.mounted) return;
+
+                            final detectedLevel =
+                                savedQuestion['bloom_level']?.toString().trim();
+                            final detectedConfidence =
+                                _toInt(savedQuestion['bloom_confidence']);
+
+                            Navigator.of(dialogContext).pop();
+
+                            if (!mounted) return;
+
+                            final detectedMessage =
+                                detectedLevel != null && detectedLevel.isNotEmpty
+                                    ? ' Detected: ${_formatBloomLevel(detectedLevel)}${detectedConfidence != null ? ' ($detectedConfidence%)' : ''}.'
+                                    : '';
+
+                            _showMessage(
+                              questionId == null
+                                  ? 'Question added successfully.$detectedMessage'
+                                  : 'Question updated successfully.$detectedMessage',
+                            );
+                          } catch (e) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                saving = false;
+                              });
+                            }
+
+                            if (mounted) {
+                              _showMessage(_cleanError(e), isError: true);
+                            }
+                          }
+                        },
+                  child: saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          question == null ? 'Add Question' : 'Save Changes',
+                        ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
 
-    if (confirmed != true) return;
-
-    try {
-      await InstructorService.uploadTestQuestions(
-        token: widget.token,
-        testId: testId,
-        bytes: file.bytes!,
-        filename: file.name,
-      );
-
-      if (!mounted) return;
-
-      _showMessage('Questionnaire replaced successfully.');
-
-      await _loadTestDetails(testId, force: true);
-
-      final subjectId = _toInt(_selectedSubject?['id']);
-      if (subjectId != null) {
-        await _loadTests(subjectId);
-      }
-    } catch (e) {
-      _showMessage(_cleanError(e), isError: true);
-    }
-  }
-
-  Future<void> _showAddQuestionDialog(int testId) async {
-    await _showQuestionEditorDialog(testId: testId, title: 'Add Question');
+    questionController.dispose();
+    aController.dispose();
+    bController.dispose();
+    cController.dispose();
+    dController.dispose();
   }
 
   Future<void> _loadTestSections(int testId) async {
@@ -825,6 +462,10 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
       _showMessage(_cleanError(e), isError: true);
     }
   }
+
+  // =========================================================
+  // DELETE QUESTION
+  // =========================================================
 
   Future<void> _deleteQuestion(int testId, int questionId) async {
     final confirmed = await showDialog<bool>(
@@ -873,6 +514,8 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
     }
   }
 
-  Widget _sectionCard({required String title, required Widget child}
+  // =========================================================
+  // CREATE BATCH
+  // =========================================================
 
 }
