@@ -1,0 +1,1558 @@
+part of '../applicant_verification.dart';
+
+class _ApplicantVerificationScreenState
+    extends State<ApplicantVerificationScreen> {
+  List<dynamic> _applications = [];
+
+  bool _isLoading = true;
+
+  String? _errorMessage;
+
+  int? _processingApplicationId;
+
+  int? _processingSubmissionId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadApplications();
+  }
+
+  // =========================================================
+  // LOAD APPLICANTS
+  // =========================================================
+
+  Future<void> _loadApplications() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final applications =
+          await AuthService.getApplicantVerificationList(
+        widget.token,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _applications = applications;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage =
+            'Failed to load applicant verification records.';
+      });
+    }
+  }
+
+  // =========================================================
+  // REVIEW APPLICANT
+  // =========================================================
+
+  Future<void> _showReviewDialog(
+    Map<String, dynamic> application,
+  ) async {
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.all(30),
+              child: Container(
+                width: 850,
+                constraints: const BoxConstraints(
+                  maxHeight: 700,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    // HEADER
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 20,
+                      ),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0xFFE6E9EF),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryStart
+                                  .withValues(
+                                alpha: 0.08,
+                              ),
+                              borderRadius:
+                                  BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.person_search_outlined,
+                              color: AppColors.primaryStart,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Applicant Verification',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight:
+                                        FontWeight.w700,
+                                    color:
+                                        AppColors.textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  application['username']
+                                          ?.toString() ??
+                                      'Applicant',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color:
+                                        AppColors.textGray,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              Navigator.pop(
+                                dialogContext,
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.close,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // CONTENT
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            _buildApplicantInformation(
+                              application,
+                            ),
+                            const SizedBox(height: 24),
+                            const Text(
+                              'Submitted Requirements',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight:
+                                    FontWeight.w700,
+                                color:
+                                    AppColors.textDark,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Review each document and mark it as valid or invalid.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color:
+                                    AppColors.textGray,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _buildRequirementsList(
+                              application,
+                              setDialogState,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // FOOTER
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: Color(0xFFE6E9EF),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment:
+                            MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed:
+                                _processingApplicationId !=
+                                        null
+                                    ? null
+                                    : () {
+                                        _showIncompleteDialog(
+                                          application,
+                                          setDialogState,
+                                        );
+                                      },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  AppColors.error,
+                              side: const BorderSide(
+                                color: AppColors.error,
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
+                              ),
+                            ),
+                            child: const Text(
+                              'Mark Incomplete',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton.icon(
+                            onPressed:
+                                _processingApplicationId !=
+                                        null
+                                    ? null
+                                    : () {
+                                        _verifyApplication(
+                                          application,
+                                          dialogContext,
+                                          setDialogState,
+                                        );
+                                      },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  AppColors.primaryStart,
+                              foregroundColor:
+                                  Colors.white,
+                              padding:
+                                  const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.verified_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Verify Applicant',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    await _loadApplications();
+  }
+
+  // =========================================================
+  // APPLICANT INFORMATION
+  // =========================================================
+
+  Widget _buildApplicantInformation(
+    Map<String, dynamic> application,
+  ) {
+    final status =
+        application['verification_status']
+                ?.toString() ??
+            'NOT_SUBMITTED';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FC),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: const Color(0xFFE6E9EF),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _informationItem(
+              'Username',
+              application['username']?.toString() ??
+                  '-',
+            ),
+          ),
+          Expanded(
+            child: _informationItem(
+              'Email',
+              application['email']?.toString() ??
+                  '-',
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Status',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textGray,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                _statusBadge(status),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _informationItem(
+    String label,
+    String value,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            color: AppColors.textGray,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textDark,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // =========================================================
+  // REQUIREMENTS LIST
+  // =========================================================
+
+  Widget _buildRequirementsList(
+    Map<String, dynamic> application,
+    StateSetter setDialogState,
+  ) {
+    final requirements =
+        (application['requirements']
+                as List<dynamic>?) ??
+            [];
+
+    if (requirements.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: const Color(0xFFE6E9EF),
+          ),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.folder_off_outlined,
+              size: 32,
+              color: AppColors.textGray,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'No requirements have been uploaded.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.textGray,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: requirements.map<Widget>((item) {
+        final requirement =
+            Map<String, dynamic>.from(item);
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _requirementCard(
+            requirement,
+            setDialogState,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _requirementCard(
+  Map<String, dynamic> requirement,
+  StateSetter setDialogState,
+) {
+  final submissionId = requirement['id'];
+
+  final name =
+      requirement['requirement_name']
+              ?.toString() ??
+          'Requirement';
+
+  final reviewStatus =
+      requirement['review_status']
+              ?.toString() ??
+          'PENDING';
+
+  final remarks =
+      requirement['remarks']?.toString() ?? '';
+
+  final fileUrl =
+      requirement['file']?.toString() ?? '';
+
+  final isProcessing =
+      _processingSubmissionId == submissionId;
+
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(
+        color: const Color(0xFFE6E9EF),
+      ),
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppColors.primaryStart
+                .withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: const Icon(
+            Icons.description_outlined,
+            color: AppColors.primaryStart,
+            size: 19,
+          ),
+        ),
+
+        const SizedBox(width: 13),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textDark,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              _statusBadge(reviewStatus),
+
+              if (remarks.isNotEmpty) ...[
+                const SizedBox(height: 7),
+
+                Text(
+                  'Remarks: $remarks',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ],
+
+              if (fileUrl.isNotEmpty) ...[
+                const SizedBox(height: 10),
+
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    String finalUrl = fileUrl;
+
+                    if (!fileUrl.startsWith('http')) {
+                      final accountBase =
+                          AuthService.baseUrl;
+
+                      final serverBase =
+                          accountBase.replaceAll(
+                        '/api/accounts',
+                        '',
+                      );
+
+                      finalUrl =
+                          '$serverBase$fileUrl';
+                    }
+
+                    final uri =
+                        Uri.parse(finalUrl);
+
+                    final opened =
+                        await launchUrl(
+                      uri,
+                      mode:
+                          LaunchMode.externalApplication,
+                    );
+
+                    if (!opened && mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Unable to open the document.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.open_in_new,
+                    size: 16,
+                  ),
+                  label: const Text(
+                    'View Document',
+                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                    foregroundColor:
+                        AppColors.primaryStart,
+                    side: const BorderSide(
+                      color:
+                          AppColors.primaryStart,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        if (isProcessing)
+          const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primaryStart,
+            ),
+          )
+        else ...[
+          OutlinedButton(
+            onPressed: () {
+              _showRequirementReviewDialog(
+                requirement,
+                'INVALID',
+                setDialogState,
+              );
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(
+                color: AppColors.error,
+              ),
+            ),
+            child: const Text(
+              'Invalid',
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          ElevatedButton(
+            onPressed: () {
+              _showRequirementReviewDialog(
+                requirement,
+                'VALID',
+                setDialogState,
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  AppColors.primaryStart,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text(
+              'Valid',
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+  // =========================================================
+  // REQUIREMENT REVIEW DIALOG
+  // =========================================================
+
+  Future<void> _showRequirementReviewDialog(
+    Map<String, dynamic> requirement,
+    String reviewStatus,
+    StateSetter parentSetState,
+  ) async {
+    final remarksController =
+        TextEditingController(
+      text: requirement['remarks']?.toString() ??
+          '',
+    );
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(
+            reviewStatus == 'VALID'
+                ? 'Mark Requirement as Valid'
+                : 'Mark Requirement as Invalid',
+          ),
+          content: SizedBox(
+            width: 430,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  requirement['requirement_name']
+                          ?.toString() ??
+                      'Requirement',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: remarksController,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: reviewStatus == 'INVALID'
+                        ? 'Remarks / Reason'
+                        : 'Remarks (Optional)',
+                    hintText:
+                        reviewStatus == 'INVALID'
+                            ? 'Explain why the document is invalid.'
+                            : 'Optional remarks',
+                    border:
+                        const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  false,
+                );
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (reviewStatus == 'INVALID' &&
+                    remarksController.text
+                        .trim()
+                        .isEmpty) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Please provide a reason for marking this document as invalid.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pop(
+                  dialogContext,
+                  true,
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    reviewStatus == 'VALID'
+                        ? AppColors.primaryStart
+                        : AppColors.error,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(
+                reviewStatus == 'VALID'
+                    ? 'Mark Valid'
+                    : 'Mark Invalid',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result != true) {
+      remarksController.dispose();
+      return;
+    }
+
+    final submissionId = requirement['id'];
+
+    setState(() {
+      _processingSubmissionId =
+          submissionId;
+    });
+
+    parentSetState(() {});
+
+    try {
+      final updated =
+          await AuthService.reviewApplicantRequirement(
+        widget.token,
+        submissionId: submissionId,
+        reviewStatus: reviewStatus,
+        remarks: remarksController.text.trim(),
+      );
+
+      requirement['review_status'] =
+          updated['review_status'] ??
+              reviewStatus;
+
+      requirement['remarks'] =
+          updated['remarks'] ??
+              remarksController.text.trim();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            reviewStatus == 'VALID'
+                ? 'Requirement marked as valid.'
+                : 'Requirement marked as invalid.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to review requirement: $e',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _processingSubmissionId = null;
+        });
+
+        parentSetState(() {});
+      }
+
+      remarksController.dispose();
+    }
+  }
+
+  // =========================================================
+  // VERIFY APPLICANT
+  // =========================================================
+
+  Future<void> _verifyApplication(
+    Map<String, dynamic> application,
+    BuildContext dialogContext,
+    StateSetter setDialogState,
+  ) async {
+    final applicationId = application['id'];
+
+    final requirements =
+        (application['requirements']
+                as List<dynamic>?) ??
+            [];
+
+    final hasInvalid = requirements.any(
+      (requirement) =>
+          requirement['review_status'] ==
+          'INVALID',
+    );
+
+    final hasPending = requirements.any(
+      (requirement) =>
+          requirement['review_status'] ==
+              'PENDING' ||
+          requirement['review_status'] == null,
+    );
+
+    if (requirements.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'This applicant has no submitted requirements.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (hasInvalid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The applicant has an invalid requirement.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (hasPending) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Review all requirements before verifying the applicant.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (confirmContext) {
+        return AlertDialog(
+          title: const Text(
+            'Verify Applicant',
+          ),
+          content: Text(
+            'Are you sure you want to verify '
+            '${application['username'] ?? 'this applicant'}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  confirmContext,
+                  false,
+                );
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(
+                  confirmContext,
+                  true,
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    AppColors.primaryStart,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text(
+                'Verify',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    setState(() {
+      _processingApplicationId =
+          applicationId;
+    });
+
+    setDialogState(() {});
+
+    try {
+      final updated =
+          await AuthService.verifyApplicantApplication(
+        widget.token,
+        applicationId: applicationId,
+      );
+
+      application['verification_status'] =
+          updated['verification_status'] ??
+              'VERIFIED';
+
+      if (!mounted) return;
+
+      Navigator.pop(dialogContext);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Applicant verified successfully.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to verify applicant: $e',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _processingApplicationId = null;
+        });
+      }
+    }
+  }
+
+  // =========================================================
+  // MARK INCOMPLETE
+  // =========================================================
+
+  Future<void> _showIncompleteDialog(
+    Map<String, dynamic> application,
+    StateSetter parentSetState,
+  ) async {
+    final remarksController =
+        TextEditingController();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text(
+            'Mark Application as Incomplete',
+          ),
+          content: SizedBox(
+            width: 430,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tell the applicant what needs to be corrected or resubmitted.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textGray,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: remarksController,
+                  maxLines: 4,
+                  decoration:
+                      const InputDecoration(
+                    labelText: 'Remarks',
+                    hintText:
+                        'Example: Please upload a clearer copy of your birth certificate.',
+                    border:
+                        OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  false,
+                );
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (remarksController.text
+                    .trim()
+                    .isEmpty) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Please enter remarks for the applicant.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pop(
+                  dialogContext,
+                  true,
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    AppColors.error,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text(
+                'Mark Incomplete',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result != true) {
+      remarksController.dispose();
+      return;
+    }
+
+    final applicationId =
+        application['id'];
+
+    setState(() {
+      _processingApplicationId =
+          applicationId;
+    });
+
+    parentSetState(() {});
+
+    try {
+      final updated =
+          await AuthService.markApplicantIncomplete(
+        widget.token,
+        applicationId: applicationId,
+        remarks:
+            remarksController.text.trim(),
+      );
+
+      application['verification_status'] =
+          updated['verification_status'] ??
+              'INCOMPLETE';
+
+      application['remarks'] =
+          updated['remarks'] ??
+              remarksController.text.trim();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pop();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Application marked as incomplete.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to update application: $e',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _processingApplicationId = null;
+        });
+      }
+
+      remarksController.dispose();
+    }
+  }
+
+  // =========================================================
+  // STATUS BADGE
+  // =========================================================
+
+  Widget _statusBadge(String status) {
+    Color backgroundColor;
+    Color textColor;
+
+    switch (status) {
+      case 'VERIFIED':
+      case 'VALID':
+        backgroundColor =
+            Colors.green.withValues(alpha: 0.10);
+        textColor = Colors.green.shade700;
+        break;
+
+      case 'INCOMPLETE':
+      case 'INVALID':
+        backgroundColor =
+            Colors.red.withValues(alpha: 0.08);
+        textColor = Colors.red.shade700;
+        break;
+
+      case 'FOR_VERIFICATION':
+      case 'PENDING':
+        backgroundColor =
+            Colors.orange.withValues(alpha: 0.10);
+        textColor = Colors.orange.shade800;
+        break;
+
+      default:
+        backgroundColor =
+            Colors.grey.withValues(alpha: 0.12);
+        textColor = Colors.grey.shade700;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        status.replaceAll('_', ' '),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+
+  // =========================================================
+  // MAIN PAGE
+  // =========================================================
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.background,
+      child: Padding(
+        padding:
+            const EdgeInsets.fromLTRB(
+          28,
+          16,
+          28,
+          32,
+        ),
+        child: Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Applicant Verification',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight:
+                              FontWeight.w700,
+                          color:
+                              AppColors.textDark,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Review and validate admission requirements submitted by applicants.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color:
+                              AppColors.textGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _isLoading
+                      ? null
+                      : _loadApplications,
+                  icon: const Icon(
+                    Icons.refresh,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Expanded(
+              child: _buildBody(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.primaryStart,
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 40,
+              color: AppColors.error,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(
+                color: AppColors.textGray,
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _loadApplications,
+              icon: const Icon(
+                Icons.refresh,
+              ),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_applications.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius:
+              BorderRadius.circular(10),
+          border: Border.all(
+            color: const Color(0xFFE6E9EF),
+          ),
+        ),
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.person_search_outlined,
+              size: 40,
+              color: AppColors.textGray,
+            ),
+            SizedBox(height: 12),
+            Text(
+              'No applicant applications found.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textGray,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFFE6E9EF),
+        ),
+      ),
+      child: Column(
+        children: [
+          _buildTableHeader(),
+          Expanded(
+            child: ListView.separated(
+              itemCount: _applications.length,
+              separatorBuilder: (_, __) =>
+                  const Divider(
+                height: 1,
+                color: Color(0xFFE6E9EF),
+              ),
+              itemBuilder: (context, index) {
+                final application =
+                    Map<String, dynamic>.from(
+                  _applications[index],
+                );
+
+                return _buildApplicantRow(
+                  application,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================
+  // TABLE
+  // =========================================================
+
+  Widget _buildTableHeader() {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 13,
+      ),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF8F9FC),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(10),
+          topRight: Radius.circular(10),
+        ),
+      ),
+      child: const Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(
+              'Applicant',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'Email',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Requirements',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Status',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 100,
+            child: Text(
+              'Action',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApplicantRow(
+    Map<String, dynamic> application,
+  ) {
+    final requirements =
+        (application['requirements']
+                as List<dynamic>?) ??
+            [];
+
+    final status =
+        application['verification_status']
+                ?.toString() ??
+            'NOT_SUBMITTED';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 14,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor:
+                      AppColors.primaryStart
+                          .withValues(
+                    alpha: 0.08,
+                  ),
+                  child: const Icon(
+                    Icons.person_outline,
+                    size: 17,
+                    color:
+                        AppColors.primaryStart,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    application['username']
+                            ?.toString() ??
+                        '-',
+                    overflow:
+                        TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight:
+                          FontWeight.w600,
+                      color:
+                          AppColors.textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              application['email']
+                      ?.toString() ??
+                  '-',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              '${requirements.length} uploaded',
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textGray,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment:
+                  Alignment.centerLeft,
+              child: _statusBadge(status),
+            ),
+          ),
+          SizedBox(
+            width: 100,
+            child: OutlinedButton(
+              onPressed: () {
+                _showReviewDialog(
+                  application,
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor:
+                    AppColors.primaryStart,
+                side: const BorderSide(
+                  color:
+                      AppColors.primaryStart,
+                ),
+                padding:
+                    const EdgeInsets.symmetric(
+                  vertical: 9,
+                ),
+              ),
+              child: Text(
+                status == 'VERIFIED'
+                    ? 'View'
+                    : 'Review',
+                style: const TextStyle(
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

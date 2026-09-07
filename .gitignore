@@ -18,3 +18,6 @@ mobile/**/.dart_tool/
 .DS_Store
 Thumbs.db
 mobile/evalsmart_app/lib/services/subject_service.dart
+backend/.env
+.dart_tool/
+build/
