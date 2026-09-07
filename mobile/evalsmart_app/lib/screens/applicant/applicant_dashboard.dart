@@ -7,6 +7,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 
 part 'parts/applicant_dashboard_state.dart';
+part 'booking/applicant_booking.dart';
+part 'navigation/applicant_navigation.dart';
+part 'results/applicant_results.dart';
+part 'requirements/applicant_requirements.dart';
 
 class ApplicantDashboard extends StatefulWidget {
   final String username;

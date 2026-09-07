@@ -6,6 +6,9 @@ import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 
 part 'parts/dept_dashboard_state.dart';
+part 'shared/department_shared.dart';
+part 'navigation/department_navigation.dart';
+part 'subjects/department_subjects.dart';
 
 class DeptDashboard extends StatefulWidget {
   final String username;

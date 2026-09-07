@@ -9,6 +9,10 @@ import 'dart:typed_data';
 import 'package:printing/printing.dart';
 
 part 'parts/admission_exams_state.dart';
+part 'exams/admission_exams.dart';
+part 'shared/admission_shared.dart';
+part 'paper_generation/admission_paper_generation.dart';
+part 'schedules/admission_schedules.dart';
 
 class AdmissionExamsScreen extends StatefulWidget {
   final String token;
