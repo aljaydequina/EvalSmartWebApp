@@ -4,7 +4,10 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
   Widget _buildContent() {
     switch (_selectedMenu) {
       case 'Admission Requirements':
-        return _buildAdmissionRequirementsPage();
+        return Align(
+          alignment: Alignment.topLeft,
+          child: _buildAdmissionRequirementsPage(),
+        );
 
       case 'Exam Schedule':
         return _buildExamSchedulePage();
@@ -338,5 +341,4 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       );
     }
   }
-
 }

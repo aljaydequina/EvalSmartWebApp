@@ -1616,6 +1616,7 @@ class AuthService {
     required String startTime,
     required String endTime,
     required int capacity,
+    String? bookingDeadline,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -1633,6 +1634,7 @@ class AuthService {
         'end_time': endTime,
         'capacity': capacity,
         'is_active': true,
+        'booking_deadline': bookingDeadline,
       }),
     );
 
@@ -1653,6 +1655,7 @@ class AuthService {
     required String endTime,
     required int capacity,
     required bool isActive,
+    String? bookingDeadline,
   }) async {
     final response = await http.patch(
       Uri.parse(
@@ -1669,6 +1672,7 @@ class AuthService {
         'end_time': endTime,
         'capacity': capacity,
         'is_active': isActive,
+        'booking_deadline': bookingDeadline,
       }),
     );
 

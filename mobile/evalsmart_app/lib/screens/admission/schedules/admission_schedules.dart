@@ -343,6 +343,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
     TimeOfDay? selectedStartTime;
     TimeOfDay? selectedEndTime;
 
+    DateTime? selectedDeadlineDate;
+    TimeOfDay? selectedDeadlineTime;
+
     final capacityController = TextEditingController(text: '30');
 
     bool isCreating = false;
@@ -489,6 +492,76 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                           prefixIcon: Icon(Icons.groups_outlined),
                         ),
                       ),
+                      const SizedBox(height: 14),
+
+                      InkWell(
+                        onTap: isCreating
+                            ? null
+                            : () async {
+                                final pickedDate = await showDatePicker(
+                                  context: dialogContext,
+                                  initialDate:
+                                      selectedDeadlineDate ??
+                                      selectedDate ??
+                                      DateTime.now(),
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime(DateTime.now().year + 3),
+                                );
+
+                                if (pickedDate != null) {
+                                  setDialogState(() {
+                                    selectedDeadlineDate = pickedDate;
+                                  });
+                                }
+                              },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Booking Deadline Date',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.event_busy_outlined),
+                          ),
+                          child: Text(
+                            selectedDeadlineDate == null
+                                ? 'Select deadline date'
+                                : '${selectedDeadlineDate!.year}-'
+                                      '${selectedDeadlineDate!.month.toString().padLeft(2, '0')}-'
+                                      '${selectedDeadlineDate!.day.toString().padLeft(2, '0')}',
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      InkWell(
+                        onTap: isCreating
+                            ? null
+                            : () async {
+                                final pickedTime = await showTimePicker(
+                                  context: dialogContext,
+                                  initialTime:
+                                      selectedDeadlineTime ??
+                                      const TimeOfDay(hour: 23, minute: 59),
+                                );
+
+                                if (pickedTime != null) {
+                                  setDialogState(() {
+                                    selectedDeadlineTime = pickedTime;
+                                  });
+                                }
+                              },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Booking Deadline Time',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.access_time_outlined),
+                          ),
+                          child: Text(
+                            selectedDeadlineTime == null
+                                ? 'Select deadline time'
+                                : selectedDeadlineTime!.format(dialogContext),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -571,6 +644,33 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             return;
                           }
 
+                          final scheduleStart = DateTime(
+                            selectedDate!.year,
+                            selectedDate!.month,
+                            selectedDate!.day,
+                            selectedStartTime!.hour,
+                            selectedStartTime!.minute,
+                          );
+
+                          final bookingDeadline = DateTime(
+                            selectedDeadlineDate!.year,
+                            selectedDeadlineDate!.month,
+                            selectedDeadlineDate!.day,
+                            selectedDeadlineTime!.hour,
+                            selectedDeadlineTime!.minute,
+                          );
+
+                          if (!bookingDeadline.isBefore(scheduleStart)) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Booking deadline must be before the exam schedule starts.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
                           setDialogState(() {
                             isCreating = true;
                           });
@@ -588,6 +688,13 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                               '${selectedEndTime!.hour.toString().padLeft(2, '0')}:'
                               '${selectedEndTime!.minute.toString().padLeft(2, '0')}:00';
 
+                          final bookingDeadlineValue =
+                              '${bookingDeadline.year.toString().padLeft(4, '0')}-'
+                              '${bookingDeadline.month.toString().padLeft(2, '0')}-'
+                              '${bookingDeadline.day.toString().padLeft(2, '0')}T'
+                              '${bookingDeadline.hour.toString().padLeft(2, '0')}:'
+                              '${bookingDeadline.minute.toString().padLeft(2, '0')}:00';
+
                           try {
                             await AuthService.createExamSchedule(
                               widget.token,
@@ -596,6 +703,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                               startTime: startTime,
                               endTime: endTime,
                               capacity: capacity,
+                              bookingDeadline: bookingDeadlineValue,
                             );
 
                             if (!mounted) {
@@ -675,6 +783,29 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
       hour: int.parse(endParts[0]),
       minute: int.parse(endParts[1]),
     );
+    DateTime? selectedDeadlineDate;
+    TimeOfDay? selectedDeadlineTime;
+
+    final rawDeadline = schedule['booking_deadline'];
+
+    if (rawDeadline != null && rawDeadline.toString().isNotEmpty) {
+      final parsedDeadline = DateTime.tryParse(rawDeadline.toString());
+
+      if (parsedDeadline != null) {
+        final localDeadline = parsedDeadline.toLocal();
+
+        selectedDeadlineDate = DateTime(
+          localDeadline.year,
+          localDeadline.month,
+          localDeadline.day,
+        );
+
+        selectedDeadlineTime = TimeOfDay(
+          hour: localDeadline.hour,
+          minute: localDeadline.minute,
+        );
+      }
+    }
 
     final capacityController = TextEditingController(
       text: schedule['capacity'].toString(),
@@ -793,6 +924,75 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
 
                       const SizedBox(height: 14),
 
+                      const SizedBox(height: 14),
+
+                      InkWell(
+                        onTap: isSaving
+                            ? null
+                            : () async {
+                                final pickedDate = await showDatePicker(
+                                  context: dialogContext,
+                                  initialDate:
+                                      selectedDeadlineDate ?? selectedDate,
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime(DateTime.now().year + 3),
+                                );
+
+                                if (pickedDate != null) {
+                                  setDialogState(() {
+                                    selectedDeadlineDate = pickedDate;
+                                  });
+                                }
+                              },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Booking Deadline Date',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.event_busy_outlined),
+                          ),
+                          child: Text(
+                            selectedDeadlineDate == null
+                                ? 'Select deadline date'
+                                : '${selectedDeadlineDate!.year}-'
+                                      '${selectedDeadlineDate!.month.toString().padLeft(2, '0')}-'
+                                      '${selectedDeadlineDate!.day.toString().padLeft(2, '0')}',
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      InkWell(
+                        onTap: isSaving
+                            ? null
+                            : () async {
+                                final pickedTime = await showTimePicker(
+                                  context: dialogContext,
+                                  initialTime:
+                                      selectedDeadlineTime ??
+                                      const TimeOfDay(hour: 23, minute: 59),
+                                );
+
+                                if (pickedTime != null) {
+                                  setDialogState(() {
+                                    selectedDeadlineTime = pickedTime;
+                                  });
+                                }
+                              },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Booking Deadline Time',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.access_time_outlined),
+                          ),
+                          child: Text(
+                            selectedDeadlineTime == null
+                                ? 'Select deadline time'
+                                : selectedDeadlineTime!.format(dialogContext),
+                          ),
+                        ),
+                      ),
+
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Active Schedule'),
@@ -857,6 +1057,52 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             return;
                           }
 
+                          if (selectedDeadlineDate == null ||
+                              selectedDeadlineTime == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Please select the booking deadline.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          final scheduleStart = DateTime(
+                            selectedDate.year,
+                            selectedDate.month,
+                            selectedDate.day,
+                            selectedStartTime.hour,
+                            selectedStartTime.minute,
+                          );
+
+                          final bookingDeadline = DateTime(
+                            selectedDeadlineDate!.year,
+                            selectedDeadlineDate!.month,
+                            selectedDeadlineDate!.day,
+                            selectedDeadlineTime!.hour,
+                            selectedDeadlineTime!.minute,
+                          );
+
+                          if (!bookingDeadline.isBefore(scheduleStart)) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Booking deadline must be before the exam schedule starts.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          final bookingDeadlineValue =
+                              '${bookingDeadline.year.toString().padLeft(4, '0')}-'
+                              '${bookingDeadline.month.toString().padLeft(2, '0')}-'
+                              '${bookingDeadline.day.toString().padLeft(2, '0')}T'
+                              '${bookingDeadline.hour.toString().padLeft(2, '0')}:'
+                              '${bookingDeadline.minute.toString().padLeft(2, '0')}:00';
+
                           setDialogState(() {
                             isSaving = true;
                           });
@@ -883,6 +1129,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                               endTime: endTime,
                               capacity: capacity,
                               isActive: isActive,
+                              bookingDeadline: bookingDeadlineValue,
                             );
 
                             if (!mounted) return;
@@ -1394,5 +1641,4 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
       );
     }
   }
-
 }

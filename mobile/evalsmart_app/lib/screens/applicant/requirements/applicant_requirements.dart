@@ -66,11 +66,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to load admission applications: $e',
-          ),
-        ),
+        SnackBar(content: Text('Failed to load admission applications: $e')),
       );
     }
   }
@@ -113,18 +109,13 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     });
 
     try {
-      await AuthService.applyToAdmissionIntake(
-        widget.token,
-        intakeId,
-      );
+      await AuthService.applyToAdmissionIntake(widget.token, intakeId);
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Admission application created successfully.',
-          ),
+          content: Text('Admission application created successfully.'),
         ),
       );
 
@@ -133,11 +124,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to apply for admission: $e',
-          ),
-        ),
+        SnackBar(content: Text('Failed to apply for admission: $e')),
       );
     } finally {
       if (mounted) {
@@ -168,14 +155,12 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     });
 
     try {
-      final requirements =
-          await AuthService.getAdmissionRequirements(
+      final requirements = await AuthService.getAdmissionRequirements(
         widget.token,
         intakeId,
       );
 
-      final application =
-          await AuthService.getMyApplicantApplication(
+      final application = await AuthService.getMyApplicantApplication(
         widget.token,
         intakeId,
       );
@@ -195,18 +180,13 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to load admission requirements: $e',
-          ),
-        ),
+        SnackBar(content: Text('Failed to load admission requirements: $e')),
       );
     }
   }
 
   bool _requirementsLocked(String status) {
-    return status == 'FOR_VERIFICATION' ||
-        status == 'VERIFIED';
+    return status == 'FOR_VERIFICATION' || status == 'VERIFIED';
   }
 
   String _prettyStatus(String value) {
@@ -217,12 +197,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
       type: FileType.custom,
-      allowedExtensions: const [
-        'pdf',
-        'jpg',
-        'jpeg',
-        'png',
-      ],
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
       withData: true,
     );
 
@@ -238,11 +213,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (file.size > 5 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${file.name} exceeds the 5 MB limit.',
-              ),
-            ),
+            SnackBar(content: Text('${file.name} exceeds the 5 MB limit.')),
           );
         }
 
@@ -264,33 +235,20 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     }
   }
 
-  Future<void> _addDroppedRequirementFiles(
-    List<dynamic> files,
-  ) async {
+  Future<void> _addDroppedRequirementFiles(List<dynamic> files) async {
     final incoming = <Map<String, dynamic>>[];
 
-    const allowed = {
-      'pdf',
-      'jpg',
-      'jpeg',
-      'png',
-    };
+    const allowed = {'pdf', 'jpg', 'jpeg', 'png'};
 
     for (final file in files) {
       final name = file.name.toString();
 
-      final ext = name.contains('.')
-          ? name.split('.').last.toLowerCase()
-          : '';
+      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
 
       if (!allowed.contains(ext)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '$name is not a supported file type.',
-              ),
-            ),
+            SnackBar(content: Text('$name is not a supported file type.')),
           );
         }
 
@@ -302,11 +260,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (bytes.length > 5 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '$name exceeds the 5 MB limit.',
-              ),
-            ),
+            SnackBar(content: Text('$name exceeds the 5 MB limit.')),
           );
         }
 
@@ -329,46 +283,45 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   }
 
   Future<void> _uploadPendingRequirementFiles() async {
-    if (_pendingRequirementFiles.isEmpty ||
-        _selectedIntakeId == null) {
-      return;
-    }
+    if (_selectedIntakeId == null) return;
 
-    final missing = _pendingRequirementFiles.any(
-      (file) => file['requirementId'] == null,
-    );
-
-    if (missing) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Assign a requirement to every selected file first.',
-          ),
-        ),
+    if (_pendingRequirementFiles.isNotEmpty) {
+      final missing = _pendingRequirementFiles.any(
+        (file) => file['requirementId'] == null,
       );
 
-      return;
+      if (missing) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Assign a requirement to every selected file first.'),
+          ),
+        );
+        return;
+      }
     }
 
     setState(() {
       _isUploadingRequirementFiles = true;
+      _isSubmittingRequirements = true;
     });
 
     try {
-      for (final item
-          in List<Map<String, dynamic>>.from(
+      for (final item in List<Map<String, dynamic>>.from(
         _pendingRequirementFiles,
       )) {
         await AuthService.uploadAdmissionRequirement(
           widget.token,
           intakeId: _selectedIntakeId!,
           requirementId: item['requirementId'] as int,
-          fileBytes: List<int>.from(
-            item['bytes'] as List,
-          ),
+          fileBytes: List<int>.from(item['bytes'] as List),
           fileName: item['name'].toString(),
         );
       }
+
+      await AuthService.submitAdmissionRequirements(
+        widget.token,
+        _selectedIntakeId!,
+      );
 
       if (!mounted) return;
 
@@ -379,28 +332,21 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       await _loadAdmissionRequirements();
 
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Selected requirements uploaded successfully.',
-          ),
+          content: Text('Requirements submitted for verification.'),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Upload failed: $e',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Submission failed: $e')));
     } finally {
       if (mounted) {
         setState(() {
           _isUploadingRequirementFiles = false;
+          _isSubmittingRequirements = false;
         });
       }
     }
@@ -409,34 +355,16 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   Widget _buildAdmissionRequirementsPage() {
     if (_isLoadingRequirements) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.primaryStart,
-        ),
+        child: CircularProgressIndicator(color: AppColors.primaryStart),
       );
     }
 
     if (_admissionIntakes.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.all(32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Admission Requirements',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
-              ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'No active admission application is available yet.',
-              style: TextStyle(
-                color: AppColors.textGray,
-              ),
-            ),
-          ],
+        padding: EdgeInsets.all(24),
+        child: Text(
+          'No active admission application is available yet.',
+          style: TextStyle(color: AppColors.textGray),
         ),
       );
     }
@@ -446,896 +374,672 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       orElse: () => _admissionIntakes.first,
     );
 
-    final hasApplied =
-        selectedIntake['has_applied'] == true;
-
-    final isOpen =
-        selectedIntake['is_open'] == true;
-
+    final hasApplied = selectedIntake['has_applied'] == true;
+    final isOpen = selectedIntake['is_open'] == true;
     final applicationStatus =
-        _applicantApplication?['verification_status']
-                ?.toString() ??
-            selectedIntake['verification_status']
-                ?.toString() ??
-            'NOT_SUBMITTED';
-
+        _applicantApplication?['verification_status']?.toString() ??
+        selectedIntake['verification_status']?.toString() ??
+        'NOT_SUBMITTED';
     final applicationRemarks =
-        _applicantApplication?['remarks']
-                ?.toString() ??
-            '';
-
+        _applicantApplication?['remarks']?.toString() ?? '';
     final submissions =
-        (_applicantApplication?['requirements']
-                as List<dynamic>?) ??
-            [];
+        (_applicantApplication?['requirements'] as List<dynamic>?) ?? [];
+    final locked = _requirementsLocked(applicationStatus);
 
-    final locked =
-        _requirementsLocked(applicationStatus);
-
-    Map<String, dynamic>? submissionFor(
-      int requirementId,
-    ) {
+    Map<String, dynamic>? submissionFor(int requirementId) {
       for (final raw in submissions) {
         if (raw['requirement'] == requirementId) {
           return Map<String, dynamic>.from(raw);
         }
       }
-
       return null;
     }
 
-    return Padding(
+    Color statusColor(String status) {
+      if (status == 'VERIFIED' || status == 'VALID') {
+        return const Color(0xFF15803D);
+      }
+      if (status == 'FOR_VERIFICATION' || status == 'PENDING') {
+        return const Color(0xFFB45309);
+      }
+      if (status == 'INCOMPLETE' || status == 'INVALID') {
+        return const Color(0xFFB91C1C);
+      }
+      return AppColors.textGray;
+    }
+
+    Widget statusBadge(String status) {
+      final color = statusColor(status);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          _prettyStatus(status),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(32),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Admission Requirements',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          const Text(
-            'Upload and submit your admission documents for OSAS verification.',
-            style: TextStyle(
-              color: AppColors.textGray,
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // ADMISSION INTAKE SELECTOR
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius:
-                  BorderRadius.circular(12),
-              border: Border.all(
-                color:
-                    const Color(0xFFE3E7EF),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child:
-                      DropdownButtonFormField<int>(
-                    initialValue:
-                        _selectedIntakeId,
-                    decoration:
-                        const InputDecoration(
-                      labelText:
-                          'Admission Application',
-                      border:
-                          OutlineInputBorder(),
-                    ),
-                    items: _admissionIntakes
-                        .map<
-                            DropdownMenuItem<
-                                int>>(
-                      (intake) {
-                        final schoolYear =
-                            (intake['school_year'] ??
-                                    '')
-                                .toString();
-
-                        return DropdownMenuItem<
-                            int>(
-                          value:
-                              intake['id'] as int,
-                          child: Text(
-                            '${intake['title'] ?? 'Admission'}'
-                            '${schoolYear.isEmpty ? '' : ' • $schoolYear'}',
-                          ),
-                        );
-                      },
-                    ).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        _selectAdmissionIntake(
-                          value,
-                        );
-                      }
-                    },
-                  ),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Admission Requirements',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
                 ),
-
-                const SizedBox(width: 16),
-
-                if (!hasApplied)
-                  ElevatedButton(
-                    onPressed: !isOpen ||
-                            _isApplyingToIntake
-                        ? null
-                        : _applyToSelectedAdmissionIntake,
-                    style:
-                        ElevatedButton.styleFrom(
-                      backgroundColor:
-                          AppColors.primaryStart,
-                      foregroundColor:
-                          Colors.white,
-                      padding:
-                          const EdgeInsets
-                              .symmetric(
-                        horizontal: 22,
-                        vertical: 18,
-                      ),
-                    ),
-                    child: Text(
-                      _isApplyingToIntake
-                          ? 'Applying...'
-                          : isOpen
-                              ? 'Apply'
-                              : 'Closed',
-                    ),
-                  )
-                else
-                  Container(
-                    padding:
-                        const EdgeInsets
-                            .symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration:
-                        BoxDecoration(
-                      color: AppColors
-                          .primaryStart
-                          .withValues(
-                        alpha: .08,
-                      ),
-                      borderRadius:
-                          BorderRadius
-                              .circular(20),
-                    ),
-                    child: Text(
-                      _prettyStatus(
-                        applicationStatus,
-                      ),
-                      style:
-                          const TextStyle(
-                        fontWeight:
-                            FontWeight.w600,
-                        color: AppColors
-                            .primaryStart,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          if (!hasApplied) ...[
-            const SizedBox(height: 18),
-            const Text(
-              'Apply to this admission application first before uploading requirements.',
-              style: TextStyle(
-                color: AppColors.textGray,
               ),
-            ),
-          ] else ...[
-            // OSAS APPLICATION REMARKS
-            if (applicationRemarks.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 4),
+              const Text(
+                'Upload and submit your admission documents for OSAS verification.',
+                style: TextStyle(fontSize: 13, color: AppColors.textGray),
+              ),
+              const SizedBox(height: 18),
 
               Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.amber
-                      .withValues(alpha: .08),
-                  borderRadius:
-                      BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'OSAS remarks: $applicationRemarks',
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 18),
-
-            // SINGLE COMPACT DROPBOX
-            if (!locked)
-              DropTarget(
-                onDragDone: (details) {
-                  _addDroppedRequirementFiles(
-                    details.files,
-                  );
-                },
-                child: InkWell(
-                  onTap:
-                      _isUploadingRequirementFiles
-                          ? null
-                          : _addPickedRequirementFiles,
-                  borderRadius:
-                      BorderRadius.circular(12),
-                  child: Container(
-                    width: double.infinity,
-                    padding:
-                        const EdgeInsets
-                            .symmetric(
-                      horizontal: 20,
-                      vertical: 22,
-                    ),
-                    decoration:
-                        BoxDecoration(
-                      color: AppColors
-                          .primaryStart
-                          .withValues(
-                        alpha: .035,
-                      ),
-                      borderRadius:
-                          BorderRadius
-                              .circular(12),
-                      border: Border.all(
-                        color: AppColors
-                            .primaryStart
-                            .withValues(
-                          alpha: .35,
-                        ),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment
-                              .center,
-                      children: [
-                        Icon(
-                          Icons
-                              .cloud_upload_outlined,
-                          color: AppColors
-                              .primaryStart,
-                        ),
-                        SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            'Drop files here or click to select multiple files\nPDF, JPG, JPEG, PNG • Max 5 MB each',
-                            textAlign:
-                                TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors
-                                  .textGray,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            else
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius:
-                      BorderRadius.circular(10),
-                ),
-                child: Text(
-                  applicationStatus ==
-                          'VERIFIED'
-                      ? 'Requirements are verified. Uploading is locked.'
-                      : 'Requirements are under verification. Uploading is temporarily locked.',
-                  style: const TextStyle(
-                    color: AppColors.textGray,
-                  ),
-                ),
-              ),
-
-            // SELECTED FILES BEFORE UPLOAD
-            if (_pendingRequirementFiles
-                .isNotEmpty) ...[
-              const SizedBox(height: 14),
-
-              Container(
-                padding:
-                    const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius:
-                      BorderRadius.circular(12),
-                  border: Border.all(
-                    color:
-                        const Color(0xFFE3E7EF),
-                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 620;
+                    final dropdown = DropdownButtonFormField<int>(
+                      initialValue: _selectedIntakeId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Admission Application',
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 13,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      items: _admissionIntakes.map<DropdownMenuItem<int>>((
+                        intake,
+                      ) {
+                        final year = (intake['school_year'] ?? '').toString();
+                        return DropdownMenuItem<int>(
+                          value: intake['id'] as int,
                           child: Text(
-                            'Selected files',
-                            style: TextStyle(
-                              fontWeight:
-                                  FontWeight.bold,
-                              color: AppColors
-                                  .textDark,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${_pendingRequirementFiles.length} file(s)',
-                          style:
-                              const TextStyle(
-                            fontSize: 12,
-                            color: AppColors
-                                .textGray,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    ...List.generate(
-                      _pendingRequirementFiles
-                          .length,
-                      (index) {
-                        final item =
-                            _pendingRequirementFiles[
-                                index];
-
-                        final fileSize =
-                            (item['size'] as int?) ??
-                                0;
-
-                        final sizeMb =
-                            fileSize /
-                                (1024 * 1024);
-
-                        return Container(
-                          margin:
-                              const EdgeInsets
-                                  .only(
-                            bottom: 10,
-                          ),
-                          padding:
-                              const EdgeInsets
-                                  .all(12),
-                          decoration:
-                              BoxDecoration(
-                            color: AppColors
-                                .background,
-                            borderRadius:
-                                BorderRadius
-                                    .circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons
-                                    .insert_drive_file_outlined,
-                                size: 22,
-                                color: AppColors
-                                    .primaryStart,
-                              ),
-
-                              const SizedBox(
-                                width: 10,
-                              ),
-
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment
-                                          .start,
-                                  children: [
-                                    Text(
-                                      item['name']
-                                          .toString(),
-                                      maxLines: 1,
-                                      overflow:
-                                          TextOverflow
-                                              .ellipsis,
-                                      style:
-                                          const TextStyle(
-                                        fontWeight:
-                                            FontWeight
-                                                .w500,
-                                        color:
-                                            AppColors
-                                                .textDark,
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      height: 2,
-                                    ),
-                                    Text(
-                                      '${sizeMb.toStringAsFixed(2)} MB',
-                                      style:
-                                          const TextStyle(
-                                        fontSize: 11,
-                                        color:
-                                            AppColors
-                                                .textGray,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const SizedBox(
-                                width: 12,
-                              ),
-
-                              SizedBox(
-                                width: 250,
-                                child:
-                                    DropdownButtonFormField<
-                                        int>(
-                                  initialValue:
-                                      item['requirementId']
-                                          as int?,
-                                  isExpanded: true,
-                                  decoration:
-                                      const InputDecoration(
-                                    labelText:
-                                        'Assign to requirement',
-                                    isDense: true,
-                                    border:
-                                        OutlineInputBorder(),
-                                  ),
-                                  items:
-                                      _admissionRequirements
-                                          .map<
-                                              DropdownMenuItem<
-                                                  int>>(
-                                    (requirement) {
-                                      return DropdownMenuItem<
-                                          int>(
-                                        value:
-                                            requirement[
-                                                    'id']
-                                                as int,
-                                        child: Text(
-                                          requirement['name']
-                                                  ?.toString() ??
-                                              'Requirement',
-                                          overflow:
-                                              TextOverflow
-                                                  .ellipsis,
-                                        ),
-                                      );
-                                    },
-                                  ).toList(),
-                                  onChanged:
-                                      (value) {
-                                    setState(() {
-                                      _pendingRequirementFiles[
-                                              index]
-                                          [
-                                          'requirementId'] = value;
-                                    });
-                                  },
-                                ),
-                              ),
-
-                              const SizedBox(
-                                width: 6,
-                              ),
-
-                              IconButton(
-                                tooltip:
-                                    'Remove file',
-                                onPressed: () {
-                                  setState(() {
-                                    _pendingRequirementFiles
-                                        .removeAt(
-                                      index,
-                                    );
-                                  });
-                                },
-                                icon: const Icon(
-                                  Icons.close,
-                                ),
-                              ),
-                            ],
+                            '${intake['title'] ?? 'Admission'}${year.isEmpty ? '' : ' • $year'}',
+                            overflow: TextOverflow.ellipsis,
                           ),
                         );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) _selectAdmissionIntake(value);
                       },
-                    ),
+                    );
 
-                    const SizedBox(height: 4),
-
-                    Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed:
-                              _isUploadingRequirementFiles
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        _pendingRequirementFiles
-                                            .clear();
-                                      });
-                                    },
-                          child:
-                              const Text(
-                            'Clear all',
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        ElevatedButton.icon(
-                          onPressed:
-                              _isUploadingRequirementFiles
-                                  ? null
-                                  : _uploadPendingRequirementFiles,
-                          style:
-                              ElevatedButton
-                                  .styleFrom(
-                            backgroundColor:
-                                AppColors
-                                    .primaryStart,
-                            foregroundColor:
-                                Colors.white,
-                          ),
-                          icon:
-                              _isUploadingRequirementFiles
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child:
-                                          CircularProgressIndicator(
-                                        strokeWidth:
-                                            2,
-                                        color:
-                                            Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons
-                                          .upload_outlined,
-                                    ),
-                          label: Text(
-                            _isUploadingRequirementFiles
-                                ? 'Uploading...'
-                                : 'Upload selected files',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 18),
-
-            // EXISTING REQUIREMENTS
-            Expanded(
-              child: _admissionRequirements
-                      .isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No admission requirements have been assigned yet.',
-                        style: TextStyle(
-                          color: AppColors
-                              .textGray,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount:
-                          _admissionRequirements
-                              .length,
-                      separatorBuilder:
-                          (_, __) =>
-                              const SizedBox(
-                        height: 10,
-                      ),
-                      itemBuilder:
-                          (context, index) {
-                        final requirement =
-                            _admissionRequirements[
-                                index];
-
-                        final id =
-                            requirement['id']
-                                as int;
-
-                        final submission =
-                            submissionFor(id);
-
-                        final status =
-                            submission?[
-                                        'review_status']
-                                    ?.toString() ??
-                                'NOT UPLOADED';
-
-                        final remarks =
-                            submission?['remarks']
-                                    ?.toString() ??
-                                '';
-
-                        final fileName =
-                            submission?['file_name']
-                                    ?.toString() ??
-                                submission?['filename']
-                                    ?.toString() ??
-                                '';
-
-                        return Container(
-                          padding:
-                              const EdgeInsets
-                                  .all(16),
-                          decoration:
-                              BoxDecoration(
-                            color: Colors.white,
-                            borderRadius:
-                                BorderRadius
-                                    .circular(10),
-                            border: Border.all(
-                              color: const Color(
-                                0xFFE3E7EF,
+                    final action = !hasApplied
+                        ? ElevatedButton(
+                            onPressed: !isOpen || _isApplyingToIntake
+                                ? null
+                                : _applyToSelectedAdmissionIntake,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryStart,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
                               ),
                             ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment:
-                                CrossAxisAlignment
-                                    .start,
-                            children: [
-                              const Icon(
-                                Icons
-                                    .description_outlined,
-                                color: AppColors
-                                    .primaryStart,
-                              ),
-
-                              const SizedBox(
-                                width: 12,
-                              ),
-
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment
-                                          .start,
-                                  children: [
-                                    Text(
-                                      requirement[
-                                                  'name']
-                                              ?.toString() ??
-                                          'Requirement',
-                                      style:
-                                          const TextStyle(
-                                        fontWeight:
-                                            FontWeight
-                                                .bold,
-                                        color:
-                                            AppColors
-                                                .textDark,
-                                      ),
-                                    ),
-
-                                    if ((requirement[
-                                                    'description']
-                                                ?.toString() ??
-                                            '')
-                                        .isNotEmpty) ...[
-                                      const SizedBox(
-                                        height: 3,
-                                      ),
-                                      Text(
-                                        requirement[
-                                                'description']
-                                            .toString(),
-                                        style:
-                                            const TextStyle(
-                                          fontSize:
-                                              12,
-                                          color:
-                                              AppColors
-                                                  .textGray,
-                                        ),
-                                      ),
-                                    ],
-
-                                    if (fileName
-                                        .isNotEmpty) ...[
-                                      const SizedBox(
-                                        height: 6,
-                                      ),
-                                      Text(
-                                        'Uploaded: $fileName',
-                                        style:
-                                            const TextStyle(
-                                          fontSize:
-                                              12,
-                                          color:
-                                              AppColors
-                                                  .textGray,
-                                        ),
-                                      ),
-                                    ],
-
-                                    if (remarks
-                                        .isNotEmpty) ...[
-                                      const SizedBox(
-                                        height: 6,
-                                      ),
-                                      Text(
-                                        'OSAS remarks: $remarks',
-                                        style:
-                                            const TextStyle(
-                                          fontSize:
-                                              12,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-
-                              Container(
-                                padding:
-                                    const EdgeInsets
-                                        .symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration:
-                                    BoxDecoration(
-                                  color: AppColors
-                                      .background,
-                                  borderRadius:
-                                      BorderRadius
-                                          .circular(
-                                    20,
-                                  ),
-                                ),
-                                child: Text(
-                                  _prettyStatus(
-                                    status,
-                                  ),
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight:
-                                        FontWeight
-                                            .w600,
-                                    color:
-                                        AppColors
-                                            .textGray,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // SUBMIT TO OSAS
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed:
-                    _isSubmittingRequirements ||
-                            _admissionRequirements
-                                .isEmpty ||
-                            locked
-                        ? null
-                        : () async {
-                            setState(() {
-                              _isSubmittingRequirements =
-                                  true;
-                            });
-
-                            try {
-                              await AuthService
-                                  .submitAdmissionRequirements(
-                                widget.token,
-                                _selectedIntakeId!,
-                              );
-
-                              await _loadAdmissionRequirements();
-
-                              if (!mounted) {
-                                return;
-                              }
-
-                              ScaffoldMessenger
-                                      .of(context)
-                                  .showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Requirements submitted for verification.',
-                                  ),
-                                ),
-                              );
-                            } catch (e) {
-                              if (!mounted) {
-                                return;
-                              }
-
-                              ScaffoldMessenger
-                                      .of(context)
-                                  .showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Submission failed: $e',
-                                  ),
-                                ),
-                              );
-                            } finally {
-                              if (mounted) {
-                                setState(() {
-                                  _isSubmittingRequirements =
-                                      false;
-                                });
-                              }
-                            }
-                          },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      AppColors.primaryStart,
-                  foregroundColor:
-                      Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
-                ),
-                child:
-                    _isSubmittingRequirements
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child:
-                                CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                            child: Text(
+                              _isApplyingToIntake
+                                  ? 'Applying...'
+                                  : isOpen
+                                  ? 'Apply'
+                                  : 'Closed',
                             ),
                           )
-                        : const Text(
-                            'Submit Requirements',
-                          ),
+                        : statusBadge(applicationStatus);
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          dropdown,
+                          const SizedBox(height: 10),
+                          action,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: dropdown),
+                        const SizedBox(width: 12),
+                        action,
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
-        ],
+
+              if (!hasApplied) ...[
+                const SizedBox(height: 14),
+                const Text(
+                  'Apply to this admission application first before uploading requirements.',
+                  style: TextStyle(color: AppColors.textGray),
+                ),
+              ] else ...[
+                if (applicationRemarks.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Text(
+                      'OSAS remarks: $applicationRemarks',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 16),
+
+                if (locked)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: applicationStatus == 'VERIFIED'
+                          ? const Color(0xFFF0FDF4)
+                          : const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: applicationStatus == 'VERIFIED'
+                            ? const Color(0xFFBBF7D0)
+                            : const Color(0xFFFDE68A),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          applicationStatus == 'VERIFIED'
+                              ? Icons.check_circle_outline
+                              : Icons.hourglass_top_rounded,
+                          size: 20,
+                          color: applicationStatus == 'VERIFIED'
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            applicationStatus == 'VERIFIED'
+                                ? 'Your admission requirements have been verified by OSAS.'
+                                : 'Your requirements are under OSAS verification. Uploading is locked for now.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: applicationStatus == 'VERIFIED'
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF92400E),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  const Text(
+                    'Upload files',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Add all files first, assign each one to a requirement, then submit once.',
+                    style: TextStyle(fontSize: 12, color: AppColors.textGray),
+                  ),
+                  const SizedBox(height: 10),
+
+                  DropTarget(
+                    onDragDone: (details) {
+                      _addDroppedRequirementFiles(details.files);
+                    },
+                    child: InkWell(
+                      onTap: _isSubmittingRequirements
+                          ? null
+                          : _addPickedRequirementFiles,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 24,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryStart.withValues(alpha: .025),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.primaryStart.withValues(
+                              alpha: .28,
+                            ),
+                          ),
+                        ),
+                        child: const Column(
+                          children: [
+                            Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 32,
+                              color: AppColors.primaryStart,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Drag files here, or click to choose files',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                            SizedBox(height: 5),
+                            Text(
+                              'PDF, JPG, JPEG, PNG • Maximum 5 MB per file',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (_pendingRequirementFiles.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Files ready for submission',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textDark,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${_pendingRequirementFiles.length} file${_pendingRequirementFiles.length == 1 ? '' : 's'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textGray,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ...List.generate(_pendingRequirementFiles.length, (
+                            index,
+                          ) {
+                            final item = _pendingRequirementFiles[index];
+                            final sizeMb =
+                                ((item['size'] as int?) ?? 0) / (1024 * 1024);
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final compact = constraints.maxWidth < 650;
+                                  final fileInfo = Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.insert_drive_file_outlined,
+                                        size: 22,
+                                        color: AppColors.primaryStart,
+                                      ),
+                                      const SizedBox(width: 9),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              item['name']?.toString() ??
+                                                  'Selected file',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textDark,
+                                              ),
+                                            ),
+                                            Text(
+                                              '${sizeMb.toStringAsFixed(2)} MB',
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                color: AppColors.textGray,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                  final picker = DropdownButtonFormField<int>(
+                                    initialValue: item['requirementId'] as int?,
+                                    isExpanded: true,
+                                    decoration: InputDecoration(
+                                      hintText: 'Select requirement',
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 10,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(7),
+                                      ),
+                                    ),
+                                    items: _admissionRequirements
+                                        .map<DropdownMenuItem<int>>(
+                                          (
+                                            requirement,
+                                          ) => DropdownMenuItem<int>(
+                                            value: requirement['id'] as int,
+                                            child: Text(
+                                              requirement['name']?.toString() ??
+                                                  'Requirement',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: _isSubmittingRequirements
+                                        ? null
+                                        : (value) {
+                                            setState(() {
+                                              _pendingRequirementFiles[index]['requirementId'] =
+                                                  value;
+                                            });
+                                          },
+                                  );
+                                  final remove = IconButton(
+                                    tooltip: 'Remove',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _isSubmittingRequirements
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _pendingRequirementFiles.removeAt(
+                                                index,
+                                              );
+                                            });
+                                          },
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 20,
+                                      color: Color(0xFFB91C1C),
+                                    ),
+                                  );
+
+                                  if (compact) {
+                                    return Column(
+                                      children: [
+                                        fileInfo,
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Expanded(child: picker),
+                                            const SizedBox(width: 4),
+                                            remove,
+                                          ],
+                                        ),
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    children: [
+                                      Expanded(child: fileInfo),
+                                      const SizedBox(width: 12),
+                                      SizedBox(width: 250, child: picker),
+                                      const SizedBox(width: 4),
+                                      remove,
+                                    ],
+                                  );
+                                },
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              TextButton.icon(
+                                onPressed: _isSubmittingRequirements
+                                    ? null
+                                    : _addPickedRequirementFiles,
+                                icon: const Icon(Icons.add, size: 17),
+                                label: const Text('Add more files'),
+                              ),
+                              const Spacer(),
+                              TextButton(
+                                onPressed: _isSubmittingRequirements
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _pendingRequirementFiles.clear();
+                                        });
+                                      },
+                                child: const Text('Clear all'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+
+                const SizedBox(height: 16),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            locked
+                                ? 'Submitted Documents'
+                                : 'Current Documents',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${submissions.length}/${_admissionRequirements.length} uploaded',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+
+                      ..._admissionRequirements.map<Widget>((requirement) {
+                        final submission = submissionFor(
+                          requirement['id'] as int,
+                        );
+                        final status =
+                            submission?['review_status']?.toString() ??
+                            'NOT UPLOADED';
+                        final remarks =
+                            submission?['remarks']?.toString() ?? '';
+                        final fileName =
+                            submission?['file_name']?.toString() ??
+                            submission?['filename']?.toString() ??
+                            '';
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 7),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.description_outlined,
+                                size: 20,
+                                color: AppColors.primaryStart,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      requirement['name']?.toString() ??
+                                          'Requirement',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                    if (fileName.isNotEmpty)
+                                      Text(
+                                        fileName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textGray,
+                                        ),
+                                      ),
+                                    if (remarks.isNotEmpty)
+                                      Text(
+                                        'OSAS: $remarks',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textGray,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              statusBadge(status),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+
+                if (!locked) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 210,
+                      height: 42,
+                      child: ElevatedButton.icon(
+                        onPressed:
+                            _isSubmittingRequirements ||
+                                _admissionRequirements.isEmpty
+                            ? null
+                            : _uploadPendingRequirementFiles,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryStart,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        icon: _isSubmittingRequirements
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.send_outlined, size: 17),
+                        label: Text(
+                          _isSubmittingRequirements
+                              ? 'Submitting...'
+                              : 'Submit Requirements',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1555,26 +1555,40 @@ class AdmissionExamBookingListView(
     ]
 
     def get_queryset(self):
+        schedule_id = self.kwargs[
+            'schedule_id'
+        ]
+
         return (
             AdmissionExamBooking.objects
             .filter(
-                schedule_id=
-                    self.kwargs[
-                        'schedule_id'
-                    ]
+                schedule_id=schedule_id,
+
+                # Only applicants whose application
+                # for THIS exam's intake is VERIFIED.
+                applicant__applicant_applications__intake=
+                    models.F(
+                        'schedule__exam__intake'
+                    ),
+
+                applicant__applicant_applications__verification_status=
+                    ApplicantApplication
+                    .VerificationStatus
+                    .VERIFIED,
             )
             .select_related(
                 'applicant',
                 'schedule',
+                'schedule__exam',
+                'schedule__exam__intake',
             )
+            .distinct()
             .order_by(
                 'applicant__last_name',
                 'applicant__first_name',
                 'applicant__username',
             )
         )
-
-
 # =========================================================
 # APPLICANT BOOK SCHEDULE
 # =========================================================
