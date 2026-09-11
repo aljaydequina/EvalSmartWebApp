@@ -237,7 +237,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
               title: const Text('Add Question'),
               content: SingleChildScrollView(
                 child: SizedBox(
-                  width: 450,
+                  width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 450,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -956,7 +958,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             ),
           )
         else
-          Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final sectionTable = Container(
             width: double.infinity,
             decoration: BoxDecoration(
               color: Colors.white,
@@ -1148,6 +1152,17 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                 }),
               ],
             ),
+          );
+
+              if (constraints.maxWidth < 700) {
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: 820, child: sectionTable),
+                );
+              }
+
+              return sectionTable;
+            },
           ),
       ],
     );
@@ -1168,7 +1183,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             return AlertDialog(
               title: const Text('Assign Questions'),
               content: SizedBox(
-                width: 420,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 420,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1346,7 +1363,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             return AlertDialog(
               title: const Text('Add Exam Section'),
               content: SizedBox(
-                width: 450,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 450,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1551,7 +1570,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             return AlertDialog(
               title: const Text('Edit Exam Section'),
               content: SizedBox(
-                width: 450,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 450,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

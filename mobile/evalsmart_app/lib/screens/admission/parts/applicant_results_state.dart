@@ -121,16 +121,17 @@ class _ApplicantResultsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        28,
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 28,
         16,
-        28,
-        28,
+        isMobile ? 16 : 28,
+        isMobile ? 20 : 28,
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Applicant Results',
@@ -140,229 +141,176 @@ class _ApplicantResultsScreenState
               color: AppColors.textDark,
             ),
           ),
-
           const SizedBox(height: 4),
-
           const Text(
             'Review admission exam scores and applicant qualification status.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textGray,
+            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+          ),
+          const SizedBox(height: 22),
+          if (isMobile)
+            Column(
+              children: [
+                _summaryCard(
+                  'Total Results',
+                  _results.length.toString(),
+                  Icons.people_outline,
+                ),
+                const SizedBox(height: 10),
+                _summaryCard(
+                  'Qualified',
+                  _qualifiedCount.toString(),
+                  Icons.verified_outlined,
+                ),
+                const SizedBox(height: 10),
+                _summaryCard(
+                  'Not Qualified',
+                  _notQualifiedCount.toString(),
+                  Icons.cancel_outlined,
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: _summaryCard(
+                    'Total Results',
+                    _results.length.toString(),
+                    Icons.people_outline,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _summaryCard(
+                    'Qualified',
+                    _qualifiedCount.toString(),
+                    Icons.verified_outlined,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _summaryCard(
+                    'Not Qualified',
+                    _notQualifiedCount.toString(),
+                    Icons.cancel_outlined,
+                  ),
+                ),
+              ],
             ),
-          ),
-
           const SizedBox(height: 22),
-
-          Row(
-            children: [
-              _summaryCard(
-                'Total Results',
-                _results.length.toString(),
-                Icons.people_outline,
-              ),
-
-              const SizedBox(width: 14),
-
-              _summaryCard(
-                'Qualified',
-                _qualifiedCount.toString(),
-                Icons.verified_outlined,
-              ),
-
-              const SizedBox(width: 14),
-
-              _summaryCard(
-                'Not Qualified',
-                _notQualifiedCount.toString(),
-                Icons.cancel_outlined,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 22),
-
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 42,
-                  child: TextField(
-                    controller:
-                        _searchController,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color:
-                          AppColors.textDark,
-                    ),
-                    decoration:
-                        InputDecoration(
-                      hintText:
-                          'Search applicant, email, or exam...',
-                      hintStyle:
-                          const TextStyle(
-                        fontSize: 12,
-                        color:
-                            AppColors.textGray,
-                      ),
-                      prefixIcon:
-                          const Icon(
-                        Icons.search,
-                        size: 18,
-                        color:
-                            AppColors.textGray,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding:
-                          const EdgeInsets
-                              .symmetric(
-                        vertical: 0,
-                      ),
-                      border:
-                          OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius
-                                .circular(8),
-                        borderSide:
-                            const BorderSide(
-                          color:
-                              Color(
-                            0xFFE3E7EF,
-                          ),
-                        ),
-                      ),
-                      enabledBorder:
-                          OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius
-                                .circular(8),
-                        borderSide:
-                            const BorderSide(
-                          color:
-                              Color(
-                            0xFFE3E7EF,
-                          ),
-                        ),
-                      ),
-                      focusedBorder:
-                          OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius
-                                .circular(8),
-                        borderSide:
-                            const BorderSide(
-                          color: AppColors
-                              .primaryStart,
-                        ),
-                      ),
-                    ),
-                  ),
+          if (isMobile)
+            Column(
+              children: [
+                _buildSearchField(),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _buildStatusFilter()),
+                    const SizedBox(width: 8),
+                    _buildRefreshButton(),
+                  ],
                 ),
-              ),
-
-              const SizedBox(width: 10),
-
-              Container(
-                height: 42,
-                padding:
-                    const EdgeInsets.symmetric(
-                  horizontal: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(
-                    color: const Color(
-                      0xFFE3E7EF,
-                    ),
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(8),
-                ),
-                child:
-                    DropdownButtonHideUnderline(
-                  child:
-                      DropdownButton<String>(
-                    value: _statusFilter,
-                    icon: const Icon(
-                      Icons
-                          .keyboard_arrow_down,
-                      size: 18,
-                    ),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color:
-                          AppColors.textDark,
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'ALL',
-                        child:
-                            Text('All Status'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'QUALIFIED',
-                        child:
-                            Text('Qualified'),
-                      ),
-                      DropdownMenuItem(
-                        value:
-                            'NOT_QUALIFIED',
-                        child: Text(
-                          'Not Qualified',
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _statusFilter =
-                              value;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              SizedBox(
-                width: 42,
-                height: 42,
-                child: OutlinedButton(
-                  onPressed: _loadResults,
-                  style:
-                      OutlinedButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    foregroundColor:
-                        AppColors
-                            .primaryStart,
-                    side: const BorderSide(
-                      color:
-                          Color(0xFFE3E7EF),
-                    ),
-                    shape:
-                        RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius
-                              .circular(8),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.refresh,
-                    size: 18,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(child: _buildSearchField()),
+                const SizedBox(width: 10),
+                _buildStatusFilter(),
+                const SizedBox(width: 8),
+                _buildRefreshButton(),
+              ],
+            ),
           const SizedBox(height: 14),
-
-          Expanded(
-            child: _buildBody(),
-          ),
+          Expanded(child: _buildBody()),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return SizedBox(
+      height: 42,
+      child: TextField(
+        controller: _searchController,
+        style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+        decoration: InputDecoration(
+          hintText: 'Search applicant, email, or exam...',
+          hintStyle: const TextStyle(fontSize: 12, color: AppColors.textGray),
+          prefixIcon: const Icon(
+            Icons.search,
+            size: 18,
+            color: AppColors.textGray,
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFE3E7EF)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFE3E7EF)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: AppColors.primaryStart),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusFilter() {
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE3E7EF)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _statusFilter,
+          isExpanded: MediaQuery.of(context).size.width < 700,
+          icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+          style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+          items: const [
+            DropdownMenuItem(value: 'ALL', child: Text('All Status')),
+            DropdownMenuItem(value: 'QUALIFIED', child: Text('Qualified')),
+            DropdownMenuItem(
+              value: 'NOT_QUALIFIED',
+              child: Text('Not Qualified'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              setState(() {
+                _statusFilter = value;
+              });
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRefreshButton() {
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: OutlinedButton(
+        onPressed: _loadResults,
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          foregroundColor: AppColors.primaryStart,
+          side: const BorderSide(color: Color(0xFFE3E7EF)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        child: const Icon(Icons.refresh, size: 18),
       ),
     );
   }
@@ -741,7 +689,9 @@ class _ApplicantResultsScreenState
               ],
             ),
             content: SizedBox(
-              width: 750,
+              width: MediaQuery.of(dialogContext).size.width < 700
+                  ? double.maxFinite
+                  : 750,
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment:
@@ -1107,8 +1057,12 @@ class _ApplicantResultsScreenState
               ],
             ),
             content: SizedBox(
-              width: 850,
-              height: 500,
+              width: MediaQuery.of(context).size.width < 700
+                  ? double.maxFinite
+                  : 850,
+              height: MediaQuery.of(context).size.width < 700
+                  ? MediaQuery.of(context).size.height * 0.62
+                  : 500,
               child: analysis.isEmpty
                   ? const Center(
                       child: Text(
@@ -1376,9 +1330,9 @@ class _ApplicantResultsScreenState
     String value,
     IconData icon,
   ) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(17),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(
@@ -1439,8 +1393,7 @@ class _ApplicantResultsScreenState
                 ),
               ],
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

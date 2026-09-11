@@ -75,7 +75,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
             ),
           )
         else
-          Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scheduleTable = Container(
             width: double.infinity,
             decoration: BoxDecoration(
               color: Colors.white,
@@ -333,6 +335,17 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                 }),
               ],
             ),
+          );
+
+              if (constraints.maxWidth < 700) {
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: 880, child: scheduleTable),
+                );
+              }
+
+              return scheduleTable;
+            },
           ),
       ],
     );
@@ -359,7 +372,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
             return AlertDialog(
               title: const Text('Add Exam Schedule'),
               content: SizedBox(
-                width: 430,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 430,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -823,7 +838,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
             return AlertDialog(
               title: const Text('Edit Exam Schedule'),
               content: SizedBox(
-                width: 430,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 430,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1186,7 +1203,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
           return AlertDialog(
             title: const Text('Batch Applicants'),
             content: SizedBox(
-              width: 500,
+              width: MediaQuery.of(dialogContext).size.width < 700
+                  ? double.maxFinite
+                  : 500,
               child: bookings.isEmpty
                   ? const Padding(
                       padding: EdgeInsets.all(20),
@@ -1356,7 +1375,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
               return AlertDialog(
                 title: const Text('Generate Batch PDF / Print'),
                 content: SizedBox(
-                  width: 520,
+                  width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 520,
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

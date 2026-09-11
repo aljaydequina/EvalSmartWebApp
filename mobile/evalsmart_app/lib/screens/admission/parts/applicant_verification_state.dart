@@ -66,13 +66,17 @@ class _ApplicantVerificationScreenState
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final isMobile = MediaQuery.of(context).size.width < 700;
+
             return Dialog(
               backgroundColor: Colors.transparent,
-              insetPadding: const EdgeInsets.all(30),
+              insetPadding: EdgeInsets.all(isMobile ? 10 : 30),
               child: Container(
-                width: 850,
-                constraints: const BoxConstraints(
-                  maxHeight: 700,
+                width: isMobile ? double.infinity : 850,
+                constraints: BoxConstraints(
+                  maxHeight: isMobile
+                      ? MediaQuery.of(context).size.height * 0.88
+                      : 700,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -82,9 +86,9 @@ class _ApplicantVerificationScreenState
                   children: [
                     // HEADER
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 20,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 16 : 24,
+                        vertical: isMobile ? 14 : 20,
                       ),
                       decoration: const BoxDecoration(
                         border: Border(
@@ -159,7 +163,7 @@ class _ApplicantVerificationScreenState
                     // CONTENT
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                        padding: EdgeInsets.all(isMobile ? 16 : 24),
                         child: Column(
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
@@ -199,7 +203,7 @@ class _ApplicantVerificationScreenState
 
                     // FOOTER
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: EdgeInsets.all(isMobile ? 14 : 20),
                       decoration: const BoxDecoration(
                         border: Border(
                           top: BorderSide(
@@ -207,10 +211,10 @@ class _ApplicantVerificationScreenState
                           ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.end,
-                        children: [
+                      child: isMobile
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                           OutlinedButton(
                             onPressed:
                                 _processingApplicationId !=
@@ -238,7 +242,7 @@ class _ApplicantVerificationScreenState
                               'Mark Incomplete',
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(height: 8),
                           ElevatedButton.icon(
                             onPressed:
                                 _processingApplicationId !=
@@ -270,8 +274,59 @@ class _ApplicantVerificationScreenState
                               'Verify Applicant',
                             ),
                           ),
-                        ],
-                      ),
+                              ],
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: _processingApplicationId != null
+                                      ? null
+                                      : () {
+                                          _showIncompleteDialog(
+                                            application,
+                                            setDialogState,
+                                          );
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                    side: const BorderSide(
+                                      color: AppColors.error,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 13,
+                                    ),
+                                  ),
+                                  child: const Text('Mark Incomplete'),
+                                ),
+                                const SizedBox(width: 10),
+                                ElevatedButton.icon(
+                                  onPressed: _processingApplicationId != null
+                                      ? null
+                                      : () {
+                                          _verifyApplication(
+                                            application,
+                                            dialogContext,
+                                            setDialogState,
+                                          );
+                                        },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primaryStart,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 13,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.verified_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Verify Applicant'),
+                                ),
+                              ],
+                            ),
                     ),
                   ],
                 ),
@@ -293,55 +348,63 @@ class _ApplicantVerificationScreenState
     Map<String, dynamic> application,
   ) {
     final status =
-        application['verification_status']
-                ?.toString() ??
-            'NOT_SUBMITTED';
+        application['verification_status']?.toString() ?? 'NOT_SUBMITTED';
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
+    final statusItem = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Status',
+          style: TextStyle(fontSize: 10, color: AppColors.textGray),
+        ),
+        const SizedBox(height: 5),
+        _statusBadge(status),
+      ],
+    );
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 14 : 18),
       decoration: BoxDecoration(
         color: const Color(0xFFF8F9FC),
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: const Color(0xFFE6E9EF),
-        ),
+        border: Border.all(color: const Color(0xFFE6E9EF)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _informationItem(
-              'Username',
-              application['username']?.toString() ??
-                  '-',
-            ),
-          ),
-          Expanded(
-            child: _informationItem(
-              'Email',
-              application['email']?.toString() ??
-                  '-',
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Status',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textGray,
+                _informationItem(
+                  'Username',
+                  application['username']?.toString() ?? '-',
+                ),
+                const SizedBox(height: 14),
+                _informationItem(
+                  'Email',
+                  application['email']?.toString() ?? '-',
+                ),
+                const SizedBox(height: 14),
+                statusItem,
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: _informationItem(
+                    'Username',
+                    application['username']?.toString() ?? '-',
                   ),
                 ),
-                const SizedBox(height: 5),
-                _statusBadge(status),
+                Expanded(
+                  child: _informationItem(
+                    'Email',
+                    application['email']?.toString() ?? '-',
+                  ),
+                ),
+                Expanded(child: statusItem),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -432,157 +495,20 @@ class _ApplicantVerificationScreenState
   }
 
   Widget _requirementCard(
-  Map<String, dynamic> requirement,
-  StateSetter setDialogState,
-) {
-  final submissionId = requirement['id'];
+    Map<String, dynamic> requirement,
+    StateSetter setDialogState,
+  ) {
+    final submissionId = requirement['id'];
+    final name =
+        requirement['requirement_name']?.toString() ?? 'Requirement';
+    final reviewStatus = requirement['review_status']?.toString() ?? 'PENDING';
+    final remarks = requirement['remarks']?.toString() ?? '';
+    final fileUrl = requirement['file']?.toString() ?? '';
+    final isProcessing = _processingSubmissionId == submissionId;
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
-  final name =
-      requirement['requirement_name']
-              ?.toString() ??
-          'Requirement';
-
-  final reviewStatus =
-      requirement['review_status']
-              ?.toString() ??
-          'PENDING';
-
-  final remarks =
-      requirement['remarks']?.toString() ?? '';
-
-  final fileUrl =
-      requirement['file']?.toString() ?? '';
-
-  final isProcessing =
-      _processingSubmissionId == submissionId;
-
-  return Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(
-        color: const Color(0xFFE6E9EF),
-      ),
-      borderRadius: BorderRadius.circular(9),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.primaryStart
-                .withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: const Icon(
-            Icons.description_outlined,
-            color: AppColors.primaryStart,
-            size: 19,
-          ),
-        ),
-
-        const SizedBox(width: 13),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textDark,
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              _statusBadge(reviewStatus),
-
-              if (remarks.isNotEmpty) ...[
-                const SizedBox(height: 7),
-
-                Text(
-                  'Remarks: $remarks',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textGray,
-                  ),
-                ),
-              ],
-
-              if (fileUrl.isNotEmpty) ...[
-                const SizedBox(height: 10),
-
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    String finalUrl = fileUrl;
-
-                    if (!fileUrl.startsWith('http')) {
-                      final accountBase =
-                          AuthService.baseUrl;
-
-                      final serverBase =
-                          accountBase.replaceAll(
-                        '/api/accounts',
-                        '',
-                      );
-
-                      finalUrl =
-                          '$serverBase$fileUrl';
-                    }
-
-                    final uri =
-                        Uri.parse(finalUrl);
-
-                    final opened =
-                        await launchUrl(
-                      uri,
-                      mode:
-                          LaunchMode.externalApplication,
-                    );
-
-                    if (!opened && mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Unable to open the document.',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.open_in_new,
-                    size: 16,
-                  ),
-                  label: const Text(
-                    'View Document',
-                  ),
-                  style:
-                      OutlinedButton.styleFrom(
-                    foregroundColor:
-                        AppColors.primaryStart,
-                    side: const BorderSide(
-                      color:
-                          AppColors.primaryStart,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        if (isProcessing)
-          const SizedBox(
+    final reviewActions = isProcessing
+        ? const SizedBox(
             width: 24,
             height: 24,
             child: CircularProgressIndicator(
@@ -590,50 +516,158 @@ class _ApplicantVerificationScreenState
               color: AppColors.primaryStart,
             ),
           )
-        else ...[
-          OutlinedButton(
-            onPressed: () {
-              _showRequirementReviewDialog(
-                requirement,
-                'INVALID',
-                setDialogState,
-              );
-            },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.error,
-              side: const BorderSide(
-                color: AppColors.error,
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () {
+                  _showRequirementReviewDialog(
+                    requirement,
+                    'INVALID',
+                    setDialogState,
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error),
+                ),
+                child: const Text('Invalid'),
               ),
-            ),
-            child: const Text(
-              'Invalid',
-            ),
+              ElevatedButton(
+                onPressed: () {
+                  _showRequirementReviewDialog(
+                    requirement,
+                    'VALID',
+                    setDialogState,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryStart,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Valid'),
+              ),
+            ],
+          );
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          name,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textDark,
           ),
-
-          const SizedBox(width: 8),
-
-          ElevatedButton(
-            onPressed: () {
-              _showRequirementReviewDialog(
-                requirement,
-                'VALID',
-                setDialogState,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  AppColors.primaryStart,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text(
-              'Valid',
+        ),
+        const SizedBox(height: 6),
+        _statusBadge(reviewStatus),
+        if (remarks.isNotEmpty) ...[
+          const SizedBox(height: 7),
+          Text(
+            'Remarks: $remarks',
+            style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+          ),
+        ],
+        if (fileUrl.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _openRequirementDocument(fileUrl),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text('View Document'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryStart,
+              side: const BorderSide(color: AppColors.primaryStart),
             ),
           ),
         ],
       ],
-    ),
-  );
-}
+    );
+
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 14 : 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE6E9EF)),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryStart.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: const Icon(
+                        Icons.description_outlined,
+                        color: AppColors.primaryStart,
+                        size: 19,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: details),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Align(alignment: Alignment.centerRight, child: reviewActions),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryStart.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Icon(
+                    Icons.description_outlined,
+                    color: AppColors.primaryStart,
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(child: details),
+                const SizedBox(width: 12),
+                reviewActions,
+              ],
+            ),
+    );
+  }
+
+  Future<void> _openRequirementDocument(String fileUrl) async {
+    String finalUrl = fileUrl;
+
+    if (!fileUrl.startsWith('http')) {
+      final accountBase = AuthService.baseUrl;
+      final serverBase = accountBase.replaceAll('/api/accounts', '');
+      finalUrl = '$serverBase$fileUrl';
+    }
+
+    final uri = Uri.parse(finalUrl);
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to open the document.')),
+      );
+    }
+  }
+
   // =========================================================
   // REQUIREMENT REVIEW DIALOG
   // =========================================================
@@ -659,7 +693,9 @@ class _ApplicantVerificationScreenState
                 : 'Mark Requirement as Invalid',
           ),
           content: SizedBox(
-            width: 430,
+            width: MediaQuery.of(dialogContext).size.width < 700
+                ? double.maxFinite
+                : 430,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment:
@@ -980,7 +1016,9 @@ class _ApplicantVerificationScreenState
             'Mark Application as Incomplete',
           ),
           content: SizedBox(
-            width: 430,
+            width: MediaQuery.of(dialogContext).size.width < 700
+                ? double.maxFinite
+                : 430,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment:
@@ -1180,15 +1218,16 @@ class _ApplicantVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return Container(
       color: AppColors.background,
       child: Padding(
-        padding:
-            const EdgeInsets.fromLTRB(
-          28,
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 16 : 28,
           16,
-          28,
-          32,
+          isMobile ? 16 : 28,
+          isMobile ? 20 : 32,
         ),
         child: Column(
           crossAxisAlignment:
@@ -1316,6 +1355,20 @@ class _ApplicantVerificationScreenState
       );
     }
 
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
+    if (isMobile) {
+      return ListView.separated(
+        itemCount: _applications.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final application =
+              Map<String, dynamic>.from(_applications[index]);
+          return _buildApplicantCard(application);
+        },
+      );
+    }
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -1346,6 +1399,93 @@ class _ApplicantVerificationScreenState
                   application,
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApplicantCard(Map<String, dynamic> application) {
+    final requirements =
+        (application['requirements'] as List<dynamic>?) ?? [];
+    final status =
+        application['verification_status']?.toString() ?? 'NOT_SUBMITTED';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE6E9EF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: AppColors.primaryStart.withValues(alpha: 0.08),
+                child: const Icon(
+                  Icons.person_outline,
+                  size: 18,
+                  color: AppColors.primaryStart,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      application['username']?.toString() ?? '-',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      application['email']?.toString() ?? '-',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${requirements.length} requirement(s) uploaded',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ),
+              _statusBadge(status),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => _showReviewDialog(application),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryStart,
+                side: const BorderSide(color: AppColors.primaryStart),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+              ),
+              child: Text(status == 'VERIFIED' ? 'View' : 'Review'),
             ),
           ),
         ],

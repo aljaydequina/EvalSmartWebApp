@@ -225,8 +225,15 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
     final email = _profile?['email']?.toString() ?? '-';
 
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 28,
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 28,
+        isMobile ? 24 : 32,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,15 +433,15 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
         const SizedBox(height: 22),
 
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             TextButton(
               onPressed: _isSavingProfile ? null : _cancelEdit,
               child: const Text('Cancel'),
             ),
-
-            const SizedBox(width: 8),
 
             ElevatedButton.icon(
               onPressed: _isSavingProfile ? null : _saveProfile,
@@ -593,9 +600,11 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
     required IconData icon,
     required Widget child,
   }) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: const Color(0xFFE6E9EF)),
@@ -660,6 +669,29 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
   }
 
   Widget _infoRow(String label, String value) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textDark,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -670,9 +702,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             style: const TextStyle(fontSize: 11, color: AppColors.textGray),
           ),
         ),
-
         const SizedBox(width: 16),
-
         Expanded(
           child: Text(
             value,

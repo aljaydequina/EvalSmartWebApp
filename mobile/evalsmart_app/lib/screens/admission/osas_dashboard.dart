@@ -68,13 +68,40 @@ class _OsasDashboardState extends State<OsasDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
+    if (isMobile) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.sidebarBg,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          titleSpacing: 0,
+          title: Text(
+            _selectedMenu,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        drawer: Drawer(
+          width: 280,
+          backgroundColor: AppColors.sidebarBg,
+          child: SafeArea(child: _buildSidebar(isMobile: true)),
+        ),
+        body: SafeArea(top: false, child: _buildContent()),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
-
           Expanded(child: _buildContent()),
         ],
       ),
@@ -106,9 +133,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
     }
   }
 
-  Widget _buildSidebar() {
+  Widget _buildSidebar({bool isMobile = false}) {
     return Container(
-      width: 240,
+      width: isMobile ? double.infinity : 240,
       color: AppColors.sidebarBg,
       padding: const EdgeInsets.fromLTRB(18, 28, 18, 24),
       child: Column(
@@ -184,7 +211,17 @@ class _OsasDashboardState extends State<OsasDashboard> {
 
   Widget _logoutItem() {
     return InkWell(
-      onTap: _confirmLogout,
+      onTap: () {
+        final isMobile = MediaQuery.of(context).size.width < 700;
+
+        if (isMobile && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+          Future.microtask(_confirmLogout);
+          return;
+        }
+
+        _confirmLogout();
+      },
       borderRadius: BorderRadius.circular(7),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
@@ -244,8 +281,15 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }
 
   Widget _buildDashboardHome() {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 28,
+        16,
+        isMobile ? 16 : 28,
+        isMobile ? 24 : 32,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -257,44 +301,63 @@ class _OsasDashboardState extends State<OsasDashboard> {
               color: AppColors.textDark,
             ),
           ),
-
           const SizedBox(height: 4),
-
           Text(
             'Welcome back, ${widget.username}. Here is your admission overview.',
             style: const TextStyle(fontSize: 12, color: AppColors.textGray),
           ),
-
           const SizedBox(height: 22),
-
-          Row(
-            children: [
-              _statBox(
-                icon: Icons.assignment_outlined,
-                label: 'Active Exams',
-                value: _isLoadingStats ? '...' : _activeExams.toString(),
-              ),
-
-              const SizedBox(width: 14),
-
-              _statBox(
-                icon: Icons.people_outline,
-                label: 'Total Applicants',
-                value: _isLoadingStats ? '...' : _totalApplicants.toString(),
-              ),
-
-              const SizedBox(width: 14),
-
-              _statBox(
-                icon: Icons.verified_outlined,
-                label: 'Qualified',
-                value: _isLoadingStats ? '...' : _qualified.toString(),
-              ),
-            ],
-          ),
-
+          if (isMobile)
+            Column(
+              children: [
+                _statBox(
+                  icon: Icons.assignment_outlined,
+                  label: 'Active Exams',
+                  value: _isLoadingStats ? '...' : _activeExams.toString(),
+                ),
+                const SizedBox(height: 10),
+                _statBox(
+                  icon: Icons.people_outline,
+                  label: 'Total Applicants',
+                  value: _isLoadingStats ? '...' : _totalApplicants.toString(),
+                ),
+                const SizedBox(height: 10),
+                _statBox(
+                  icon: Icons.verified_outlined,
+                  label: 'Qualified',
+                  value: _isLoadingStats ? '...' : _qualified.toString(),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: _statBox(
+                    icon: Icons.assignment_outlined,
+                    label: 'Active Exams',
+                    value: _isLoadingStats ? '...' : _activeExams.toString(),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _statBox(
+                    icon: Icons.people_outline,
+                    label: 'Total Applicants',
+                    value: _isLoadingStats ? '...' : _totalApplicants.toString(),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _statBox(
+                    icon: Icons.verified_outlined,
+                    label: 'Qualified',
+                    value: _isLoadingStats ? '...' : _qualified.toString(),
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 28),
-
           const Text(
             'Quick Access',
             style: TextStyle(
@@ -303,39 +366,52 @@ class _OsasDashboardState extends State<OsasDashboard> {
               color: AppColors.textDark,
             ),
           ),
-
           const SizedBox(height: 4),
-
           const Text(
             'Go directly to the tools you use most.',
             style: TextStyle(fontSize: 11, color: AppColors.textGray),
           ),
-
           const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: _functionRow(
+          if (isMobile)
+            Column(
+              children: [
+                _functionRow(
                   Icons.assignment_outlined,
                   'Admission Exam Management',
                   'Create and manage entrance examinations',
                   'Admission Exams',
                 ),
-              ),
-
-              const SizedBox(width: 14),
-
-              Expanded(
-                child: _functionRow(
+                const SizedBox(height: 10),
+                _functionRow(
                   Icons.fact_check_outlined,
                   'Applicant Qualification Results',
                   'View applicant scores and qualification status',
                   'Applicant Results',
                 ),
-              ),
-            ],
-          ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: _functionRow(
+                    Icons.assignment_outlined,
+                    'Admission Exam Management',
+                    'Create and manage entrance examinations',
+                    'Admission Exams',
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _functionRow(
+                    Icons.fact_check_outlined,
+                    'Applicant Qualification Results',
+                    'View applicant scores and qualification status',
+                    'Applicant Results',
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -346,9 +422,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
     required String label,
     required String value,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(18),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: const Color(0xFFE6E9EF)),
@@ -393,8 +469,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -481,6 +556,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
         setState(() {
           _selectedMenu = label;
         });
+
+        final isMobile = MediaQuery.of(context).size.width < 700;
+        if (isMobile && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       },
       borderRadius: BorderRadius.circular(7),
       child: Container(

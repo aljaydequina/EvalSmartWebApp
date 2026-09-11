@@ -41,69 +41,121 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 28,
+        16,
+        isMobile ? 16 : 28,
+        isMobile ? 20 : 32,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Admission Applications',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
+          if (isMobile)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Admission Applications',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Create and manage admission application periods.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textGray),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _showManageRequirementsDialog,
+                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    label: const Text('Manage Requirements'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primaryStart,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      side: const BorderSide(color: AppColors.primaryStart),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _showCreateIntakeDialog,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryStart,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Create Application'),
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Admission Applications',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Create and manage admission application periods.',
-                      style: TextStyle(fontSize: 12, color: AppColors.textGray),
-                    ),
-                  ],
-                ),
-              ),
-
-              OutlinedButton.icon(
-                onPressed: _showManageRequirementsDialog,
-                icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: const Text('Manage Requirements'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryStart,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
-                  side: const BorderSide(color: AppColors.primaryStart),
-                ),
-              ),
-
-              const SizedBox(width: 10),
-
-              ElevatedButton.icon(
-                onPressed: _showCreateIntakeDialog,
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryStart,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
+                      SizedBox(height: 4),
+                      Text(
+                        'Create and manage admission application periods.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGray,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Create Application'),
-              ),
-            ],
-          ),
-
+                OutlinedButton.icon(
+                  onPressed: _showManageRequirementsDialog,
+                  icon: const Icon(Icons.folder_open_outlined, size: 18),
+                  label: const Text('Manage Requirements'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryStart,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    side: const BorderSide(color: AppColors.primaryStart),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  onPressed: _showCreateIntakeDialog,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryStart,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                  ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Create Application'),
+                ),
+              ],
+            ),
           const SizedBox(height: 24),
-
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -157,121 +209,156 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
   }
 
   Widget _buildIntakeList() {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return ListView.separated(
       itemCount: _intakes.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final intake = _intakes[index];
-
         final bool isPublished = intake['is_published'] == true;
-
         final bool isActive = intake['is_active'] == true;
-
         final requirements =
             (intake['requirement_names'] as List<dynamic>?) ?? [];
 
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              intake['title']?.toString() ?? 'Admission Application',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'School Year: ${intake['school_year'] ?? '-'}',
+              style: const TextStyle(fontSize: 12, color: AppColors.textGray),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _statusChip(isPublished ? 'Published' : 'Draft', isPublished),
+                _statusChip(isActive ? 'Active' : 'Inactive', isActive),
+              ],
+            ),
+            if (requirements.isNotEmpty) ...[
+              const SizedBox(height: 9),
+              Text(
+                'Requirements: ${requirements.join(', ')}',
+                style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+              ),
+            ],
+          ],
+        );
+
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
+          padding: EdgeInsets.all(isMobile ? 15 : 18),
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border.all(color: const Color(0xFFE6E9EF)),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryStart.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.assignment_outlined,
-                  color: AppColors.primaryStart,
-                ),
-              ),
-
-              const SizedBox(width: 14),
-
-              Expanded(
-                child: Column(
+          child: isMobile
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      intake['title']?.toString() ?? 'Admission Application',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      'School Year: '
-                      '${intake['school_year'] ?? '-'}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _statusChip(
-                          isPublished ? 'Published' : 'Draft',
-                          isPublished,
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryStart.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.assignment_outlined,
+                            color: AppColors.primaryStart,
+                          ),
                         ),
-
-                        _statusChip(isActive ? 'Active' : 'Inactive', isActive),
+                        const SizedBox(width: 12),
+                        Expanded(child: details),
                       ],
                     ),
-
-                    if (requirements.isNotEmpty) ...[
-                      const SizedBox(height: 9),
-
-                      Text(
-                        'Requirements: '
-                        '${requirements.join(', ')}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textGray,
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _showEditIntakeDialog(
+                              Map<String, dynamic>.from(intake),
+                            );
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: const Text('Edit'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primaryStart,
+                          ),
                         ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _deleteAdmissionIntake(
+                              Map<String, dynamic>.from(intake),
+                            );
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 17),
+                          label: const Text('Delete'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryStart.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    ],
+                      child: const Icon(
+                        Icons.assignment_outlined,
+                        color: AppColors.primaryStart,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: details),
+                    const SizedBox(width: 16),
+                    IconButton(
+                      tooltip: 'Edit',
+                      onPressed: () {
+                        _showEditIntakeDialog(Map<String, dynamic>.from(intake));
+                      },
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        color: AppColors.primaryStart,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete',
+                      onPressed: () {
+                        _deleteAdmissionIntake(Map<String, dynamic>.from(intake));
+                      },
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.error,
+                      ),
+                    ),
                   ],
                 ),
-              ),
-
-              const SizedBox(width: 16),
-
-              IconButton(
-                tooltip: 'Edit',
-                onPressed: () {
-                  _showEditIntakeDialog(Map<String, dynamic>.from(intake));
-                },
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.primaryStart,
-                ),
-              ),
-
-              IconButton(
-                tooltip: 'Delete',
-                onPressed: () {
-                  _deleteAdmissionIntake(Map<String, dynamic>.from(intake));
-                },
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
-              ),
-            ],
-          ),
         );
       },
     );
@@ -387,7 +474,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
               title: const Text('Create Admission Application'),
 
               content: SizedBox(
-                width: 620,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 620,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -837,7 +926,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
               title: const Text('Edit Admission Application'),
 
               content: SizedBox(
-                width: 620,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 620,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1167,7 +1258,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             return AlertDialog(
               title: const Text('Add Admission Requirement'),
               content: SizedBox(
-                width: 500,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 500,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1330,7 +1423,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             return AlertDialog(
               title: const Text('Edit Admission Requirement'),
               content: SizedBox(
-                width: 500,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 500,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1647,8 +1742,12 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             return AlertDialog(
               title: const Text('Manage Admission Requirements'),
               content: SizedBox(
-                width: 600,
-                height: 420,
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 600,
+                height: MediaQuery.of(dialogContext).size.width < 700
+                    ? MediaQuery.of(dialogContext).size.height * 0.62
+                    : 420,
                 child: isLoading
                     ? const Center(
                         child: CircularProgressIndicator(

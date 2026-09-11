@@ -58,11 +58,79 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 28,
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 28,
+        isMobile ? 20 : 28,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isMobile)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (!widget.embedded)
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    if (!widget.embedded) const SizedBox(width: 6),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Admission Exam Management',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Create, manage, and organize admission examinations.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _showCreateExamDialog,
+                    icon: const Icon(Icons.add, size: 17),
+                    label: const Text('New Exam'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryStart,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
           Row(
             children: [
               if (!widget.embedded)
@@ -149,7 +217,165 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                   horizontal: 18,
                                   vertical: 16,
                                 ),
-                                child: Row(
+                                child: isMobile
+                                    ? SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: SizedBox(
+                                          width: 860,
+                                          child: Row(
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: const Color(0xFFE3E6ED),
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
+                                        isExpanded
+                                            ? Icons.keyboard_arrow_up
+                                            : Icons.keyboard_arrow_down,
+                                        size: 20,
+                                        color: AppColors.primaryStart,
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 14),
+
+                                    Expanded(
+                                      flex: 4,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            exam['title']?.toString() ??
+                                                'Admission Exam',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textDark,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            exam['description']?.toString() ??
+                                                '',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.textGray,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 20),
+
+                                    Expanded(
+                                      flex: 3,
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 15,
+                                            color: AppColors.textGray,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              '${_formatDate(exam['start_date'])} - '
+                                              '${_formatDate(exam['end_date'])}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: AppColors.textGray,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 20),
+
+                                    SizedBox(
+                                      width: 92,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Passing Score',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: AppColors.textGray,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${exam['qualifying_score']}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textDark,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.success.withOpacity(
+                                          0.10,
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        'Active',
+                                        style: TextStyle(
+                                          color: AppColors.success,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 12),
+
+                                    IconButton(
+                                      tooltip: 'Edit Exam',
+                                      onPressed: () =>
+                                          _showEditExamDialog(exam),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                        color: AppColors.textGray,
+                                      ),
+                                    ),
+
+                                    IconButton(
+                                      tooltip: 'Delete Exam',
+                                      onPressed: () => _confirmDeleteExam(exam),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 18,
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                        ),
+                                      )
+                                    : Row(
                                   children: [
                                     Container(
                                       width: 34,
@@ -388,6 +614,94 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
                                     const SizedBox(height: 22),
 
+                                    if (isMobile)
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Row(
+                                            children: [
+                                              Icon(
+                                                Icons.format_list_bulleted,
+                                                size: 18,
+                                                color: AppColors.primaryStart,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Questions',
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppColors.textDark,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children: [
+                                              OutlinedButton.icon(
+                                                onPressed: () {
+                                                  _showGeneratePaperDialog(exam);
+                                                },
+                                                icon: const Icon(
+                                                  Icons.print_outlined,
+                                                  size: 15,
+                                                ),
+                                                label:
+                                                    const Text('Generate Paper'),
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor:
+                                                      AppColors.primaryStart,
+                                                  side: const BorderSide(
+                                                    color: Color(0xFFDADDE5),
+                                                  ),
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 13,
+                                                    vertical: 11,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(7),
+                                                  ),
+                                                ),
+                                              ),
+                                              OutlinedButton.icon(
+                                                onPressed: () {
+                                                  _showAddQuestionDialog(exam);
+                                                },
+                                                icon: const Icon(
+                                                  Icons.add,
+                                                  size: 15,
+                                                ),
+                                                label:
+                                                    const Text('Add Question'),
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor:
+                                                      AppColors.primaryStart,
+                                                  side: BorderSide(
+                                                    color: AppColors.primaryStart
+                                                        .withOpacity(0.45),
+                                                  ),
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 13,
+                                                    vertical: 11,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(7),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      )
+                                    else
                                     Row(
                                       children: [
                                         const Icon(

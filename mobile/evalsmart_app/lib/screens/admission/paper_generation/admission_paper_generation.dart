@@ -59,7 +59,9 @@ extension _AdmissionPaperGenerationActions on _AdmissionExamsScreenState {
                 title: const Text('Generate Exam Paper'),
 
                 content: SizedBox(
-                  width: 520,
+                  width: MediaQuery.of(dialogContext).size.width < 700
+                      ? double.maxFinite
+                      : 520,
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
