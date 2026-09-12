@@ -66,7 +66,11 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load admission applications: $e')),
+        SnackBar(
+          content: Text(
+            'Failed to load admission applications: $e',
+          ),
+        ),
       );
     }
   }
@@ -104,35 +108,279 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       return;
     }
 
-    setState(() {
-      _isApplyingToIntake = true;
-    });
+    List<dynamic> programs;
 
     try {
-      await AuthService.applyToAdmissionIntake(widget.token, intakeId);
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Admission application created successfully.'),
-        ),
+      programs = await AuthService.getAdmissionPrograms(
+        widget.token,
+        isActive: true,
       );
-
-      await _loadApplicantAdmissionIntakes();
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to apply for admission: $e')),
+        SnackBar(
+          content: Text(
+            'Failed to load available programs: $e',
+          ),
+        ),
       );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isApplyingToIntake = false;
-        });
-      }
+      return;
     }
+
+    if (!mounted) return;
+
+    if (programs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No active admission programs are available yet.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final currentProgramId =
+        _applicantApplication?['program'] as int?;
+
+    int? selectedProgramId = currentProgramId;
+    bool isSaving = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            dynamic selectedProgram;
+
+            for (final program in programs) {
+              if (program['id'] == selectedProgramId) {
+                selectedProgram = program;
+                break;
+              }
+            }
+
+            final departmentName =
+                selectedProgram?['department_name']
+                    ?.toString()
+                    .trim() ??
+                '';
+
+            final departmentCode =
+                selectedProgram?['department_code']
+                    ?.toString()
+                    .trim() ??
+                '';
+
+            final departmentLabel =
+                departmentCode.isNotEmpty &&
+                        departmentName.isNotEmpty
+                    ? '$departmentCode - $departmentName'
+                    : departmentName.isNotEmpty
+                        ? departmentName
+                        : departmentCode.isNotEmpty
+                            ? departmentCode
+                            : 'Select a program first';
+
+            Future<void> saveApplication() async {
+              if (selectedProgramId == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Please select the program you are applying for.',
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              setDialogState(() {
+                isSaving = true;
+              });
+
+              setState(() {
+                _isApplyingToIntake = true;
+              });
+
+              try {
+                final response =
+                    await AuthService.applyToAdmissionIntake(
+                  widget.token,
+                  intakeId,
+                  selectedProgramId!,
+                );
+
+                if (!mounted) return;
+
+                Navigator.of(dialogContext).pop();
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      response['message']?.toString() ??
+                          'Admission application saved successfully.',
+                    ),
+                  ),
+                );
+
+                await _loadApplicantAdmissionIntakes();
+              } catch (e) {
+                if (!mounted) return;
+
+                setDialogState(() {
+                  isSaving = false;
+                });
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Failed to save admission application: $e',
+                    ),
+                  ),
+                );
+              } finally {
+                if (mounted) {
+                  setState(() {
+                    _isApplyingToIntake = false;
+                  });
+                }
+              }
+            }
+
+            return AlertDialog(
+              title: Text(
+                currentProgramId == null
+                    ? 'Select Program'
+                    : 'Change Program',
+              ),
+              content: SizedBox(
+                width: 560,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Choose the course/program you are applying for. This program will also be used for your admission exam qualification criteria.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGray,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        initialValue: selectedProgramId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Program / Course',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(
+                            Icons.school_outlined,
+                          ),
+                        ),
+                        items: programs
+                            .map<DropdownMenuItem<int>>(
+                              (program) {
+                                final name =
+                                    program['name']
+                                            ?.toString()
+                                            .trim() ??
+                                        '';
+                                final code =
+                                    program['code']
+                                            ?.toString()
+                                            .trim() ??
+                                        '';
+
+                                final label =
+                                    name.isNotEmpty && code.isNotEmpty
+                                        ? '$name ($code)'
+                                        : name.isNotEmpty
+                                            ? name
+                                            : code;
+
+                                return DropdownMenuItem<int>(
+                                  value: program['id'] as int,
+                                  child: Text(
+                                    label,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              },
+                            )
+                            .toList(),
+                        onChanged: isSaving
+                            ? null
+                            : (value) {
+                                setDialogState(() {
+                                  selectedProgramId = value;
+                                });
+                              },
+                      ),
+                      const SizedBox(height: 14),
+                      InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Department',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(
+                            Icons.apartment_outlined,
+                          ),
+                        ),
+                        child: Text(
+                          departmentLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selectedProgram == null
+                                ? AppColors.textGray
+                                : AppColors.textDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () {
+                          Navigator.of(dialogContext).pop();
+                        },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : saveApplication,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryStart,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          currentProgramId == null
+                              ? 'Apply for Admission'
+                              : 'Save Program',
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _loadAdmissionRequirements() async {
@@ -155,12 +403,14 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     });
 
     try {
-      final requirements = await AuthService.getAdmissionRequirements(
+      final requirements =
+          await AuthService.getAdmissionRequirements(
         widget.token,
         intakeId,
       );
 
-      final application = await AuthService.getMyApplicantApplication(
+      final application =
+          await AuthService.getMyApplicantApplication(
         widget.token,
         intakeId,
       );
@@ -180,13 +430,18 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load admission requirements: $e')),
+        SnackBar(
+          content: Text(
+            'Failed to load admission requirements: $e',
+          ),
+        ),
       );
     }
   }
 
   bool _requirementsLocked(String status) {
-    return status == 'FOR_VERIFICATION' || status == 'VERIFIED';
+    return status == 'FOR_VERIFICATION' ||
+        status == 'VERIFIED';
   }
 
   String _prettyStatus(String value) {
@@ -197,7 +452,12 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
       type: FileType.custom,
-      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+      allowedExtensions: const [
+        'pdf',
+        'jpg',
+        'jpeg',
+        'png',
+      ],
       withData: true,
     );
 
@@ -213,7 +473,11 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (file.size > 5 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${file.name} exceeds the 5 MB limit.')),
+            SnackBar(
+              content: Text(
+                '${file.name} exceeds the 5 MB limit.',
+              ),
+            ),
           );
         }
 
@@ -235,20 +499,33 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     }
   }
 
-  Future<void> _addDroppedRequirementFiles(List<dynamic> files) async {
+  Future<void> _addDroppedRequirementFiles(
+    List<dynamic> files,
+  ) async {
     final incoming = <Map<String, dynamic>>[];
 
-    const allowed = {'pdf', 'jpg', 'jpeg', 'png'};
+    const allowed = {
+      'pdf',
+      'jpg',
+      'jpeg',
+      'png',
+    };
 
     for (final file in files) {
       final name = file.name.toString();
 
-      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+      final ext = name.contains('.')
+          ? name.split('.').last.toLowerCase()
+          : '';
 
       if (!allowed.contains(ext)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$name is not a supported file type.')),
+            SnackBar(
+              content: Text(
+                '$name is not a supported file type.',
+              ),
+            ),
           );
         }
 
@@ -260,7 +537,11 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (bytes.length > 5 * 1024 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$name exceeds the 5 MB limit.')),
+            SnackBar(
+              content: Text(
+                '$name exceeds the 5 MB limit.',
+              ),
+            ),
           );
         }
 
@@ -293,7 +574,9 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       if (missing) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Assign a requirement to every selected file first.'),
+            content: Text(
+              'Assign a requirement to every selected file first.',
+            ),
           ),
         );
         return;
@@ -339,9 +622,9 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Submission failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Submission failed: $e')),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -387,6 +670,30 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     final submissions =
         (_applicantApplication?['requirements'] as List<dynamic>?) ?? [];
     final locked = _requirementsLocked(applicationStatus);
+    final appliedProgramName =
+        _applicantApplication?['program_name']?.toString().trim() ??
+        selectedIntake['program_name']?.toString().trim() ??
+        '';
+    final appliedProgramCode =
+        _applicantApplication?['program_code']?.toString().trim() ??
+        selectedIntake['program_code']?.toString().trim() ??
+        '';
+    final appliedProgramDepartmentName =
+        _applicantApplication?['program_department_name']
+                ?.toString()
+                .trim() ??
+            selectedIntake['program_department_name']
+                ?.toString()
+                .trim() ??
+            '';
+    final appliedProgramDepartmentCode =
+        _applicantApplication?['program_department_code']
+                ?.toString()
+                .trim() ??
+            selectedIntake['program_department_code']
+                ?.toString()
+                .trim() ??
+            '';
 
     Map<String, dynamic>? submissionFor(int requirementId) {
       for (final raw in submissions) {
@@ -437,9 +744,9 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
         isMobile ? 18 : 32,
       ),
       child: Align(
-        alignment: Alignment.topLeft,
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: const BoxConstraints(maxWidth: 1080),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -482,18 +789,18 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      items: _admissionIntakes.map<DropdownMenuItem<int>>((
-                        intake,
-                      ) {
-                        final year = (intake['school_year'] ?? '').toString();
-                        return DropdownMenuItem<int>(
-                          value: intake['id'] as int,
-                          child: Text(
-                            '${intake['title'] ?? 'Admission'}${year.isEmpty ? '' : ' • $year'}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
+                      items: _admissionIntakes.map<DropdownMenuItem<int>>(
+                        (intake) {
+                          final year = (intake['school_year'] ?? '').toString();
+                          return DropdownMenuItem<int>(
+                            value: intake['id'] as int,
+                            child: Text(
+                              '${intake['title'] ?? 'Admission'}${year.isEmpty ? '' : ' • $year'}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        },
+                      ).toList(),
                       onChanged: (value) {
                         if (value != null) _selectAdmissionIntake(value);
                       },
@@ -516,8 +823,8 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                               _isApplyingToIntake
                                   ? 'Applying...'
                                   : isOpen
-                                  ? 'Apply'
-                                  : 'Closed',
+                                      ? 'Apply'
+                                      : 'Closed',
                             ),
                           )
                         : statusBadge(applicationStatus);
@@ -546,10 +853,107 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
               if (!hasApplied) ...[
                 const SizedBox(height: 14),
                 const Text(
-                  'Apply to this admission application first before uploading requirements.',
+                  'Select the course/program you want to apply for before uploading admission requirements.',
                   style: TextStyle(color: AppColors.textGray),
                 ),
               ] else ...[
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact = constraints.maxWidth < 650;
+
+                      final programInfo = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Applied Program',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            appliedProgramName.isNotEmpty &&
+                                    appliedProgramCode.isNotEmpty
+                                ? '$appliedProgramName ($appliedProgramCode)'
+                                : appliedProgramName.isNotEmpty
+                                    ? appliedProgramName
+                                    : 'No program selected',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                          if (
+                            appliedProgramDepartmentName.isNotEmpty ||
+                            appliedProgramDepartmentCode.isNotEmpty
+                          ) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              appliedProgramDepartmentCode.isNotEmpty &&
+                                      appliedProgramDepartmentName.isNotEmpty
+                                  ? '$appliedProgramDepartmentCode - $appliedProgramDepartmentName'
+                                  : appliedProgramDepartmentName.isNotEmpty
+                                      ? appliedProgramDepartmentName
+                                      : appliedProgramDepartmentCode,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+
+                      final changeButton = OutlinedButton.icon(
+                        onPressed: locked || _isApplyingToIntake
+                            ? null
+                            : _applyToSelectedAdmissionIntake,
+                        icon: const Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 17,
+                        ),
+                        label: Text(
+                          appliedProgramName.isEmpty
+                              ? 'Select Program'
+                              : 'Change Program',
+                        ),
+                      );
+
+                      if (compact) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            programInfo,
+                            const SizedBox(height: 10),
+                            changeButton,
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(child: programInfo),
+                          const SizedBox(width: 12),
+                          changeButton,
+                        ],
+                      );
+                    },
+                  ),
+                ),
                 if (applicationRemarks.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -654,9 +1058,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                           color: AppColors.primaryStart.withValues(alpha: .025),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: AppColors.primaryStart.withValues(
-                              alpha: .28,
-                            ),
+                            color: AppColors.primaryStart.withValues(alpha: .28),
                           ),
                         ),
                         child: const Column(
@@ -723,146 +1125,144 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                             ],
                           ),
                           const SizedBox(height: 10),
-                          ...List.generate(_pendingRequirementFiles.length, (
-                            index,
-                          ) {
-                            final item = _pendingRequirementFiles[index];
-                            final sizeMb =
-                                ((item['size'] as int?) ?? 0) / (1024 * 1024);
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                          ...List.generate(
+                            _pendingRequirementFiles.length,
+                            (index) {
+                              final item = _pendingRequirementFiles[index];
+                              final sizeMb = ((item['size'] as int?) ?? 0) /
+                                  (1024 * 1024);
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
                                 ),
-                              ),
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final compact = constraints.maxWidth < 650;
-                                  final fileInfo = Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.insert_drive_file_outlined,
-                                        size: 22,
-                                        color: AppColors.primaryStart,
-                                      ),
-                                      const SizedBox(width: 9),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              item['name']?.toString() ??
-                                                  'Selected file',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.textDark,
-                                              ),
-                                            ),
-                                            Text(
-                                              '${sizeMb.toStringAsFixed(2)} MB',
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                                color: AppColors.textGray,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                  final picker = DropdownButtonFormField<int>(
-                                    initialValue: item['requirementId'] as int?,
-                                    isExpanded: true,
-                                    decoration: InputDecoration(
-                                      hintText: 'Select requirement',
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 10,
-                                          ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(7),
-                                      ),
-                                    ),
-                                    items: _admissionRequirements
-                                        .map<DropdownMenuItem<int>>(
-                                          (
-                                            requirement,
-                                          ) => DropdownMenuItem<int>(
-                                            value: requirement['id'] as int,
-                                            child: Text(
-                                              requirement['name']?.toString() ??
-                                                  'Requirement',
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: _isSubmittingRequirements
-                                        ? null
-                                        : (value) {
-                                            setState(() {
-                                              _pendingRequirementFiles[index]['requirementId'] =
-                                                  value;
-                                            });
-                                          },
-                                  );
-                                  final remove = IconButton(
-                                    tooltip: 'Remove',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: _isSubmittingRequirements
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              _pendingRequirementFiles.removeAt(
-                                                index,
-                                              );
-                                            });
-                                          },
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      size: 20,
-                                      color: Color(0xFFB91C1C),
-                                    ),
-                                  );
-
-                                  if (compact) {
-                                    return Column(
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final compact = constraints.maxWidth < 650;
+                                    final fileInfo = Row(
                                       children: [
-                                        fileInfo,
-                                        const SizedBox(height: 8),
-                                        Row(
-                                          children: [
-                                            Expanded(child: picker),
-                                            const SizedBox(width: 4),
-                                            remove,
-                                          ],
+                                        const Icon(
+                                          Icons.insert_drive_file_outlined,
+                                          size: 22,
+                                          color: AppColors.primaryStart,
+                                        ),
+                                        const SizedBox(width: 9),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item['name']?.toString() ??
+                                                    'Selected file',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppColors.textDark,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${sizeMb.toStringAsFixed(2)} MB',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  color: AppColors.textGray,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     );
-                                  }
-                                  return Row(
-                                    children: [
-                                      Expanded(child: fileInfo),
-                                      const SizedBox(width: 12),
-                                      SizedBox(width: 250, child: picker),
-                                      const SizedBox(width: 4),
-                                      remove,
-                                    ],
-                                  );
-                                },
-                              ),
-                            );
-                          }),
+                                    final picker = DropdownButtonFormField<int>(
+                                      initialValue:
+                                          item['requirementId'] as int?,
+                                      isExpanded: true,
+                                      decoration: InputDecoration(
+                                        hintText: 'Select requirement',
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 10,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(7),
+                                        ),
+                                      ),
+                                      items: _admissionRequirements
+                                          .map<DropdownMenuItem<int>>(
+                                        (requirement) => DropdownMenuItem<int>(
+                                          value: requirement['id'] as int,
+                                          child: Text(
+                                            requirement['name']?.toString() ??
+                                                'Requirement',
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ).toList(),
+                                      onChanged: _isSubmittingRequirements
+                                          ? null
+                                          : (value) {
+                                              setState(() {
+                                                _pendingRequirementFiles[index]
+                                                    ['requirementId'] = value;
+                                              });
+                                            },
+                                    );
+                                    final remove = IconButton(
+                                      tooltip: 'Remove',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: _isSubmittingRequirements
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                _pendingRequirementFiles
+                                                    .removeAt(index);
+                                              });
+                                            },
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 20,
+                                        color: Color(0xFFB91C1C),
+                                      ),
+                                    );
+
+                                    if (compact) {
+                                      return Column(
+                                        children: [
+                                          fileInfo,
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              Expanded(child: picker),
+                                              const SizedBox(width: 4),
+                                              remove,
+                                            ],
+                                          ),
+                                        ],
+                                      );
+                                    }
+                                    return Row(
+                                      children: [
+                                        Expanded(child: fileInfo),
+                                        const SizedBox(width: 12),
+                                        SizedBox(width: 250, child: picker),
+                                        const SizedBox(width: 4),
+                                        remove,
+                                      ],
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
                           const SizedBox(height: 2),
                           Row(
                             children: [
@@ -893,111 +1293,95 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                 ],
 
                 const SizedBox(height: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            locked
-                                ? 'Submitted Documents'
-                                : 'Current Documents',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${submissions.length}/${_admissionRequirements.length} uploaded',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textGray,
-                            ),
-                          ),
-                        ],
+                Row(
+                  children: [
+                    Text(
+                      locked ? 'Submitted Documents' : 'Current Documents',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDark,
                       ),
-                      const SizedBox(height: 9),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${submissions.length}/${_admissionRequirements.length} uploaded',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textGray,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
 
-                      ..._admissionRequirements.map<Widget>((requirement) {
-                        final submission = submissionFor(
-                          requirement['id'] as int,
-                        );
-                        final status =
-                            submission?['review_status']?.toString() ??
-                            'NOT UPLOADED';
-                        final remarks =
-                            submission?['remarks']?.toString() ?? '';
-                        final fileName =
-                            submission?['file_name']?.toString() ??
-                            submission?['filename']?.toString() ??
-                            '';
+                ..._admissionRequirements.map<Widget>((requirement) {
+                  final submission = submissionFor(requirement['id'] as int);
+                  final status =
+                      submission?['review_status']?.toString() ?? 'NOT UPLOADED';
+                  final remarks = submission?['remarks']?.toString() ?? '';
+                  final fileName = submission?['file_name']?.toString() ??
+                      submission?['filename']?.toString() ??
+                      '';
 
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 7),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: Row(
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.description_outlined,
+                          size: 20,
+                          color: AppColors.primaryStart,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.description_outlined,
-                                size: 20,
-                                color: AppColors.primaryStart,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      requirement['name']?.toString() ??
-                                          'Requirement',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textDark,
-                                      ),
-                                    ),
-                                    if (fileName.isNotEmpty)
-                                      Text(
-                                        fileName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textGray,
-                                        ),
-                                      ),
-                                    if (remarks.isNotEmpty)
-                                      Text(
-                                        'OSAS: $remarks',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textGray,
-                                        ),
-                                      ),
-                                  ],
+                              Text(
+                                requirement['name']?.toString() ?? 'Requirement',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textDark,
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              statusBadge(status),
+                              if (fileName.isNotEmpty)
+                                Text(
+                                  fileName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textGray,
+                                  ),
+                                ),
+                              if (remarks.isNotEmpty)
+                                Text(
+                                  'OSAS: $remarks',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textGray,
+                                  ),
+                                ),
                             ],
                           ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
+                        ),
+                        const SizedBox(width: 10),
+                        statusBadge(status),
+                      ],
+                    ),
+                  );
+                }),
 
                 if (!locked) ...[
                   const SizedBox(height: 10),
@@ -1007,8 +1391,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                       width: isMobile ? double.infinity : 210,
                       height: 42,
                       child: ElevatedButton.icon(
-                        onPressed:
-                            _isSubmittingRequirements ||
+                        onPressed: _isSubmittingRequirements ||
                                 _admissionRequirements.isEmpty
                             ? null
                             : _uploadPendingRequirementFiles,

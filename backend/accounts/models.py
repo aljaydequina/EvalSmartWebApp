@@ -157,6 +157,13 @@ class ApplicantApplication(models.Model):
         blank=True,
         related_name='applicant_applications'
     )
+    program = models.ForeignKey(
+        'exams.AdmissionProgram',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='applicant_applications'
+    )
 
     verification_status = models.CharField(
         max_length=30,
@@ -215,6 +222,7 @@ class ApplicantApplication(models.Model):
             f'{intake_title} - '
             f'{self.verification_status}'
         )
+
 
 
 # =========================================================

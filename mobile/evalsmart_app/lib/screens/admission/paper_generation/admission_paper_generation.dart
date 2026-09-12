@@ -232,7 +232,7 @@ extension _AdmissionPaperGenerationActions on _AdmissionExamsScreenState {
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'The generated answer sheet will contain the applicant information, QR code, question numbers, and OMR bubbles.',
+                                  'The generated answer sheet will contain applicant identification fields, question numbers, and OMR bubbles.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textGray,
@@ -410,6 +410,305 @@ extension _AdmissionPaperGenerationActions on _AdmissionExamsScreenState {
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to load applicants: $e')));
     }
+  }
+
+
+  Future<void> _showQuestionnairePrintDialog(dynamic exam) async {
+    final copiesController = TextEditingController(text: '1');
+
+    final headerController = TextEditingController(
+      text: 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION',
+    );
+
+    final paperTitleController = TextEditingController(
+      text: 'ADMISSION EXAMINATION QUESTIONNAIRE',
+    );
+
+    final subtitleController = TextEditingController(
+      text: 'Office of Student Affairs and Services',
+    );
+
+    final instructionsController = TextEditingController(
+      text:
+          'Read each question carefully. '
+          'Record all answers on the separate OMR answer sheet.',
+    );
+
+    bool isGenerating = false;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<List<int>?> generatePdf() async {
+              final copies = int.tryParse(copiesController.text.trim());
+              final header = headerController.text.trim();
+              final paperTitle = paperTitleController.text.trim();
+              final subtitle = subtitleController.text.trim();
+              final instructions = instructionsController.text.trim();
+
+              if (copies == null || copies < 1 || copies > 500) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Enter a number of copies from 1 to 500.',
+                    ),
+                  ),
+                );
+                return null;
+              }
+
+              if (header.isEmpty || paperTitle.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Header and paper title are required.',
+                    ),
+                  ),
+                );
+                return null;
+              }
+
+              setDialogState(() {
+                isGenerating = true;
+              });
+
+              try {
+                return await AuthService.generateAdmissionQuestionnaire(
+                  widget.token,
+                  examId: exam['id'],
+                  copies: copies,
+                  header: header,
+                  paperTitle: paperTitle,
+                  subtitle: subtitle,
+                  instructions: instructions,
+                );
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Failed to generate questionnaire: $e',
+                      ),
+                    ),
+                  );
+                }
+                return null;
+              } finally {
+                if (dialogContext.mounted) {
+                  setDialogState(() {
+                    isGenerating = false;
+                  });
+                }
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Print Questionnaires'),
+              content: SizedBox(
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 540,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exam['title']?.toString() ?? 'Admission Exam',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Questionnaire only. The OMR answer sheet is printed separately.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGray,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      TextField(
+                        controller: copiesController,
+                        enabled: !isGenerating,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Number of Questionnaire Copies',
+                          hintText: 'Example: 50',
+                          helperText:
+                              'Print any quantity you need. This is not based on the number of booked applicants.',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      TextField(
+                        controller: headerController,
+                        enabled: !isGenerating,
+                        decoration: const InputDecoration(
+                          labelText: 'School / Header',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      TextField(
+                        controller: paperTitleController,
+                        enabled: !isGenerating,
+                        decoration: const InputDecoration(
+                          labelText: 'Paper Title',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      TextField(
+                        controller: subtitleController,
+                        enabled: !isGenerating,
+                        decoration: const InputDecoration(
+                          labelText: 'Subtitle / Office',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      TextField(
+                        controller: instructionsController,
+                        enabled: !isGenerating,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Questionnaire Instructions',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryStart.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 18,
+                              color: AppColors.primaryStart,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Questions and A/B/C/D choices only. No name field, no answer key, no QR, no Applicant ID bubbles, and no OMR answer bubbles.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textGray,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isGenerating
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: isGenerating
+                      ? null
+                      : () async {
+                          final pdfBytes = await generatePdf();
+
+                          if (pdfBytes == null || !mounted) {
+                            return;
+                          }
+
+                          downloadPdf(
+                            pdfBytes,
+                            'admission_exam_${exam['id']}_questionnaire.pdf',
+                          );
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Questionnaire PDF generated successfully.',
+                              ),
+                            ),
+                          );
+                        },
+                  icon: const Icon(
+                    Icons.download_outlined,
+                    size: 18,
+                  ),
+                  label: const Text('Download PDF'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: isGenerating
+                      ? null
+                      : () async {
+                          final pdfBytes = await generatePdf();
+
+                          if (pdfBytes == null || !mounted) {
+                            return;
+                          }
+
+                          await Printing.layoutPdf(
+                            name: '${exam['title']} - Questionnaire',
+                            onLayout: (format) async {
+                              return Uint8List.fromList(pdfBytes);
+                            },
+                          );
+                        },
+                  icon: isGenerating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.print_outlined,
+                          size: 18,
+                        ),
+                  label: Text(
+                    isGenerating
+                        ? 'Preparing...'
+                        : 'Print Directly',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryStart,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    copiesController.dispose();
+    headerController.dispose();
+    paperTitleController.dispose();
+    subtitleController.dispose();
+    instructionsController.dispose();
   }
 
 }

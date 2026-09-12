@@ -46,7 +46,10 @@ from subjects.models import (
     Enrollment,
 )
 
-from exams.models import AdmissionIntake
+from exams.models import (
+    AdmissionIntake,
+    AdmissionProgram,
+)
 
 # =========================================================
 # SERIALIZERS
@@ -1096,6 +1099,10 @@ class ApplicantAdmissionIntakeListView(
 
             existing_application = (
                 ApplicantApplication.objects
+                .select_related(
+                    'program',
+                    'program__department',
+                )
                 .filter(
                     applicant=user,
                     intake=intake,
@@ -1122,6 +1129,37 @@ class ApplicantAdmissionIntakeListView(
                 'verification_status': (
                     existing_application.verification_status
                     if existing_application
+                    else None
+                ),
+                'program_id': (
+                    existing_application.program_id
+                    if existing_application
+                    else None
+                ),
+                'program_code': (
+                    existing_application.program.code
+                    if existing_application
+                    and existing_application.program
+                    else None
+                ),
+                'program_name': (
+                    existing_application.program.name
+                    if existing_application
+                    and existing_application.program
+                    else None
+                ),
+                'program_department_name': (
+                    existing_application.program.department.name
+                    if existing_application
+                    and existing_application.program
+                    and existing_application.program.department
+                    else None
+                ),
+                'program_department_code': (
+                    existing_application.program.department.code
+                    if existing_application
+                    and existing_application.program
+                    and existing_application.program.department
                     else None
                 ),
                 'requirements': [
@@ -1239,11 +1277,156 @@ class ApplicantApplyAdmissionIntakeView(
                 ),
             )
 
-        application, created = (
+        program_id = request.data.get(
+            'program'
+        )
+
+        if not program_id:
+            return Response(
+                {
+                    'error':
+                        'Please select the program '
+                        'you are applying for.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        try:
+            program = (
+                AdmissionProgram.objects
+                .select_related(
+                    'department'
+                )
+                .get(
+                    id=program_id,
+                    is_active=True,
+                )
+            )
+
+        except (
+            AdmissionProgram.DoesNotExist,
+            ValueError,
+            TypeError,
+        ):
+            return Response(
+                {
+                    'error':
+                        'Selected admission program '
+                        'is not available.'
+                },
+                status=(
+                    status
+                    .HTTP_400_BAD_REQUEST
+                ),
+            )
+
+        application = (
             ApplicantApplication.objects
-            .get_or_create(
+            .select_related(
+                'program',
+                'program__department',
+            )
+            .filter(
                 applicant=user,
                 intake=intake,
+            )
+            .first()
+        )
+
+        if application is not None:
+            locked_statuses = [
+                ApplicantApplication
+                .VerificationStatus
+                .FOR_VERIFICATION,
+                ApplicantApplication
+                .VerificationStatus
+                .VERIFIED,
+            ]
+
+            if (
+                application.verification_status
+                in locked_statuses
+            ):
+                if (
+                    application.program_id
+                    != program.id
+                ):
+                    return Response(
+                        {
+                            'error':
+                                'Your selected program can no longer '
+                                'be changed while the application is '
+                                'for verification or already verified.'
+                        },
+                        status=(
+                            status
+                            .HTTP_400_BAD_REQUEST
+                        ),
+                    )
+
+                serializer = (
+                    ApplicantApplicationSerializer(
+                        application
+                    )
+                )
+
+                return Response(
+                    {
+                        'message':
+                            'You already applied '
+                            'to this admission intake.',
+                        'application':
+                            serializer.data,
+                    },
+                    status=(
+                        status.HTTP_200_OK
+                    ),
+                )
+
+            program_changed = (
+                application.program_id
+                != program.id
+            )
+
+            if program_changed:
+                application.program = program
+                application.save(
+                    update_fields=[
+                        'program',
+                        'updated_at',
+                    ]
+                )
+
+            serializer = (
+                ApplicantApplicationSerializer(
+                    application
+                )
+            )
+
+            return Response(
+                {
+                    'message': (
+                        'Selected program updated successfully.'
+                        if program_changed
+                        else 'You already applied to this admission intake.'
+                    ),
+                    'application':
+                        serializer.data,
+                },
+                status=(
+                    status.HTTP_200_OK
+                ),
+            )
+
+        application = (
+            ApplicantApplication.objects
+            .create(
+                applicant=user,
+                intake=intake,
+                program=program,
             )
         )
 
@@ -1252,20 +1435,6 @@ class ApplicantApplyAdmissionIntakeView(
                 application
             )
         )
-
-        if not created:
-            return Response(
-                {
-                    'message':
-                        'You already applied '
-                        'to this admission intake.',
-                    'application':
-                        serializer.data,
-                },
-                status=(
-                    status.HTTP_200_OK
-                ),
-            )
 
         return Response(
             {
@@ -1388,6 +1557,8 @@ class MyApplicantApplicationView(
             )
             .select_related(
                 'intake',
+                'program',
+                'program__department',
                 'verified_by',
             )
             .prefetch_related(

@@ -12,6 +12,9 @@ from .models import (
     AdmissionResult,
     AdmissionExamSection,
     AdmissionResultAnswer,
+    AdmissionProgramMaster,
+    AdmissionProgram,
+    AdmissionProgramQualificationCriterion,
 
 
     # Academic
@@ -126,6 +129,368 @@ class AdmissionIntakeSerializer(
             })
 
         return attrs
+
+# =========================================================
+# ADMISSION PROGRAM MASTER
+# =========================================================
+
+class AdmissionProgramMasterSerializer(
+    serializers.ModelSerializer
+):
+    department_name = serializers.CharField(
+        source='department.name',
+        read_only=True,
+    )
+
+    department_code = serializers.CharField(
+        source='department.code',
+        read_only=True,
+    )
+
+    display_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdmissionProgramMaster
+
+        fields = [
+            'id',
+            'name',
+            'code',
+            'display_name',
+            'department',
+            'department_name',
+            'department_code',
+            'description',
+            'is_active',
+            'created_at',
+            'updated_at',
+        ]
+
+        read_only_fields = [
+            'id',
+            'display_name',
+            'department_name',
+            'department_code',
+            'created_at',
+            'updated_at',
+        ]
+
+    def get_display_name(
+        self,
+        obj,
+    ):
+        return (
+            f'{obj.name} '
+            f'({obj.code})'
+        )
+
+    def validate_code(
+        self,
+        value,
+    ):
+        value = value.strip().upper()
+
+        queryset = AdmissionProgramMaster.objects.filter(
+            code__iexact=value,
+        )
+
+        if self.instance is not None:
+            queryset = queryset.exclude(
+                pk=self.instance.pk,
+            )
+
+        if queryset.exists():
+            raise serializers.ValidationError(
+                'A master program with this code already exists.'
+            )
+
+        return value
+
+    def validate_name(
+        self,
+        value,
+    ):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                'Program name is required.'
+            )
+
+        return value
+
+
+# =========================================================
+# ADMISSION PROGRAM
+# =========================================================
+
+class AdmissionProgramSerializer(
+    serializers.ModelSerializer
+):
+    department_name = serializers.CharField(
+        source='department.name',
+        read_only=True,
+    )
+
+    department_code = serializers.CharField(
+        source='department.code',
+        read_only=True,
+    )
+
+    master_program_display_name = serializers.CharField(
+        source='master_program.__str__',
+        read_only=True,
+    )
+
+    criteria_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdmissionProgram
+
+        fields = [
+            'id',
+            'master_program',
+            'master_program_display_name',
+            'name',
+            'code',
+            'department',
+            'department_name',
+            'department_code',
+            'description',
+            'is_active',
+            'criteria_count',
+            'created_at',
+            'updated_at',
+        ]
+
+        read_only_fields = [
+            'id',
+            'master_program_display_name',
+            'name',
+            'code',
+            'department',
+            'department_name',
+            'department_code',
+            'criteria_count',
+            'created_at',
+            'updated_at',
+        ]
+
+    def get_criteria_count(
+        self,
+        obj,
+    ):
+        return obj.qualification_criteria.count()
+
+    def validate_master_program(
+        self,
+        value,
+    ):
+        if not value.is_active:
+            raise serializers.ValidationError(
+                'Selected program is not active in the master program list.'
+            )
+
+        queryset = AdmissionProgram.objects.filter(
+            master_program=value,
+        )
+
+        if self.instance is not None:
+            queryset = queryset.exclude(
+                pk=self.instance.pk,
+            )
+
+        if queryset.exists():
+            raise serializers.ValidationError(
+                'This admission program has already been added.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        master_program = attrs.get(
+            'master_program',
+            getattr(
+                self.instance,
+                'master_program',
+                None,
+            ),
+        )
+
+        if master_program is None:
+            raise serializers.ValidationError({
+                'master_program':
+                    'Please select a program from the master program list.'
+            })
+
+        return attrs
+
+    def create(
+        self,
+        validated_data,
+    ):
+        master_program = validated_data[
+            'master_program'
+        ]
+
+        validated_data['name'] = master_program.name
+        validated_data['code'] = master_program.code
+        validated_data['department'] = (
+            master_program.department
+        )
+
+        if not validated_data.get(
+            'description'
+        ):
+            validated_data['description'] = (
+                master_program.description
+            )
+
+        return super().create(
+            validated_data
+        )
+
+    def update(
+        self,
+        instance,
+        validated_data,
+    ):
+        master_program = validated_data.get(
+            'master_program',
+            instance.master_program,
+        )
+
+        validated_data['name'] = master_program.name
+        validated_data['code'] = master_program.code
+        validated_data['department'] = (
+            master_program.department
+        )
+
+        return super().update(
+            instance,
+            validated_data,
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM QUALIFICATION CRITERION
+# =========================================================
+
+class AdmissionProgramQualificationCriterionSerializer(
+    serializers.ModelSerializer
+):
+    program_code = serializers.CharField(
+        source='program.code',
+        read_only=True,
+    )
+
+    program_name = serializers.CharField(
+        source='program.name',
+        read_only=True,
+    )
+
+    section_title = serializers.CharField(
+        source='section.title',
+        read_only=True,
+    )
+
+    exam_id = serializers.IntegerField(
+        source='section.exam.id',
+        read_only=True,
+    )
+
+    exam_title = serializers.CharField(
+        source='section.exam.title',
+        read_only=True,
+    )
+
+    class Meta:
+        model = AdmissionProgramQualificationCriterion
+
+        fields = [
+            'id',
+            'program',
+            'program_code',
+            'program_name',
+            'section',
+            'section_title',
+            'exam_id',
+            'exam_title',
+            'minimum_percentage',
+            'is_required',
+        ]
+
+        read_only_fields = [
+            'id',
+            'program_code',
+            'program_name',
+            'section_title',
+            'exam_id',
+            'exam_title',
+        ]
+
+    def validate_minimum_percentage(
+        self,
+        value,
+    ):
+        if value < 0 or value > 100:
+            raise serializers.ValidationError(
+                'Minimum percentage must be between 0 and 100.'
+            )
+
+        return value
+
+    def validate(
+        self,
+        attrs,
+    ):
+        program = attrs.get(
+            'program',
+            getattr(
+                self.instance,
+                'program',
+                None,
+            ),
+        )
+
+        section = attrs.get(
+            'section',
+            getattr(
+                self.instance,
+                'section',
+                None,
+            ),
+        )
+
+        if (
+            program is not None
+            and section is not None
+        ):
+            duplicate = (
+                AdmissionProgramQualificationCriterion.objects
+                .filter(
+                    program=program,
+                    section=section,
+                )
+            )
+
+            if self.instance is not None:
+                duplicate = duplicate.exclude(
+                    pk=self.instance.pk,
+                )
+
+            if duplicate.exists():
+                raise serializers.ValidationError({
+                    'section':
+                        'This admission program already has '
+                        'a qualification criterion for this section.'
+                })
+
+        return attrs
+
 
 # =========================================================
 # ADMISSION EXAM
@@ -410,6 +775,9 @@ class AdmissionResultSerializer(
             read_only=True,
         )
     )
+
+    qualification_details = serializers.SerializerMethodField()
+
     answers = AdmissionResultAnswerSerializer(
         many=True,
         read_only=True,
@@ -437,6 +805,7 @@ class AdmissionResultSerializer(
 
             'qualifying_score',
             'qualification_status',
+            'qualification_details',
 
             'processed_at',
         ]
@@ -453,9 +822,16 @@ class AdmissionResultSerializer(
 
             'qualifying_score',
             'qualification_status',
+            'qualification_details',
 
             'processed_at',
         ]
+
+    def get_qualification_details(
+        self,
+        obj,
+    ):
+        return obj.qualification_details
 
     def validate_applicant(
         self,
@@ -533,6 +909,8 @@ class ApplicantAdmissionResultSerializer(
         read_only=True,
     )
 
+    qualification_details = serializers.SerializerMethodField()
+
     class Meta:
         model = AdmissionResult
 
@@ -544,10 +922,17 @@ class ApplicantAdmissionResultSerializer(
             'total_items',
             'qualifying_score',
             'qualification_status',
+            'qualification_details',
             'processed_at',
         ]
 
         read_only_fields = fields
+
+    def get_qualification_details(
+        self,
+        obj,
+    ):
+        return obj.qualification_details
 
 # =========================================================
 # ADMISSION SCHEDULE

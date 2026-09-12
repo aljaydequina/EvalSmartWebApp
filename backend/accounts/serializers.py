@@ -530,6 +530,30 @@ class ApplicantApplicationSerializer(
         read_only=True
     )
 
+    program_code = serializers.CharField(
+        source='program.code',
+        read_only=True,
+        allow_null=True,
+    )
+
+    program_name = serializers.CharField(
+        source='program.name',
+        read_only=True,
+        allow_null=True,
+    )
+
+    program_department_name = serializers.CharField(
+        source='program.department.name',
+        read_only=True,
+        allow_null=True,
+    )
+
+    program_department_code = serializers.CharField(
+        source='program.department.code',
+        read_only=True,
+        allow_null=True,
+    )
+
     requirements = (
         ApplicantRequirementSubmissionSerializer(
             source='requirement_submissions',
@@ -552,6 +576,12 @@ class ApplicantApplicationSerializer(
             'intake_title',
             'school_year',
 
+            'program',
+            'program_code',
+            'program_name',
+            'program_department_name',
+            'program_department_code',
+
             'verification_status',
             'remarks',
             'submitted_at',
@@ -570,6 +600,12 @@ class ApplicantApplicationSerializer(
             'intake',
             'intake_title',
             'school_year',
+
+            'program',
+            'program_code',
+            'program_name',
+            'program_department_name',
+            'program_department_code',
 
             'verification_status',
             'remarks',
