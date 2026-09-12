@@ -1,7 +1,5 @@
 from io import BytesIO
 
-import qrcode
-
 from accounts.permissions import IsOSASOrAdmin, IsApplicant
 
 from django.db import models
@@ -20,7 +18,6 @@ from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 import math
@@ -75,6 +72,8 @@ from .serializers import (
 )
 
 from .bloom_classifier import classify_bloom_question
+
+from .omr import draw_admission_omr_pages
 
 
 # =========================================================
@@ -409,31 +408,6 @@ def _draw_registration_marks(
         mark_size,
         mark_size,
         fill=1,
-    )
-
-
-def _make_qr_reader(
-    qr_value
-):
-    qr_image = (
-        qrcode.make(
-            qr_value
-        )
-    )
-
-    qr_buffer = (
-        BytesIO()
-    )
-
-    qr_image.save(
-        qr_buffer,
-        format='PNG',
-    )
-
-    qr_buffer.seek(0)
-
-    return ImageReader(
-        qr_buffer
     )
 
 
@@ -1124,6 +1098,32 @@ class ProcessAdmissionResultView(APIView):
                 },
                 status=status.HTTP_404_NOT_FOUND,
             )
+
+        schedule_id = request.data.get('schedule')
+        if schedule_id:
+            try:
+                schedule = AdmissionExamSchedule.objects.get(
+                    id=schedule_id,
+                    exam=exam,
+                )
+            except AdmissionExamSchedule.DoesNotExist:
+                return Response(
+                    {'error': 'Selected exam schedule was not found.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not schedule.bookings.filter(
+                applicant=applicant,
+            ).exists():
+                return Response(
+                    {
+                        'error': (
+                            'Applicant is not booked for the selected '
+                            'exam schedule.'
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         questions = list(
             exam.questions
@@ -1863,228 +1863,107 @@ class GenerateAdmissionPaperView(
         applicant_id,
     ):
         try:
-            exam = (
-                AdmissionExam.objects
-                .get(
-                    id=exam_id
-                )
+            exam = AdmissionExam.objects.get(
+                id=exam_id,
             )
-
         except AdmissionExam.DoesNotExist:
             return Response(
-                {
-                    'error':
-                        'Exam not found.'
-                },
-                status=(
-                    status
-                    .HTTP_404_NOT_FOUND
-                ),
+                {'error': 'Exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         try:
-            applicant = (
-                User.objects.get(
-                    id=applicant_id,
-                    role=
-                        User.Role.APPLICANT,
-                )
+            applicant = User.objects.get(
+                id=applicant_id,
+                role=User.Role.APPLICANT,
             )
-
         except User.DoesNotExist:
             return Response(
-                {
-                    'error':
-                        'Applicant not found.'
-                },
-                status=(
-                    status
-                    .HTTP_404_NOT_FOUND
-                ),
+                {'error': 'Applicant not found.'},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         questions = list(
             exam.questions
-            .select_related(
-                'section'
-            )
+            .select_related('section')
             .all()
-            .order_by(
-                'order'
-            )
+            .order_by('order')
         )
 
         if not questions:
             return Response(
-                {
-                    'error':
-                        'This exam has '
-                        'no questions.'
-                },
-                status=(
-                    status
-                    .HTTP_400_BAD_REQUEST
-                ),
+                {'error': 'This exam has no questions.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        buffer = (
-            BytesIO()
+        booking = (
+            AdmissionExamBooking.objects
+            .select_related('schedule')
+            .filter(
+                applicant=applicant,
+                schedule__exam=exam,
+            )
+            .order_by('-created_at')
+            .first()
+        )
+        schedule = booking.schedule if booking else None
+
+        header = (
+            request.data.get('header')
+            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
+        )
+        paper_title = (
+            request.data.get('paper_title')
+            or 'ADMISSION EXAMINATION'
+        )
+        subtitle = (
+            request.data.get('subtitle')
+            or 'Office of Student Affairs and Services'
+        )
+        instructions = (
+            request.data.get('instructions')
+            or (
+                'Shade only one answer for each item. '
+                'Make sure the mark is dark and completely fills the circle.'
+            )
         )
 
+        buffer = BytesIO()
         pdf = canvas.Canvas(
             buffer,
             pagesize=A4,
         )
 
-        width, height = A4
-
-        _draw_registration_marks(
-            pdf,
-            width,
-            height,
-        )
-
-        pdf.setFont(
-            'Helvetica-Bold',
-            14,
-        )
-
-        pdf.drawCentredString(
-            width / 2,
-            height - 45,
-            (
-                'MANUEL S. ENVERGA '
-                'UNIVERSITY FOUNDATION'
-            ),
-        )
-
-        pdf.setFont(
-            'Helvetica-Bold',
-            12,
-        )
-
-        pdf.drawCentredString(
-            width / 2,
-            height - 65,
-            'ADMISSION EXAMINATION',
-        )
-
-        pdf.setFont(
-            'Helvetica',
-            10,
-        )
-
-        pdf.drawCentredString(
-            width / 2,
-            height - 82,
-            (
-                'Office of Student '
-                'Affairs and Services'
-            ),
-        )
-
-        applicant_name = (
-            _get_full_name(
-                applicant
+        try:
+            draw_admission_omr_pages(
+                pdf,
+                exam=exam,
+                applicant=applicant,
+                questions=questions,
+                schedule=schedule,
+                header=header,
+                paper_title=paper_title,
+                subtitle=subtitle,
+                instructions=instructions,
             )
-        )
-
-        pdf.drawString(
-            50,
-            height - 120,
-            f'Exam: {exam.title}',
-        )
-
-        pdf.drawString(
-            50,
-            height - 138,
-            (
-                f'Applicant: '
-                f'{applicant_name}'
-            ),
-        )
-
-        pdf.drawString(
-            50,
-            height - 156,
-            (
-                f'Applicant ID: '
-                f'{applicant.id}'
-            ),
-        )
-
-        qr_value = (
-            f'TYPE:ADMISSION;'
-            f'EXAM:{exam.id};'
-            f'APPLICANT:{applicant.id}'
-        )
-
-        pdf.drawImage(
-            _make_qr_reader(
-                qr_value
-            ),
-            width - 130,
-            height - 175,
-            width=75,
-            height=75,
-        )
-
-        pdf.setFont(
-            'Helvetica-Bold',
-            9,
-        )
-
-        pdf.drawString(
-            50,
-            height - 195,
-            'Instructions:',
-        )
-
-        pdf.setFont(
-            'Helvetica',
-            8,
-        )
-
-        pdf.drawString(
-            50,
-            height - 208,
-            (
-                'Shade only one answer '
-                'for each item.'
-            ),
-        )
-
-        _draw_answer_sheet(
-            pdf=pdf,
-            questions=questions,
-            width=width,
-            height=height,
-            start_y=height - 245,
-        )
+        except ValueError as exc:
+            return Response(
+                {'error': str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         pdf.save()
-
         buffer.seek(0)
 
-        response = (
-            HttpResponse(
-                buffer.getvalue(),
-                content_type=
-                    'application/pdf',
-            )
+        response = HttpResponse(
+            buffer.getvalue(),
+            content_type='application/pdf',
         )
-
-        response[
-            'Content-Disposition'
-        ] = (
+        response['Content-Disposition'] = (
             'attachment; '
-            f'filename="admission_exam_'
-            f'{exam.id}_'
-            f'{applicant.id}.pdf"'
+            f'filename="admission_exam_{exam.id}_{applicant.id}.pdf"'
         )
-
         return response
-
 
 # =========================================================
 # ADMISSION BATCH PAPER
@@ -2105,65 +1984,36 @@ class GenerateAdmissionBatchPaperView(
     ):
         try:
             schedule = (
-                AdmissionExamSchedule
-                .objects
-                .select_related(
-                    'exam'
-                )
+                AdmissionExamSchedule.objects
+                .select_related('exam')
                 .get(
                     id=schedule_id,
                     exam_id=exam_id,
                 )
             )
-
-        except (
-            AdmissionExamSchedule
-            .DoesNotExist
-        ):
+        except AdmissionExamSchedule.DoesNotExist:
             return Response(
-                {
-                    'error':
-                        'Schedule not found.'
-                },
-                status=(
-                    status
-                    .HTTP_404_NOT_FOUND
-                ),
+                {'error': 'Schedule not found.'},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-        exam = (
-            schedule.exam
-        )
-
+        exam = schedule.exam
         questions = list(
             exam.questions
-            .select_related(
-                'section'
-            )
+            .select_related('section')
             .all()
-            .order_by(
-                'order'
-            )
+            .order_by('order')
         )
 
         if not questions:
             return Response(
-                {
-                    'error':
-                        'This exam has '
-                        'no questions.'
-                },
-                status=(
-                    status
-                    .HTTP_400_BAD_REQUEST
-                ),
+                {'error': 'This exam has no questions.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         bookings = list(
             schedule.bookings
-            .select_related(
-                'applicant'
-            )
+            .select_related('applicant')
             .order_by(
                 'applicant__last_name',
                 'applicant__first_name',
@@ -2173,190 +2023,70 @@ class GenerateAdmissionBatchPaperView(
 
         if not bookings:
             return Response(
-                {
-                    'error':
-                        'No applicants are '
-                        'booked in this batch.'
-                },
-                status=(
-                    status
-                    .HTTP_400_BAD_REQUEST
-                ),
+                {'error': 'No applicants are booked in this batch.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        buffer = BytesIO()
+        header = (
+            request.data.get('header')
+            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
+        )
+        paper_title = (
+            request.data.get('paper_title')
+            or 'ADMISSION EXAMINATION'
+        )
+        subtitle = (
+            request.data.get('subtitle')
+            or 'Office of Student Affairs and Services'
+        )
+        instructions = (
+            request.data.get('instructions')
+            or (
+                'Shade only one answer for each item. '
+                'Make sure the mark is dark and completely fills the circle.'
+            )
+        )
 
+        buffer = BytesIO()
         pdf = canvas.Canvas(
             buffer,
             pagesize=A4,
         )
 
-        width, height = A4
+        try:
+            for index, booking in enumerate(bookings):
+                if index > 0:
+                    pdf.showPage()
 
-        for index, booking in enumerate(
-            bookings
-        ):
-            applicant = (
-                booking.applicant
+                draw_admission_omr_pages(
+                    pdf,
+                    exam=exam,
+                    applicant=booking.applicant,
+                    questions=questions,
+                    schedule=schedule,
+                    header=header,
+                    paper_title=paper_title,
+                    subtitle=subtitle,
+                    instructions=instructions,
+                )
+        except ValueError as exc:
+            return Response(
+                {'error': str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
-            _draw_registration_marks(
-                pdf,
-                width,
-                height,
-            )
-
-            pdf.setFont(
-                'Helvetica-Bold',
-                14,
-            )
-
-            pdf.drawCentredString(
-                width / 2,
-                height - 45,
-                (
-                    'MANUEL S. ENVERGA '
-                    'UNIVERSITY FOUNDATION'
-                ),
-            )
-
-            pdf.setFont(
-                'Helvetica-Bold',
-                12,
-            )
-
-            pdf.drawCentredString(
-                width / 2,
-                height - 65,
-                'ADMISSION EXAMINATION',
-            )
-
-            pdf.setFont(
-                'Helvetica',
-                10,
-            )
-
-            pdf.drawCentredString(
-                width / 2,
-                height - 82,
-                (
-                    'Office of Student '
-                    'Affairs and Services'
-                ),
-            )
-
-            pdf.drawString(
-                50,
-                height - 120,
-                f'Exam: {exam.title}',
-            )
-
-            pdf.drawString(
-                50,
-                height - 138,
-                (
-                    'Applicant: '
-                    f'{_get_full_name(applicant)}'
-                ),
-            )
-
-            pdf.drawString(
-                50,
-                height - 156,
-                (
-                    f'Applicant ID: '
-                    f'{applicant.id}'
-                ),
-            )
-
-            pdf.drawString(
-                50,
-                height - 174,
-                (
-                    f'Schedule: '
-                    f'{schedule.schedule_date} '
-                    f'{schedule.start_time} - '
-                    f'{schedule.end_time}'
-                ),
-            )
-
-            qr_value = (
-                f'TYPE:ADMISSION;'
-                f'EXAM:{exam.id};'
-                f'APPLICANT:{applicant.id};'
-                f'SCHEDULE:{schedule.id}'
-            )
-
-            pdf.drawImage(
-                _make_qr_reader(
-                    qr_value
-                ),
-                width - 130,
-                height - 175,
-                width=75,
-                height=75,
-            )
-
-            pdf.setFont(
-                'Helvetica-Bold',
-                9,
-            )
-
-            pdf.drawString(
-                50,
-                height - 200,
-                'Instructions:',
-            )
-
-            pdf.setFont(
-                'Helvetica',
-                8,
-            )
-
-            pdf.drawString(
-                50,
-                height - 213,
-                (
-                    'Shade only one answer '
-                    'for each item.'
-                ),
-            )
-
-            _draw_answer_sheet(
-                pdf=pdf,
-                questions=questions,
-                width=width,
-                height=height,
-                start_y=height - 250,
-            )
-
-            if (
-                index
-                <
-                len(bookings) - 1
-            ):
-                pdf.showPage()
 
         pdf.save()
-
         buffer.seek(0)
 
         response = HttpResponse(
             buffer.getvalue(),
-            content_type=
-                'application/pdf',
+            content_type='application/pdf',
         )
-
-        response[
-            'Content-Disposition'
-        ] = (
+        response['Content-Disposition'] = (
             'attachment; '
-            f'filename="admission_batch_'
-            f'{schedule.id}.pdf"'
+            f'filename="admission_batch_{schedule.id}.pdf"'
         )
-
         return response
-
 
 # =========================================================
 # =========================================================

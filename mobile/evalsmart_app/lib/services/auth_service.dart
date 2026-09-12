@@ -1824,4 +1824,129 @@ class AuthService {
 
     throw Exception('Failed to load admission item analysis');
   }
+
+  // =========================================================
+  // ADMISSION OMR SCANNER
+  // =========================================================
+
+  static Future<Map<String, dynamic>> getAdmissionScannerContext(
+    String token, {
+    required int examId,
+    required int scheduleId,
+  }) async {
+    final response = await http.get(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/schedules/$scheduleId/scanner-context/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to load scanner context.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> scanAdmissionOmrPage(
+    String token, {
+    required int examId,
+    required int scheduleId,
+    required List<int> imageBytes,
+    required String filename,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/schedules/$scheduleId/scan-omr/',
+      ),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'image',
+        imageBytes,
+        filename: filename,
+      ),
+    );
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to scan OMR sheet.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> processAdmissionScannerResult(
+    String token, {
+    required int examId,
+    required int scheduleId,
+    required int applicantId,
+    required List<Map<String, dynamic>> answers,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/process-result/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'applicant': applicantId,
+        'schedule': scheduleId,
+        'answers': answers,
+      }),
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to save scanned admission result.',
+    );
+  }
+
 }

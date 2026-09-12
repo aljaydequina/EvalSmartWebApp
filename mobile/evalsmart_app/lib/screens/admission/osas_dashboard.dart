@@ -7,6 +7,7 @@ import 'package:evalsmart_app/screens/admission/osas_settings.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:evalsmart_app/screens/admission/applicant_verification.dart';
 import 'package:evalsmart_app/screens/admission/admission_intakes.dart';
+import 'package:evalsmart_app/screens/admission/admission_scanner.dart';
 
 class OsasDashboard extends StatefulWidget {
   final String username;
@@ -122,6 +123,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
       case 'Applicant Results':
         return ApplicantResultsScreen(token: widget.token);
 
+      case 'OMR Scanner':
+        return AdmissionScannerScreen(token: widget.token);
+
       case 'Settings':
         return OsasSettingsScreen(
           username: widget.username,
@@ -194,6 +198,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
           _sidebarItem(Icons.how_to_reg_outlined, 'Applicant Verification'),
 
           _sidebarItem(Icons.fact_check_outlined, 'Applicant Results'),
+
+          _sidebarItem(Icons.document_scanner_outlined, 'OMR Scanner'),
 
           _sidebarItem(Icons.settings_outlined, 'Settings'),
 
@@ -387,6 +393,13 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   'Applicant Qualification Results',
                   'View applicant scores and qualification status',
                   'Applicant Results',
+                ),
+                const SizedBox(height: 10),
+                _functionRow(
+                  Icons.document_scanner_outlined,
+                  'OMR Scanner',
+                  'Scan admission answer sheets and process results',
+                  'OMR Scanner',
                 ),
               ],
             )

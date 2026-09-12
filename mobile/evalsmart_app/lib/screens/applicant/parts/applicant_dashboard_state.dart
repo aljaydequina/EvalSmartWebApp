@@ -33,7 +33,6 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   int? _uploadingRequirementId;
 
-  // NEW: files selected in the single Dropbox
   final List<Map<String, dynamic>> _pendingRequirementFiles = [];
 
   bool _isUploadingRequirementFiles = false;
@@ -50,6 +49,12 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
+
+    if (isMobile) {
+      return _buildMobileScaffold();
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Row(

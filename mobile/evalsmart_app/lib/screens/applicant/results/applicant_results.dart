@@ -35,29 +35,161 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       );
     }
 
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
+
+    if (!isMobile) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'My Result',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (_myResults.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE3E7EF)),
+                ),
+                child: const Text(
+                  'No examination result available yet.',
+                  style: TextStyle(color: AppColors.textGray),
+                ),
+              )
+            else
+              Expanded(
+                child: ListView.separated(
+                  itemCount: _myResults.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final result = _myResults[index];
+                    final score = result['score'] ?? 0;
+                    final totalItems = result['total_items'] ?? 0;
+                    final status =
+                        result['qualification_status']?.toString() ?? '-';
+                    final isQualified = status == 'QUALIFIED';
+
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE3E7EF)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            result['exam_title']?.toString() ??
+                                'Admission Examination',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              _resultInfoBox(
+                                'Score',
+                                '$score / $totalItems',
+                                Icons.grade_outlined,
+                              ),
+                              const SizedBox(width: 12),
+                              _resultInfoBox(
+                                'Qualifying Score',
+                                result['qualifying_score']?.toString() ?? '0',
+                                Icons.flag_outlined,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: isQualified
+                                        ? Colors.green.withValues(alpha: 0.08)
+                                        : Colors.red.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isQualified
+                                            ? 'QUALIFIED'
+                                            : 'NOT QUALIFIED',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: isQualified
+                                              ? Colors.green
+                                              : Colors.red,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Qualification',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textGray,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'My Result',
             style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: AppColors.textDark,
             ),
           ),
-
-          const SizedBox(height: 20),
-
+          const SizedBox(height: 5),
+          const Text(
+            'View your admission examination score and qualification result.',
+            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+          ),
+          const SizedBox(height: 18),
           if (_myResults.isEmpty)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: const Color(0xFFE3E7EF)),
               ),
               child: const Text(
@@ -72,22 +204,18 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final result = _myResults[index];
-
                   final score = result['score'] ?? 0;
-
                   final totalItems = result['total_items'] ?? 0;
-
                   final status =
                       result['qualification_status']?.toString() ?? '-';
-
                   final isQualified = status == 'QUALIFIED';
 
                   return Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(15),
                       border: Border.all(color: const Color(0xFFE3E7EF)),
                     ),
                     child: Column(
@@ -97,71 +225,63 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                           result['exam_title']?.toString() ??
                               'Admission Examination',
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                             color: AppColors.textDark,
                           ),
                         ),
-
-                        const SizedBox(height: 16),
-
+                        const SizedBox(height: 14),
                         Row(
                           children: [
-                            _resultInfoBox(
-                              'Score',
-                              '$score / $totalItems',
-                              Icons.grade_outlined,
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            _resultInfoBox(
-                              'Qualifying Score',
-                              result['qualifying_score']?.toString() ?? '0',
-                              Icons.flag_outlined,
-                            ),
-
-                            const SizedBox(width: 12),
-
                             Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: isQualified
-                                      ? Colors.green.withValues(alpha: 0.08)
-                                      : Colors.red.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      isQualified
-                                          ? 'QUALIFIED'
-                                          : 'NOT QUALIFIED',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: isQualified
-                                            ? Colors.green
-                                            : Colors.red,
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 4),
-
-                                    const Text(
-                                      'Qualification',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textGray,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              child: _mobileResultInfoBox(
+                                'Score',
+                                '$score / $totalItems',
+                                Icons.grade_outlined,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _mobileResultInfoBox(
+                                'Qualifying Score',
+                                result['qualifying_score']?.toString() ?? '0',
+                                Icons.flag_outlined,
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isQualified
+                                ? Colors.green.withValues(alpha: 0.08)
+                                : Colors.red.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isQualified ? 'QUALIFIED' : 'NOT QUALIFIED',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color:
+                                      isQualified ? Colors.green : Colors.red,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Qualification',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textGray,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -186,9 +306,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: AppColors.primaryStart, size: 20),
-
             const SizedBox(height: 10),
-
             Text(
               value,
               style: const TextStyle(
@@ -197,15 +315,47 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                 color: AppColors.textDark,
               ),
             ),
-
             const SizedBox(height: 4),
-
             Text(
               label,
               style: const TextStyle(fontSize: 12, color: AppColors.textGray),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _mobileResultInfoBox(String label, String value, IconData icon) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primaryStart, size: 19),
+          const SizedBox(height: 9),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 10, color: AppColors.textGray),
+          ),
+        ],
       ),
     );
   }
@@ -218,36 +368,121 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
     }
 
     final latestResult = _myResults.isNotEmpty ? _myResults.first : null;
-
     final status =
         latestResult?['qualification_status']?.toString() ?? 'PENDING';
-
     final isQualified = status == 'QUALIFIED';
-
     final hasResult = latestResult != null;
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
 
-    return Padding(
-      padding: const EdgeInsets.all(32),
+    if (!isMobile) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Qualification Status',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE3E7EF)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Status',
+                    style: TextStyle(fontSize: 14, color: AppColors.textGray),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    hasResult
+                        ? isQualified
+                              ? 'QUALIFIED'
+                              : 'NOT QUALIFIED'
+                        : 'PENDING',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: !hasResult
+                          ? AppColors.textDark
+                          : isQualified
+                          ? Colors.green
+                          : Colors.red,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    !hasResult
+                        ? 'Your qualification status will appear here after your admission examination has been processed.'
+                        : isQualified
+                        ? 'Congratulations. You have met the qualifying score for this admission examination.'
+                        : 'You did not meet the qualifying score for this admission examination.',
+                    style: const TextStyle(color: AppColors.textGray),
+                  ),
+                  if (hasResult) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'Exam: ${latestResult['exam_title'] ?? 'Admission Examination'}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Score: ${latestResult['score'] ?? 0} / ${latestResult['total_items'] ?? 0}',
+                      style: const TextStyle(color: AppColors.textGray),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Qualifying Score: ${latestResult['qualifying_score'] ?? 0}',
+                      style: const TextStyle(color: AppColors.textGray),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Qualification Status',
             style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: AppColors.textDark,
             ),
           ),
-
-          const SizedBox(height: 20),
-
+          const SizedBox(height: 5),
+          const Text(
+            'View your current admission qualification status.',
+            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+          ),
+          const SizedBox(height: 18),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(15),
               border: Border.all(color: const Color(0xFFE3E7EF)),
             ),
             child: Column(
@@ -255,11 +490,9 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
               children: [
                 const Text(
                   'Status',
-                  style: TextStyle(fontSize: 14, color: AppColors.textGray),
+                  style: TextStyle(fontSize: 13, color: AppColors.textGray),
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
                   hasResult
                       ? isQualified
@@ -267,8 +500,8 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                             : 'NOT QUALIFIED'
                       : 'PENDING',
                   style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                     color: !hasResult
                         ? AppColors.textDark
                         : isQualified
@@ -276,41 +509,49 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                         : Colors.red,
                   ),
                 ),
-
                 const SizedBox(height: 12),
-
                 Text(
                   !hasResult
                       ? 'Your qualification status will appear here after your admission examination has been processed.'
                       : isQualified
                       ? 'Congratulations. You have met the qualifying score for this admission examination.'
                       : 'You did not meet the qualifying score for this admission examination.',
-                  style: const TextStyle(color: AppColors.textGray),
+                  style: const TextStyle(
+                    color: AppColors.textGray,
+                    height: 1.45,
+                  ),
                 ),
-
                 if (hasResult) ...[
                   const SizedBox(height: 20),
-
-                  Text(
-                    'Exam: ${latestResult['exam_title'] ?? 'Admission Examination'}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(
-                    'Score: ${latestResult['score'] ?? 0} / ${latestResult['total_items'] ?? 0}',
-                    style: const TextStyle(color: AppColors.textGray),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    'Qualifying Score: ${latestResult['qualifying_score'] ?? 0}',
-                    style: const TextStyle(color: AppColors.textGray),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Exam: ${latestResult['exam_title'] ?? 'Admission Examination'}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Score: ${latestResult['score'] ?? 0} / ${latestResult['total_items'] ?? 0}',
+                          style: const TextStyle(color: AppColors.textGray),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Qualifying Score: ${latestResult['qualifying_score'] ?? 0}',
+                          style: const TextStyle(color: AppColors.textGray),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],
@@ -320,5 +561,4 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       ),
     );
   }
-
 }

@@ -70,6 +70,11 @@ from .student_views import (
     StudentAcademicTestDetailView,
 )
 
+from .scanner_views import (
+    AdmissionScannerContextView,
+    AdmissionOMRScanView,
+)
+
 
 urlpatterns = [
     # =========================================================
@@ -225,6 +230,18 @@ urlpatterns = [
         'admission/<int:exam_id>/process-result/',
         ProcessAdmissionResultView.as_view(),
         name='process-admission-result',
+    ),
+
+    path(
+        'admission/<int:exam_id>/schedules/<int:schedule_id>/scanner-context/',
+        AdmissionScannerContextView.as_view(),
+        name='admission-scanner-context',
+    ),
+
+    path(
+        'admission/<int:exam_id>/schedules/<int:schedule_id>/scan-omr/',
+        AdmissionOMRScanView.as_view(),
+        name='admission-scan-omr',
     ),
 
     path(

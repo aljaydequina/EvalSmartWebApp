@@ -353,6 +353,8 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   }
 
   Widget _buildAdmissionRequirementsPage() {
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
+
     if (_isLoadingRequirements) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primaryStart),
@@ -428,7 +430,12 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 32,
+        isMobile ? 18 : 32,
+        isMobile ? 16 : 32,
+        isMobile ? 18 : 32,
+      ),
       child: Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -436,10 +443,10 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Admission Requirements',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: isMobile ? 22 : 24,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textDark,
                 ),
@@ -997,7 +1004,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                   Align(
                     alignment: Alignment.centerRight,
                     child: SizedBox(
-                      width: 210,
+                      width: isMobile ? double.infinity : 210,
                       height: 42,
                       child: ElevatedButton.icon(
                         onPressed:

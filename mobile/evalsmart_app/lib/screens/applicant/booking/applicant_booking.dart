@@ -59,69 +59,172 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
   }
 
   Widget _buildMyScheduleCard() {
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
+
     if (_myBooking == null) {
+      final details = const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Exam Schedule',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textDark,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'You have not selected an exam schedule yet.',
+            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+          ),
+        ],
+      );
+
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(isMobile ? 16 : 18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(isMobile ? 15 : 10),
           border: Border.all(color: const Color(0xFFE3E7EF)),
         ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.calendar_month_outlined,
-              color: AppColors.primaryStart,
-            ),
-
-            const SizedBox(width: 14),
-
-            const Expanded(
-              child: Column(
+        child: isMobile
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Exam Schedule',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryStart.withValues(alpha: .09),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.calendar_month_outlined,
+                          color: AppColors.primaryStart,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: details),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedMenu = 'Exam Schedule';
+                        });
+                      },
+                      child: const Text('Select Schedule'),
                     ),
                   ),
-
-                  SizedBox(height: 4),
-
-                  Text(
-                    'You have not selected an exam schedule yet.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textGray),
+                ],
+              )
+            : Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_month_outlined,
+                    color: AppColors.primaryStart,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(child: details),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _selectedMenu = 'Exam Schedule';
+                      });
+                    },
+                    child: const Text('Select Schedule'),
                   ),
                 ],
               ),
-            ),
-
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _selectedMenu = 'Exam Schedule';
-                });
-              },
-              child: const Text('Select Schedule'),
-            ),
-          ],
-        ),
       );
     }
 
+    final scheduleDetails = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Your Exam Schedule',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryStart,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          _myBooking?['exam_title']?.toString() ?? 'Admission Examination',
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textDark,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 15,
+                  color: AppColors.textGray,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _myBooking?['schedule_date']?.toString() ?? '-',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.schedule_outlined,
+                  size: 15,
+                  color: AppColors.textGray,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${_myBooking?['start_time'] ?? '-'} - '
+                  '${_myBooking?['end_time'] ?? '-'}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 16 : 18),
       decoration: BoxDecoration(
         color: AppColors.primaryStart.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(isMobile ? 15 : 10),
         border: Border.all(color: AppColors.primaryStart),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 44,
@@ -135,79 +238,12 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
               color: AppColors.primaryStart,
             ),
           ),
-
           const SizedBox(width: 14),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Your Exam Schedule',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryStart,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  _myBooking?['exam_title']?.toString() ??
-                      'Admission Examination',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textDark,
-                  ),
-                ),
-
-                const SizedBox(height: 7),
-
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 15,
-                      color: AppColors.textGray,
-                    ),
-
-                    const SizedBox(width: 6),
-
-                    Text(
-                      _myBooking?['schedule_date']?.toString() ?? '-',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
-                      ),
-                    ),
-
-                    const SizedBox(width: 18),
-
-                    const Icon(
-                      Icons.schedule_outlined,
-                      size: 15,
-                      color: AppColors.textGray,
-                    ),
-
-                    const SizedBox(width: 6),
-
-                    Text(
-                      '${_myBooking?['start_time'] ?? '-'} - '
-                      '${_myBooking?['end_time'] ?? '-'}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const Icon(Icons.check_circle, color: AppColors.primaryStart),
+          Expanded(child: scheduleDetails),
+          if (!isMobile) ...[
+            const SizedBox(width: 8),
+            const Icon(Icons.check_circle, color: AppColors.primaryStart),
+          ],
         ],
       ),
     );
@@ -215,12 +251,21 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
 
   Widget _buildAvailableSchedules(dynamic exam) {
     final int examId = exam['id'];
-
     final schedules = _schedulesByExam[examId] ?? [];
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
 
     final activeSchedules = schedules.where((schedule) {
       return schedule['is_active'] == true;
     }).toList();
+
+    if (_isLoadingSchedules && _expandedExamId != examId) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.primaryStart),
+        ),
+      );
+    }
 
     if (activeSchedules.isEmpty) {
       return Container(
@@ -241,37 +286,142 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
     return Column(
       children: activeSchedules.map((schedule) {
         final int availableSlots = schedule['available_slots'] ?? 0;
-
         final int capacity = schedule['capacity'] ?? 0;
-
         final int bookedCount = schedule['booked_count'] ?? 0;
-
         final bool isFull = availableSlots <= 0;
-
         final bool hasBooking = _myBooking != null;
-
         final bool isSelected = _myBooking?['schedule_id'] == schedule['id'];
-
         final bool isOtherSchedule = hasBooking && !isSelected;
-
         final bool isBookingOpen = schedule['is_booking_open'] == true;
-
         final bool canBook = schedule['can_book'] == true;
-
         final String verificationStatus =
             schedule['verification_status']?.toString() ?? '';
-
         final bool notVerified = verificationStatus != 'VERIFIED';
+
+        final button = isSelected
+            ? const OutlinedButton(onPressed: null, child: Text('Selected'))
+            : ElevatedButton(
+                onPressed: isFull || !isBookingOpen || !canBook
+                    ? null
+                    : () {
+                        _confirmScheduleBooking(exam, schedule);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryStart,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  !isBookingOpen
+                      ? 'Closed'
+                      : notVerified
+                      ? 'Verification Required'
+                      : isOtherSchedule
+                      ? 'Change Schedule'
+                      : isFull
+                      ? 'Full'
+                      : 'Select Schedule',
+                ),
+              );
+
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (isSelected) ...[
+              const Row(
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    size: 17,
+                    color: AppColors.primaryStart,
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'YOUR SELECTED SCHEDULE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryStart,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: AppColors.primaryStart,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    schedule['schedule_date']?.toString() ?? '-',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                const Icon(
+                  Icons.schedule_outlined,
+                  size: 16,
+                  color: AppColors.textGray,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${schedule['start_time']} - ${schedule['end_time']}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGray,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              '$bookedCount / $capacity applicants',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textGray,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              isFull && !isSelected
+                  ? 'No slots available'
+                  : '$availableSlots slot(s) available',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: isFull && !isSelected
+                    ? AppColors.error
+                    : AppColors.primaryStart,
+              ),
+            ),
+          ],
+        );
 
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(isMobile ? 13 : 14),
           decoration: BoxDecoration(
             color: isSelected
                 ? AppColors.primaryStart.withValues(alpha: 0.06)
                 : const Color(0xFFF8F9FC),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSelected
                   ? AppColors.primaryStart
@@ -279,136 +429,22 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
               width: isSelected ? 1.5 : 1,
             ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (isSelected) ...[
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle,
-                            size: 17,
-                            color: AppColors.primaryStart,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'YOUR SELECTED SCHEDULE',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryStart,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-                    ],
-
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 16,
-                          color: AppColors.primaryStart,
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        Text(
-                          schedule['schedule_date']?.toString() ?? '-',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.schedule_outlined,
-                          size: 16,
-                          color: AppColors.textGray,
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        Text(
-                          '${schedule['start_time']} - '
-                          '${schedule['end_time']}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    Text(
-                      '$bookedCount / $capacity applicants',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
-                      ),
-                    ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      isFull && !isSelected
-                          ? 'No slots available'
-                          : '$availableSlots slot(s) available',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isFull && !isSelected
-                            ? AppColors.error
-                            : AppColors.primaryStart,
-                      ),
-                    ),
+                    details,
+                    const SizedBox(height: 12),
+                    SizedBox(width: double.infinity, child: button),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: details),
+                    const SizedBox(width: 16),
+                    button,
                   ],
                 ),
-              ),
-
-              const SizedBox(width: 16),
-
-              if (isSelected)
-                const OutlinedButton(onPressed: null, child: Text('Selected'))
-              else
-                ElevatedButton(
-                  onPressed: isFull || !isBookingOpen || !canBook
-                      ? null
-                      : () {
-                          _confirmScheduleBooking(exam, schedule);
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(
-                    !isBookingOpen
-                        ? 'Closed'
-                        : notVerified
-                        ? 'Verification Required'
-                        : isOtherSchedule
-                        ? 'Change Schedule'
-                        : isFull
-                        ? 'Full'
-                        : 'Select Schedule',
-                  ),
-                ),
-            ],
-          ),
         );
       }).toList(),
     );
@@ -527,29 +563,32 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
   }
 
   Widget _buildExamSchedulePage() {
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
+
     return Padding(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 32,
+        isMobile ? 18 : 32,
+        isMobile ? 16 : 32,
+        isMobile ? 14 : 32,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Exam Schedule',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: isMobile ? 22 : 24,
               fontWeight: FontWeight.bold,
               color: AppColors.textDark,
             ),
           ),
-
-          const SizedBox(height: 8),
-
+          const SizedBox(height: 6),
           const Text(
             'Select an available schedule for your admission examination.',
-            style: TextStyle(fontSize: 14, color: AppColors.textGray),
+            style: TextStyle(fontSize: 13, color: AppColors.textGray),
           ),
-
-          const SizedBox(height: 24),
-
+          SizedBox(height: isMobile ? 18 : 24),
           Expanded(
             child: _admissionExams.isEmpty
                 ? const Center(
@@ -562,25 +601,26 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                     itemCount: _admissionExams.length,
                     itemBuilder: (context, index) {
                       final exam = _admissionExams[index];
-
                       final int examId = exam['id'];
-
                       final bool isExpanded = _expandedExamId == examId;
 
                       return Material(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(isMobile ? 14 : 10),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE3E7EF)),
+                            borderRadius:
+                                BorderRadius.circular(isMobile ? 14 : 10),
+                            border: Border.all(
+                              color: const Color(0xFFE3E7EF),
+                            ),
                           ),
                           child: Column(
                             children: [
                               ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: isMobile ? 14 : 18,
                                   vertical: 8,
                                 ),
                                 title: Text(
@@ -592,6 +632,10 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                                 ),
                                 subtitle: Text(
                                   exam['description']?.toString() ?? '',
+                                  maxLines: isMobile ? 2 : null,
+                                  overflow: isMobile
+                                      ? TextOverflow.ellipsis
+                                      : TextOverflow.visible,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textGray,
@@ -607,14 +651,13 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                                   _toggleExamSchedule(examId);
                                 },
                               ),
-
                               if (isExpanded)
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    18,
+                                  padding: EdgeInsets.fromLTRB(
+                                    isMobile ? 12 : 18,
                                     0,
-                                    18,
-                                    18,
+                                    isMobile ? 12 : 18,
+                                    isMobile ? 12 : 18,
                                   ),
                                   child: _buildAvailableSchedules(exam),
                                 ),
@@ -629,4 +672,5 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       ),
     );
   }
+
 }
