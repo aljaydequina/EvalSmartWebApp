@@ -9,6 +9,7 @@ import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:evalsmart_app/screens/admission/applicant_verification.dart';
 import 'package:evalsmart_app/screens/admission/admission_intakes.dart';
 import 'package:evalsmart_app/screens/admission/admission_scanner.dart';
+import 'package:evalsmart_app/screens/admission/admission_programs.dart';
 
 class OsasDashboard extends StatefulWidget {
   final String username;
@@ -239,6 +240,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
           _sidebarItem(Icons.dashboard_outlined, 'Dashboard'),
 
           _sidebarItem(Icons.assignment_outlined, 'Admission Exams'),
+
+          _sidebarItem(Icons.school_outlined, 'Admission Programs'),
           
           _sidebarItem(Icons.description_outlined, 'Admission Applications'),
 
