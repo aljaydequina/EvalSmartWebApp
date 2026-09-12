@@ -5,6 +5,13 @@ from .views import (
     AdmissionIntakeListCreateView,
     AdmissionIntakeDetailView,
 
+    AdmissionProgramMasterListCreateView,
+    AdmissionProgramMasterDetailView,
+    AdmissionProgramListCreateView,
+    AdmissionProgramDetailView,
+    AdmissionProgramQualificationCriterionListCreateView,
+    AdmissionProgramQualificationCriterionDetailView,
+
     AdmissionExamListCreateView,
     AdmissionExamDetailView,
 
@@ -24,6 +31,7 @@ from .views import (
     AdmissionExamBookScheduleView,
     MyAdmissionScheduleBookingView,
 
+    GenerateAdmissionQuestionnaireView,
     GenerateAdmissionPaperView,
     GenerateAdmissionBatchPaperView,
 
@@ -93,6 +101,50 @@ urlpatterns = [
         AdmissionIntakeDetailView.as_view(),
         name='admission-intake-detail',
     ),
+    # =========================================================
+    # ADMISSION PROGRAM MASTER
+    # =========================================================
+
+    path(
+        'admission-program-master/',
+        AdmissionProgramMasterListCreateView.as_view(),
+        name='admission-program-master-list-create',
+    ),
+
+    path(
+        'admission-program-master/<int:pk>/',
+        AdmissionProgramMasterDetailView.as_view(),
+        name='admission-program-master-detail',
+    ),
+
+    # =========================================================
+    # ADMISSION PROGRAMS
+    # =========================================================
+
+    path(
+        'admission-programs/',
+        AdmissionProgramListCreateView.as_view(),
+        name='admission-program-list-create',
+    ),
+
+    path(
+        'admission-programs/<int:pk>/',
+        AdmissionProgramDetailView.as_view(),
+        name='admission-program-detail',
+    ),
+
+    path(
+        'admission-program-criteria/',
+        AdmissionProgramQualificationCriterionListCreateView.as_view(),
+        name='admission-program-criterion-list-create',
+    ),
+
+    path(
+        'admission-program-criteria/<int:pk>/',
+        AdmissionProgramQualificationCriterionDetailView.as_view(),
+        name='admission-program-criterion-detail',
+    ),
+
     path(
         'admission/',
         AdmissionExamListCreateView.as_view(),
@@ -200,6 +252,14 @@ urlpatterns = [
         'admission/my-booking/',
         MyAdmissionScheduleBookingView.as_view(),
         name='my-admission-booking',
+    ),
+
+    path(
+        'admission/'
+        '<int:exam_id>/'
+        'questionnaire/',
+        GenerateAdmissionQuestionnaireView.as_view(),
+        name='generate-admission-questionnaire',
     ),
 
     path(

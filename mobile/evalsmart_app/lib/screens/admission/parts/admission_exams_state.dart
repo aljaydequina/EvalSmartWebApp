@@ -17,45 +17,6 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
     _loadExams();
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 700;
@@ -644,14 +605,14 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             children: [
                                               OutlinedButton.icon(
                                                 onPressed: () {
-                                                  _showGeneratePaperDialog(exam);
+                                                  _showQuestionnairePrintDialog(exam);
                                                 },
                                                 icon: const Icon(
                                                   Icons.print_outlined,
                                                   size: 15,
                                                 ),
                                                 label:
-                                                    const Text('Generate Paper'),
+                                                    const Text('Print Questionnaire'),
                                                 style: OutlinedButton.styleFrom(
                                                   foregroundColor:
                                                       AppColors.primaryStart,
@@ -722,13 +683,13 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
                                         OutlinedButton.icon(
                                           onPressed: () {
-                                            _showGeneratePaperDialog(exam);
+                                            _showQuestionnairePrintDialog(exam);
                                           },
                                           icon: const Icon(
                                             Icons.print_outlined,
                                             size: 15,
                                           ),
-                                          label: const Text('Generate Paper'),
+                                          label: const Text('Print Questionnaire'),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
                                                 AppColors.primaryStart,
@@ -835,37 +796,4 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
     return Scaffold(backgroundColor: AppColors.background, body: content);
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

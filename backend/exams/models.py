@@ -72,7 +72,184 @@ class AdmissionIntake(models.Model):
             f'{self.title} - '
             f'{self.school_year}'
         )
+# =========================================================
+# ADMISSION PROGRAM MASTER
+# =========================================================
 
+class AdmissionProgramMaster(models.Model):
+    name = models.CharField(
+        max_length=200
+    )
+
+    code = models.CharField(
+        max_length=50,
+        unique=True
+    )
+
+    department = models.ForeignKey(
+        'accounts.Department',
+        on_delete=models.CASCADE,
+        related_name='admission_program_master_entries'
+    )
+
+    description = models.TextField(
+        blank=True
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = [
+            'department__code',
+            'name',
+        ]
+
+    def __str__(self):
+        return (
+            f'{self.name} '
+            f'({self.code})'
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM
+# =========================================================
+
+class AdmissionProgram(models.Model):
+    master_program = models.ForeignKey(
+        AdmissionProgramMaster,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='admission_programs'
+    )
+
+    name = models.CharField(
+        max_length=200
+    )
+
+    code = models.CharField(
+        max_length=50,
+        unique=True
+    )
+
+    department = models.ForeignKey(
+        'accounts.Department',
+        on_delete=models.CASCADE,
+        related_name='admission_programs'
+    )
+
+    description = models.TextField(
+        blank=True
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = [
+            'department__code',
+            'code',
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.master_program_id:
+            self.name = self.master_program.name
+            self.code = self.master_program.code
+            self.department = self.master_program.department
+
+            if not self.description:
+                self.description = self.master_program.description
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f'{self.name} '
+            f'({self.code})'
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM QUALIFICATION CRITERION
+# =========================================================
+
+class AdmissionProgramQualificationCriterion(models.Model):
+    program = models.ForeignKey(
+        AdmissionProgram,
+        on_delete=models.CASCADE,
+        related_name='qualification_criteria'
+    )
+
+    section = models.ForeignKey(
+        'AdmissionExamSection',
+        on_delete=models.CASCADE,
+        related_name='program_criteria'
+    )
+
+    minimum_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2
+    )
+
+    is_required = models.BooleanField(
+        default=True
+    )
+
+    class Meta:
+        ordering = [
+            'program__code',
+            'section__order',
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'program',
+                    'section',
+                ],
+                name='unique_program_admission_section_criterion'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        minimum_percentage__gte=0
+                    )
+                    &
+                    models.Q(
+                        minimum_percentage__lte=100
+                    )
+                ),
+                name='admission_minimum_percentage_0_100'
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f'{self.program.code} - '
+            f'{self.section.title} '
+            f'({self.minimum_percentage}%)'
+        )
 # =========================================================
 # =========================================================
 # ADMISSION EXAM
@@ -358,15 +535,278 @@ class AdmissionResult(models.Model):
         ]
 
     @property
-    def qualification_status(self):
-        if (
-            self.score
-            >=
-            self.exam.qualifying_score
-        ):
-            return 'QUALIFIED'
+    def qualification_details(self):
+        """
+        Program-specific admission qualification method.
 
-        return 'NOT_QUALIFIED'
+        The applicant is evaluated using the section criteria configured
+        for the program selected in ApplicantApplication. The overall raw
+        exam score remains available, but qualification is decided by the
+        required section thresholds instead of the legacy overall
+        qualifying_score.
+        """
+        from accounts.models import ApplicantApplication
+
+        base = {
+            'method': 'PROGRAM_SECTION_CRITERIA',
+            'status': 'PENDING_CONFIGURATION',
+            'reason': '',
+            'program_id': None,
+            'program_code': '',
+            'program_name': '',
+            'overall_score': self.score,
+            'overall_total_items': self.total_items,
+            'overall_percentage': (
+                round(
+                    (self.score / self.total_items) * 100,
+                    2,
+                )
+                if self.total_items
+                else 0.0
+            ),
+            'strongest_section': None,
+            'weakest_section': None,
+            'unassigned_question_count': 0,
+            'sections': [],
+        }
+
+        if self.exam.intake is None:
+            base['reason'] = (
+                'Admission exam is not linked to an admission intake.'
+            )
+            return base
+
+        application = (
+            ApplicantApplication.objects
+            .select_related('program')
+            .filter(
+                applicant=self.applicant,
+                intake=self.exam.intake,
+            )
+            .first()
+        )
+
+        if application is None:
+            base['status'] = 'PENDING_APPLICATION'
+            base['reason'] = (
+                'Applicant has no application for this admission intake.'
+            )
+            return base
+
+        program = application.program
+
+        if program is None:
+            base['status'] = 'PENDING_PROGRAM'
+            base['reason'] = (
+                'Applicant has not selected an admission program.'
+            )
+            return base
+
+        base['program_id'] = program.id
+        base['program_code'] = program.code
+        base['program_name'] = program.name
+
+        criteria = list(
+            program.qualification_criteria
+            .filter(
+                section__exam=self.exam,
+            )
+            .select_related('section')
+            .order_by(
+                'section__order',
+                'section__title',
+            )
+        )
+
+        criteria_by_section = {
+            criterion.section_id: criterion
+            for criterion in criteria
+        }
+
+        sections = list(
+            self.exam.sections
+            .all()
+            .order_by(
+                'order',
+                'title',
+            )
+        )
+
+        unassigned_question_count = (
+            self.exam.questions
+            .filter(section__isnull=True)
+            .count()
+        )
+
+        base['unassigned_question_count'] = (
+            unassigned_question_count
+        )
+
+        section_results = []
+
+        for section in sections:
+            total_items = (
+                self.exam.questions
+                .filter(section=section)
+                .count()
+            )
+
+            correct_count = (
+                self.answers
+                .filter(
+                    question__section=section,
+                    is_correct=True,
+                )
+                .count()
+            )
+
+            percentage = (
+                round(
+                    (correct_count / total_items) * 100,
+                    2,
+                )
+                if total_items
+                else 0.0
+            )
+
+            criterion = criteria_by_section.get(
+                section.id
+            )
+
+            minimum_percentage = None
+            is_required = False
+            passed = None
+
+            if criterion is not None:
+                minimum_percentage = float(
+                    criterion.minimum_percentage
+                )
+                is_required = criterion.is_required
+                passed = (
+                    total_items > 0
+                    and percentage >= minimum_percentage
+                )
+
+            section_results.append({
+                'section_id': section.id,
+                'section_title': section.title,
+                'section_order': section.order,
+                'correct_count': correct_count,
+                'total_items': total_items,
+                'percentage': percentage,
+                'criterion_configured': criterion is not None,
+                'minimum_percentage': minimum_percentage,
+                'is_required': is_required,
+                'passed': passed,
+            })
+
+        base['sections'] = section_results
+
+        scored_sections = [
+            item
+            for item in section_results
+            if item['total_items'] > 0
+        ]
+
+        if scored_sections:
+            strongest = max(
+                scored_sections,
+                key=lambda item: item['percentage'],
+            )
+            weakest = min(
+                scored_sections,
+                key=lambda item: item['percentage'],
+            )
+
+            base['strongest_section'] = {
+                'section_id': strongest['section_id'],
+                'section_title': strongest['section_title'],
+                'percentage': strongest['percentage'],
+            }
+
+            base['weakest_section'] = {
+                'section_id': weakest['section_id'],
+                'section_title': weakest['section_title'],
+                'percentage': weakest['percentage'],
+            }
+
+        if not criteria:
+            base['status'] = 'PENDING_CRITERIA'
+            base['reason'] = (
+                'No qualification criteria are configured for '
+                'this program and admission exam.'
+            )
+            return base
+
+        if unassigned_question_count > 0:
+            base['status'] = 'PENDING_CONFIGURATION'
+            base['reason'] = (
+                'Some admission exam questions are not assigned '
+                'to an exam section.'
+            )
+            return base
+
+        required_criteria = [
+            criterion
+            for criterion in criteria
+            if criterion.is_required
+        ]
+
+        if not required_criteria:
+            base['status'] = 'PENDING_CRITERIA'
+            base['reason'] = (
+                'This program has no required qualification criteria '
+                'for the selected admission exam.'
+            )
+            return base
+
+        for criterion in required_criteria:
+            matching = next(
+                (
+                    item
+                    for item in section_results
+                    if item['section_id'] == criterion.section_id
+                ),
+                None,
+            )
+
+            if (
+                matching is None
+                or matching['total_items'] == 0
+            ):
+                base['status'] = 'PENDING_CONFIGURATION'
+                base['reason'] = (
+                    'A required qualification section has no exam items.'
+                )
+                return base
+
+        failed_required = [
+            item
+            for item in section_results
+            if (
+                item['is_required']
+                and item['passed'] is False
+            )
+        ]
+
+        if failed_required:
+            base['status'] = 'NOT_QUALIFIED'
+            base['reason'] = (
+                'Applicant did not meet all required section thresholds '
+                'for the selected program.'
+            )
+            return base
+
+        base['status'] = 'QUALIFIED'
+        base['reason'] = (
+            'Applicant met all required section thresholds '
+            'for the selected program.'
+        )
+        return base
+
+    @property
+    def qualification_status(self):
+        return self.qualification_details['status']
 
     def __str__(self):
         return (

@@ -653,6 +653,389 @@ class AuthService {
     );
   }
   // =========================================================
+  // OSAS - ADMISSION PROGRAM MASTER
+  // =========================================================
+
+  static Future<List<dynamic>> getAdmissionProgramMaster(
+    String token, {
+    int? departmentId,
+    bool? isActive,
+    bool? availableOnly,
+  }) async {
+    final params = <String, String>{};
+
+    if (departmentId != null) {
+      params['department'] = departmentId.toString();
+    }
+
+    if (isActive != null) {
+      params['is_active'] = isActive.toString();
+    }
+
+    if (availableOnly != null) {
+      params['available_only'] = availableOnly.toString();
+    }
+
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll('/accounts', '')}'
+      '/exams/admission-program-master/',
+    ).replace(
+      queryParameters: params.isEmpty ? null : params,
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return List<dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(
+        data,
+        'Failed to load master program list.',
+      ),
+    );
+  }
+
+  // =========================================================
+  // OSAS - ADMISSION PROGRAMS
+  // =========================================================
+
+  static Future<List<dynamic>> getAdmissionPrograms(
+    String token, {
+    int? departmentId,
+    bool? isActive,
+  }) async {
+    final params = <String, String>{};
+
+    if (departmentId != null) {
+      params['department'] = departmentId.toString();
+    }
+
+    if (isActive != null) {
+      params['is_active'] = isActive.toString();
+    }
+
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll('/accounts', '')}/exams/admission-programs/',
+    ).replace(queryParameters: params.isEmpty ? null : params);
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return List<dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to load admission programs.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> createAdmissionProgram(
+    String token, {
+    required int masterProgramId,
+    String description = '',
+    bool isActive = true,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}/exams/admission-programs/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'master_program': masterProgramId,
+        'description': description,
+        'is_active': isActive,
+      }),
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 201) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to create admission program.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> updateAdmissionProgram(
+    String token,
+    int programId, {
+    required int masterProgramId,
+    String description = '',
+    required bool isActive,
+  }) async {
+    final response = await http.patch(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission-programs/$programId/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'master_program': masterProgramId,
+        'description': description,
+        'is_active': isActive,
+      }),
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to update admission program.'),
+    );
+  }
+
+  static Future<void> deleteAdmissionProgram(
+    String token,
+    int programId,
+  ) async {
+    final response = await http.delete(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission-programs/$programId/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 204) {
+      return;
+    }
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to delete admission program.'),
+    );
+  }
+
+  // =========================================================
+  // OSAS - PROGRAM QUALIFICATION CRITERIA
+  // =========================================================
+
+  static Future<List<dynamic>> getAdmissionProgramCriteria(
+    String token, {
+    int? programId,
+    int? examId,
+  }) async {
+    final params = <String, String>{};
+
+    if (programId != null) {
+      params['program'] = programId.toString();
+    }
+
+    if (examId != null) {
+      params['exam'] = examId.toString();
+    }
+
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll('/accounts', '')}'
+      '/exams/admission-program-criteria/',
+    ).replace(queryParameters: params.isEmpty ? null : params);
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return List<dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to load qualification criteria.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>>
+      createAdmissionProgramCriterion(
+    String token, {
+    required int programId,
+    required int sectionId,
+    required double minimumPercentage,
+    bool isRequired = true,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission-program-criteria/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'program': programId,
+        'section': sectionId,
+        'minimum_percentage': minimumPercentage,
+        'is_required': isRequired,
+      }),
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 201) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to create qualification criterion.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>>
+      updateAdmissionProgramCriterion(
+    String token,
+    int criterionId, {
+    required int programId,
+    required int sectionId,
+    required double minimumPercentage,
+    required bool isRequired,
+  }) async {
+    final response = await http.patch(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission-program-criteria/$criterionId/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'program': programId,
+        'section': sectionId,
+        'minimum_percentage': minimumPercentage,
+        'is_required': isRequired,
+      }),
+    );
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to update qualification criterion.'),
+    );
+  }
+
+  static Future<void> deleteAdmissionProgramCriterion(
+    String token,
+    int criterionId,
+  ) async {
+    final response = await http.delete(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission-program-criteria/$criterionId/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 204) {
+      return;
+    }
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to delete qualification criterion.'),
+    );
+  }
+
+  // =========================================================
   // ADMISSION EXAMS
   // =========================================================
 
@@ -709,6 +1092,52 @@ class AuthService {
     throw Exception(
       'Failed to create exam: '
       '${response.body}',
+    );
+  }
+
+  static Future<List<int>> generateAdmissionQuestionnaire(
+    String token, {
+    required int examId,
+    required int copies,
+    required String header,
+    required String paperTitle,
+    required String subtitle,
+    required String instructions,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/questionnaire/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'copies': copies,
+        'header': header,
+        'paper_title': paperTitle,
+        'subtitle': subtitle,
+        'instructions': instructions,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return response.bodyBytes;
+    }
+
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to generate questionnaire.',
     );
   }
 
@@ -1235,6 +1664,7 @@ class AuthService {
   static Future<Map<String, dynamic>> applyToAdmissionIntake(
     String token,
     int intakeId,
+    int programId,
   ) async {
     final response = await http.post(
       Uri.parse('$baseUrl/admission-intakes/$intakeId/apply/'),
@@ -1242,6 +1672,9 @@ class AuthService {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       },
+      body: jsonEncode({
+        'program': programId,
+      }),
     );
 
     dynamic data;

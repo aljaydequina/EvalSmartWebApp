@@ -20,8 +20,20 @@ from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    PageBreak,
+    KeepTogether,
+)
+
+from xml.sax.saxutils import escape
 
 import math
 
@@ -42,6 +54,9 @@ from .models import (
     AdmissionResult,
     AdmissionExamSection,
     AdmissionResultAnswer,
+    AdmissionProgramMaster,
+    AdmissionProgram,
+    AdmissionProgramQualificationCriterion,
 
     # Academic
     AcademicTest,
@@ -63,6 +78,9 @@ from .serializers import (
     AdmissionResultSerializer,
     ApplicantAdmissionResultSerializer,
     AdmissionExamSectionSerializer,
+    AdmissionProgramMasterSerializer,
+    AdmissionProgramSerializer,
+    AdmissionProgramQualificationCriterionSerializer,
 
     # Academic
     AcademicTestSerializer,
@@ -612,6 +630,353 @@ class AdmissionIntakeDetailView(
     )
 
 # =========================================================
+# ADMISSION PROGRAM MASTER LIST / CREATE
+# =========================================================
+
+class AdmissionProgramMasterListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionProgramMasterSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        queryset = (
+            AdmissionProgramMaster.objects
+            .select_related(
+                'department'
+            )
+            .all()
+        )
+
+        department_id = (
+            self.request
+            .query_params
+            .get(
+                'department'
+            )
+        )
+
+        is_active = (
+            self.request
+            .query_params
+            .get(
+                'is_active'
+            )
+        )
+
+        available_only = (
+            self.request
+            .query_params
+            .get(
+                'available_only'
+            )
+        )
+
+        if department_id:
+            queryset = queryset.filter(
+                department_id=department_id
+            )
+
+        if is_active is not None:
+            normalized = (
+                str(is_active)
+                .strip()
+                .lower()
+            )
+
+            if normalized in [
+                'true',
+                '1',
+                'yes',
+            ]:
+                queryset = queryset.filter(
+                    is_active=True
+                )
+
+            elif normalized in [
+                'false',
+                '0',
+                'no',
+            ]:
+                queryset = queryset.filter(
+                    is_active=False
+                )
+
+        if available_only is not None:
+            normalized_available = (
+                str(available_only)
+                .strip()
+                .lower()
+            )
+
+            if normalized_available in [
+                'true',
+                '1',
+                'yes',
+            ]:
+                queryset = queryset.exclude(
+                    admission_programs__isnull=False
+                )
+
+        return queryset.order_by(
+            'department__code',
+            'name',
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM MASTER DETAIL / EDIT / DELETE
+# =========================================================
+
+class AdmissionProgramMasterDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionProgramMasterSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    queryset = (
+        AdmissionProgramMaster.objects
+        .select_related(
+            'department'
+        )
+        .all()
+    )
+
+
+# =========================================================
+# ADMISSION PROGRAM LIST / CREATE
+# =========================================================
+
+class AdmissionProgramListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionProgramSerializer
+    )
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            permission_classes = [
+                IsOSASOrAdmin,
+            ]
+        else:
+            permission_classes = [
+                permissions.IsAuthenticated,
+            ]
+
+        return [
+            permission()
+            for permission in permission_classes
+        ]
+
+    def get_queryset(self):
+        queryset = (
+            AdmissionProgram.objects
+            .select_related(
+                'master_program',
+                'department'
+            )
+            .prefetch_related(
+                'qualification_criteria',
+                'qualification_criteria__section',
+                'qualification_criteria__section__exam',
+            )
+            .all()
+        )
+
+        department_id = (
+            self.request
+            .query_params
+            .get(
+                'department'
+            )
+        )
+
+        is_active = (
+            self.request
+            .query_params
+            .get(
+                'is_active'
+            )
+        )
+
+        if department_id:
+            queryset = queryset.filter(
+                department_id=department_id
+            )
+
+        user = self.request.user
+
+        if (
+            getattr(user, 'role', None)
+            == User.Role.APPLICANT
+        ):
+            # Applicants may only see programs that
+            # OSAS/Admin has made active for admission.
+            queryset = queryset.filter(
+                is_active=True
+            )
+
+        elif is_active is not None:
+            normalized = (
+                str(is_active)
+                .strip()
+                .lower()
+            )
+
+            if normalized in [
+                'true',
+                '1',
+                'yes',
+            ]:
+                queryset = queryset.filter(
+                    is_active=True
+                )
+
+            elif normalized in [
+                'false',
+                '0',
+                'no',
+            ]:
+                queryset = queryset.filter(
+                    is_active=False
+                )
+
+        return queryset.order_by(
+            'department__code',
+            'code',
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM DETAIL / EDIT / DELETE
+# =========================================================
+
+class AdmissionProgramDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionProgramSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    queryset = (
+        AdmissionProgram.objects
+        .select_related(
+            'master_program',
+            'department'
+        )
+        .prefetch_related(
+            'qualification_criteria',
+            'qualification_criteria__section',
+            'qualification_criteria__section__exam',
+        )
+        .all()
+    )
+
+
+# =========================================================
+# ADMISSION PROGRAM QUALIFICATION CRITERIA LIST / CREATE
+# =========================================================
+
+class AdmissionProgramQualificationCriterionListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = (
+        AdmissionProgramQualificationCriterionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get_queryset(self):
+        queryset = (
+            AdmissionProgramQualificationCriterion.objects
+            .select_related(
+                'program',
+                'program__department',
+                'section',
+                'section__exam',
+            )
+            .all()
+        )
+
+        program_id = (
+            self.request
+            .query_params
+            .get(
+                'program'
+            )
+        )
+
+        exam_id = (
+            self.request
+            .query_params
+            .get(
+                'exam'
+            )
+        )
+
+        if program_id:
+            queryset = queryset.filter(
+                program_id=program_id
+            )
+
+        if exam_id:
+            queryset = queryset.filter(
+                section__exam_id=exam_id
+            )
+
+        return queryset.order_by(
+            'program__code',
+            'section__exam__title',
+            'section__order',
+            'section__title',
+        )
+
+
+# =========================================================
+# ADMISSION PROGRAM QUALIFICATION CRITERION DETAIL
+# =========================================================
+
+class AdmissionProgramQualificationCriterionDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = (
+        AdmissionProgramQualificationCriterionSerializer
+    )
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    queryset = (
+        AdmissionProgramQualificationCriterion.objects
+        .select_related(
+            'program',
+            'program__department',
+            'section',
+            'section__exam',
+        )
+        .all()
+    )
+
+
+# =========================================================
 # ADMISSION EXAM LIST / CREATE
 # =========================================================
 
@@ -982,12 +1347,19 @@ class AdmissionResultListCreateView(
     ]
 
     def get_queryset(self):
-
         queryset = (
             AdmissionResult.objects
             .select_related(
                 'exam',
+                'exam__intake',
                 'applicant',
+            )
+            .prefetch_related(
+                'answers',
+                'answers__question',
+                'answers__question__section',
+                'exam__sections',
+                'exam__questions',
             )
             .all()
         )
@@ -995,55 +1367,57 @@ class AdmissionResultListCreateView(
         exam_id = (
             self.request
             .query_params
-            .get(
-                'exam'
-            )
-        )
-
-        result_status = (
-            self.request
-            .query_params
-            .get(
-                'status'
-            )
+            .get('exam')
         )
 
         if exam_id:
-            queryset = (
-                queryset.filter(
-                    exam_id=
-                        exam_id
-                )
-            )
-
-        if (
-            result_status
-            == 'QUALIFIED'
-        ):
-            queryset = (
-                queryset.filter(
-                    score__gte=
-                        models.F(
-                            'exam__qualifying_score'
-                        )
-                )
-            )
-
-        elif (
-            result_status
-            == 'NOT_QUALIFIED'
-        ):
-            queryset = (
-                queryset.filter(
-                    score__lt=
-                        models.F(
-                            'exam__qualifying_score'
-                        )
-                )
+            queryset = queryset.filter(
+                exam_id=exam_id
             )
 
         return queryset.order_by(
             '-processed_at'
+        )
+
+    def list(
+        self,
+        request,
+        *args,
+        **kwargs,
+    ):
+        queryset = list(
+            self.filter_queryset(
+                self.get_queryset()
+            )
+        )
+
+        result_status = (
+            request.query_params
+            .get('status')
+        )
+
+        if result_status:
+            normalized_status = (
+                str(result_status)
+                .strip()
+                .upper()
+            )
+
+            queryset = [
+                result
+                for result in queryset
+                if result.qualification_status
+                == normalized_status
+            ]
+
+        serializer = self.get_serializer(
+            queryset,
+            many=True,
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK,
         )
 
 class AdmissionResultDetailView(
@@ -1063,11 +1437,15 @@ class AdmissionResultDetailView(
             AdmissionResult.objects
             .select_related(
                 'exam',
+                'exam__intake',
                 'applicant',
             )
             .prefetch_related(
                 'answers',
                 'answers__question',
+                'answers__question__section',
+                'exam__sections',
+                'exam__questions',
             )
             .all()
         )
@@ -1260,7 +1638,15 @@ class ApplicantAdmissionResultListView(
             )
             .select_related(
                 'exam',
+                'exam__intake',
                 'applicant',
+            )
+            .prefetch_related(
+                'answers',
+                'answers__question',
+                'answers__question__section',
+                'exam__sections',
+                'exam__questions',
             )
             .order_by(
                 '-processed_at'
@@ -1848,6 +2234,327 @@ class AdmissionExamBookScheduleView(
             response_data,
             status=status.HTTP_201_CREATED,
         )
+
+# =========================================================
+# ADMISSION QUESTIONNAIRE PDF
+# =========================================================
+
+
+def _build_admission_questionnaire_pdf(
+    *,
+    exam,
+    questions,
+    copies,
+    header,
+    paper_title,
+    subtitle,
+    instructions,
+):
+    """
+    Build generic question booklets only.
+
+    This output intentionally contains NO name field, NO answer key,
+    NO correct-answer field, NO QR code, and NO OMR answer bubbles. It is
+    separate from the OMR answer sheet so OSAS can print any number of
+    questionnaire copies needed.
+    """
+
+    buffer = BytesIO()
+
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=18 * mm,
+        leftMargin=18 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
+        title=f'{exam.title} Questionnaire',
+        author='EvalSmart',
+    )
+
+    styles = getSampleStyleSheet()
+
+    header_style = ParagraphStyle(
+        'AdmissionQuestionnaireHeader',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=12,
+        leading=15,
+        alignment=TA_CENTER,
+        spaceAfter=4,
+    )
+
+    title_style = ParagraphStyle(
+        'AdmissionQuestionnaireTitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=14,
+        leading=17,
+        alignment=TA_CENTER,
+        spaceAfter=4,
+    )
+
+    subtitle_style = ParagraphStyle(
+        'AdmissionQuestionnaireSubtitle',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        alignment=TA_CENTER,
+        spaceAfter=12,
+    )
+
+    info_style = ParagraphStyle(
+        'AdmissionQuestionnaireInfo',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        spaceAfter=4,
+    )
+
+    instruction_style = ParagraphStyle(
+        'AdmissionQuestionnaireInstructions',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        spaceAfter=12,
+    )
+
+    section_style = ParagraphStyle(
+        'AdmissionQuestionnaireSection',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=11,
+        leading=14,
+        spaceBefore=10,
+        spaceAfter=7,
+    )
+
+    question_style = ParagraphStyle(
+        'AdmissionQuestionnaireQuestion',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9.5,
+        leading=13,
+        spaceAfter=4,
+    )
+
+    choice_style = ParagraphStyle(
+        'AdmissionQuestionnaireChoice',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        leftIndent=12,
+        spaceAfter=2,
+    )
+
+    story = []
+
+    for copy_index in range(copies):
+        if copy_index > 0:
+            story.append(PageBreak())
+
+        story.append(Paragraph(escape(header), header_style))
+        story.append(Paragraph(escape(paper_title), title_style))
+
+        if subtitle:
+            story.append(Paragraph(escape(subtitle), subtitle_style))
+
+        story.append(
+            Paragraph(
+                f'<b>Exam:</b> {escape(str(exam.title))}',
+                info_style,
+            )
+        )
+        story.append(Spacer(1, 3 * mm))
+
+        if instructions:
+            story.append(
+                Paragraph(
+                    f'<b>Instructions:</b> {escape(instructions)}',
+                    instruction_style,
+                )
+            )
+
+        current_section_id = object()
+
+        for question in questions:
+            section = getattr(question, 'section', None)
+            section_id = getattr(section, 'id', None)
+
+            if section_id != current_section_id:
+                current_section_id = section_id
+
+                if section is not None:
+                    section_title = (
+                        getattr(section, 'title', '')
+                        or 'Exam Section'
+                    )
+                    story.append(
+                        Paragraph(
+                            escape(str(section_title)),
+                            section_style,
+                        )
+                    )
+
+                    section_instructions = (
+                        getattr(section, 'instructions', '')
+                        or ''
+                    ).strip()
+
+                    if section_instructions:
+                        story.append(
+                            Paragraph(
+                                escape(section_instructions),
+                                instruction_style,
+                            )
+                        )
+
+            question_number = getattr(question, 'order', None) or ''
+            question_text = getattr(question, 'question_text', '') or ''
+
+            question_block = [
+                Paragraph(
+                    f'{escape(str(question_number))}. '
+                    f'{escape(str(question_text))}',
+                    question_style,
+                ),
+                Paragraph(
+                    f'A. {escape(str(getattr(question, "choice_a", "") or ""))}',
+                    choice_style,
+                ),
+                Paragraph(
+                    f'B. {escape(str(getattr(question, "choice_b", "") or ""))}',
+                    choice_style,
+                ),
+                Paragraph(
+                    f'C. {escape(str(getattr(question, "choice_c", "") or ""))}',
+                    choice_style,
+                ),
+                Paragraph(
+                    f'D. {escape(str(getattr(question, "choice_d", "") or ""))}',
+                    choice_style,
+                ),
+                Spacer(1, 2.5 * mm),
+            ]
+
+            # Keeps short items together when possible, while ReportLab may
+            # still split naturally if a very long question cannot fit.
+            story.append(KeepTogether(question_block))
+
+    document.build(story)
+    buffer.seek(0)
+    return buffer.getvalue()
+
+
+class GenerateAdmissionQuestionnaireView(
+    APIView
+):
+    """
+    Print any requested number of generic admission questionnaires.
+
+    The questionnaire is intentionally separate from the OMR answer sheet.
+    It includes only the questions and A-D choices; correct answers are never
+    printed in this applicant/examinee copy.
+    """
+
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def post(
+        self,
+        request,
+        exam_id,
+    ):
+        try:
+            exam = AdmissionExam.objects.get(
+                id=exam_id,
+            )
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        questions = list(
+            exam.questions
+            .select_related('section')
+            .all()
+            .order_by('order')
+        )
+
+        if not questions:
+            return Response(
+                {'error': 'This exam has no questions.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            copies = int(
+                request.data.get(
+                    'copies',
+                    1,
+                )
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Number of copies must be a whole number.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if copies < 1 or copies > 500:
+            return Response(
+                {
+                    'error':
+                        'Number of copies must be between 1 and 500.'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        header = (
+            request.data.get('header')
+            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
+        )
+        paper_title = (
+            request.data.get('paper_title')
+            or 'ADMISSION EXAMINATION QUESTIONNAIRE'
+        )
+        subtitle = (
+            request.data.get('subtitle')
+            or 'Office of Student Affairs and Services'
+        )
+        instructions = (
+            request.data.get('instructions')
+            or (
+                'Read each question carefully. '
+                'Record all answers on the separate OMR answer sheet.'
+            )
+        )
+
+        pdf_bytes = _build_admission_questionnaire_pdf(
+            exam=exam,
+            questions=questions,
+            copies=copies,
+            header=str(header).strip(),
+            paper_title=str(paper_title).strip(),
+            subtitle=str(subtitle).strip(),
+            instructions=str(instructions).strip(),
+        )
+
+        response = HttpResponse(
+            pdf_bytes,
+            content_type='application/pdf',
+        )
+        response['Content-Disposition'] = (
+            'attachment; '
+            f'filename="admission_exam_{exam.id}_questionnaire.pdf"'
+        )
+        response['X-EvalSmart-Copies'] = str(copies)
+        return response
 
 class GenerateAdmissionPaperView(
     APIView
