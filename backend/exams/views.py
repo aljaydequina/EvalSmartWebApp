@@ -16,8 +16,13 @@ from rest_framework import (
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.colors import HexColor
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     SimpleDocTemplate,
@@ -25,6 +30,8 @@ from reportlab.platypus import (
     Spacer,
     PageBreak,
     KeepTogether,
+    Image as PlatypusImage,
+    HRFlowable,
 )
 
 from xml.sax.saxutils import escape
@@ -40,6 +47,7 @@ from subjects.models import (
 
 from .models import (
     # Admission
+    SchoolBranding,
     AdmissionIntake,
     AdmissionExam,
     AdmissionExamSchedule,
@@ -64,6 +72,7 @@ from .models import (
 
 from .serializers import (
     # Admission
+    SchoolBrandingSerializer,
     AdmissionIntakeSerializer,
     AdmissionExamSerializer,
     AdmissionExamScheduleSerializer,
@@ -538,6 +547,75 @@ def _draw_answer_sheet(
 # ADMISSION EXAM
 # =========================================================
 # =========================================================
+
+
+
+# =========================================================
+# SCHOOL / INSTITUTION BRANDING
+# =========================================================
+
+def _get_school_branding():
+    return SchoolBranding.get_solo()
+
+
+def _branding_logo_path(branding):
+    if not branding.logo:
+        return None
+
+    try:
+        return branding.logo.path
+    except Exception:
+        return None
+
+
+class SchoolBrandingView(APIView):
+    permission_classes = [IsOSASOrAdmin]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_object(self):
+        return _get_school_branding()
+
+    def get(self, request):
+        branding = self.get_object()
+        serializer = SchoolBrandingSerializer(
+            branding,
+            context={'request': request},
+        )
+        return Response(serializer.data)
+
+    def patch(self, request):
+        branding = self.get_object()
+        serializer = SchoolBrandingSerializer(
+            branding,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        branding = serializer.save(updated_by=request.user)
+
+        remove_logo = str(
+            request.data.get('remove_logo', '')
+        ).strip().lower() in {'1', 'true', 'yes', 'on'}
+
+        if remove_logo and branding.logo:
+            branding.logo.delete(save=False)
+            branding.logo = None
+            branding.save(update_fields=['logo', 'updated_at'])
+
+        return Response(
+            SchoolBrandingSerializer(
+                branding,
+                context={'request': request},
+            ).data
+        )
+
+    def put(self, request):
+        return self.patch(request)
+
+    def post(self, request):
+        return self.patch(request)
+
 
 # =========================================================
 # ADMISSION INTAKE LIST / CREATE
@@ -2246,6 +2324,10 @@ def _build_admission_questionnaire_pdf(
     paper_title,
     subtitle,
     instructions,
+    academic_year='',
+    accent_hex='#7A0019',
+    logo_path=None,
+    footer_text='EvalSmart OMR-Based Examination System',
 ):
     """
     Build generic question booklets only.
@@ -2257,6 +2339,11 @@ def _build_admission_questionnaire_pdf(
     """
 
     buffer = BytesIO()
+
+    try:
+        accent = HexColor(accent_hex or '#7A0019')
+    except Exception:
+        accent = HexColor('#7A0019')
 
     document = SimpleDocTemplate(
         buffer,
@@ -2289,6 +2376,7 @@ def _build_admission_questionnaire_pdf(
         leading=17,
         alignment=TA_CENTER,
         spaceAfter=4,
+        textColor=accent,
     )
 
     subtitle_style = ParagraphStyle(
@@ -2299,6 +2387,17 @@ def _build_admission_questionnaire_pdf(
         leading=12,
         alignment=TA_CENTER,
         spaceAfter=12,
+    )
+
+    academic_year_style = ParagraphStyle(
+        'AdmissionQuestionnaireAcademicYear',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=8,
+        leading=10,
+        alignment=TA_CENTER,
+        textColor=accent,
+        spaceAfter=9,
     )
 
     info_style = ParagraphStyle(
@@ -2327,6 +2426,7 @@ def _build_admission_questionnaire_pdf(
         leading=14,
         spaceBefore=10,
         spaceAfter=7,
+        textColor=accent,
     )
 
     question_style = ParagraphStyle(
@@ -2354,11 +2454,39 @@ def _build_admission_questionnaire_pdf(
         if copy_index > 0:
             story.append(PageBreak())
 
+        if logo_path:
+            try:
+                logo = PlatypusImage(
+                    logo_path,
+                    width=16 * mm,
+                    height=16 * mm,
+                )
+                logo.hAlign = 'CENTER'
+                story.append(logo)
+                story.append(Spacer(1, 2 * mm))
+            except Exception:
+                pass
+
         story.append(Paragraph(escape(header), header_style))
         story.append(Paragraph(escape(paper_title), title_style))
 
         if subtitle:
             story.append(Paragraph(escape(subtitle), subtitle_style))
+
+        if academic_year:
+            story.append(
+                Paragraph(escape(str(academic_year)), academic_year_style)
+            )
+
+        story.append(
+            HRFlowable(
+                width='100%',
+                thickness=1.2,
+                color=accent,
+                spaceBefore=0,
+                spaceAfter=8,
+            )
+        )
 
         story.append(
             Paragraph(
@@ -2442,7 +2570,32 @@ def _build_admission_questionnaire_pdf(
             # still split naturally if a very long question cannot fit.
             story.append(KeepTogether(question_block))
 
-    document.build(story)
+    def draw_footer(pdf_canvas, doc):
+        pdf_canvas.saveState()
+        try:
+            pdf_canvas.setStrokeColor(accent)
+            pdf_canvas.setLineWidth(0.7)
+            pdf_canvas.line(18 * mm, 12 * mm, A4[0] - 18 * mm, 12 * mm)
+            pdf_canvas.setFillColorRGB(0.25, 0.25, 0.25)
+            pdf_canvas.setFont('Helvetica', 6.5)
+            pdf_canvas.drawString(
+                18 * mm,
+                8 * mm,
+                str(footer_text or 'EvalSmart'),
+            )
+            pdf_canvas.drawRightString(
+                A4[0] - 18 * mm,
+                8 * mm,
+                f'Page {doc.page}',
+            )
+        finally:
+            pdf_canvas.restoreState()
+
+    document.build(
+        story,
+        onFirstPage=draw_footer,
+        onLaterPages=draw_footer,
+    )
     buffer.seek(0)
     return buffer.getvalue()
 
@@ -2512,24 +2665,16 @@ class GenerateAdmissionQuestionnaireView(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        header = (
-            request.data.get('header')
-            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
-        )
-        paper_title = (
-            request.data.get('paper_title')
-            or 'ADMISSION EXAMINATION QUESTIONNAIRE'
-        )
-        subtitle = (
-            request.data.get('subtitle')
-            or 'Office of Student Affairs and Services'
-        )
+        branding = _get_school_branding()
+
+        # Institution identity is managed centrally in School Branding.
+        # Printing no longer asks OSAS to re-enter school/header details.
+        header = branding.school_name
+        paper_title = 'ADMISSION EXAMINATION QUESTIONNAIRE'
+        subtitle = branding.campus_name
         instructions = (
-            request.data.get('instructions')
-            or (
-                'Read each question carefully. '
-                'Record all answers on the separate OMR answer sheet.'
-            )
+            'Read each question carefully. '
+            'Record all answers on the separate OMR answer sheet.'
         )
 
         pdf_bytes = _build_admission_questionnaire_pdf(
@@ -2540,6 +2685,10 @@ class GenerateAdmissionQuestionnaireView(
             paper_title=str(paper_title).strip(),
             subtitle=str(subtitle).strip(),
             instructions=str(instructions).strip(),
+            academic_year=branding.academic_year,
+            accent_hex=branding.accent_color,
+            logo_path=_branding_logo_path(branding),
+            footer_text=branding.footer_text,
         )
 
         response = HttpResponse(
@@ -2612,18 +2761,13 @@ class GenerateAdmissionPaperView(
         )
         schedule = booking.schedule if booking else None
 
-        header = (
-            request.data.get('header')
-            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
-        )
+        branding = _get_school_branding()
+        header = branding.school_name
         paper_title = (
             request.data.get('paper_title')
             or 'ADMISSION EXAMINATION'
         )
-        subtitle = (
-            request.data.get('subtitle')
-            or 'Office of Student Affairs and Services'
-        )
+        subtitle = branding.campus_name
         instructions = (
             request.data.get('instructions')
             or (
@@ -2649,6 +2793,10 @@ class GenerateAdmissionPaperView(
                 paper_title=paper_title,
                 subtitle=subtitle,
                 instructions=instructions,
+                academic_year=branding.academic_year,
+                accent_hex=branding.accent_color,
+                logo_path=_branding_logo_path(branding),
+                footer_text=branding.footer_text,
             )
         except ValueError as exc:
             return Response(
@@ -2676,6 +2824,14 @@ class GenerateAdmissionPaperView(
 class GenerateAdmissionBatchPaperView(
     APIView
 ):
+    """
+    Generate generic OMR answer-sheet copies for one admission schedule.
+
+    Sheets are not personalized. The examinee writes their name and shades
+    their Applicant ID on every page. The machine form code still identifies
+    the exam, schedule, and page so the mobile scanner can validate the sheet.
+    """
+
     permission_classes = [
         IsOSASOrAdmin,
     ]
@@ -2715,40 +2871,34 @@ class GenerateAdmissionBatchPaperView(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        bookings = list(
-            schedule.bookings
-            .select_related('applicant')
-            .order_by(
-                'applicant__last_name',
-                'applicant__first_name',
-                'applicant__username',
-            )
-        )
-
-        if not bookings:
+        booked_count = schedule.bookings.count()
+        if booked_count < 1:
             return Response(
                 {'error': 'No applicants are booked in this batch.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        header = (
-            request.data.get('header')
-            or 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION'
-        )
-        paper_title = (
-            request.data.get('paper_title')
-            or 'ADMISSION EXAMINATION'
-        )
-        subtitle = (
-            request.data.get('subtitle')
-            or 'Office of Student Affairs and Services'
-        )
-        instructions = (
-            request.data.get('instructions')
-            or (
-                'Shade only one answer for each item. '
-                'Make sure the mark is dark and completely fills the circle.'
+        try:
+            copies = int(request.data.get('copies', booked_count))
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Number of copies must be a whole number.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
+
+        if copies < 1 or copies > 500:
+            return Response(
+                {'error': 'Number of copies must be between 1 and 500.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        branding = _get_school_branding()
+        header = branding.school_name
+        paper_title = 'ADMISSION EXAMINATION'
+        subtitle = branding.campus_name
+        instructions = (
+            'Use black or blue pen only. Write your name clearly, shade your '
+            'Applicant ID carefully, and shade only one answer for each item.'
         )
 
         buffer = BytesIO()
@@ -2758,20 +2908,24 @@ class GenerateAdmissionBatchPaperView(
         )
 
         try:
-            for index, booking in enumerate(bookings):
-                if index > 0:
+            for copy_index in range(copies):
+                if copy_index > 0:
                     pdf.showPage()
 
                 draw_admission_omr_pages(
                     pdf,
                     exam=exam,
-                    applicant=booking.applicant,
+                    applicant=None,
                     questions=questions,
                     schedule=schedule,
                     header=header,
                     paper_title=paper_title,
                     subtitle=subtitle,
                     instructions=instructions,
+                    academic_year=branding.academic_year,
+                    accent_hex=branding.accent_color,
+                    logo_path=_branding_logo_path(branding),
+                    footer_text=branding.footer_text,
                 )
         except ValueError as exc:
             return Response(
@@ -2788,8 +2942,10 @@ class GenerateAdmissionBatchPaperView(
         )
         response['Content-Disposition'] = (
             'attachment; '
-            f'filename="admission_batch_{schedule.id}.pdf"'
+            f'filename="admission_batch_{schedule.id}_omr.pdf"'
         )
+        response['X-EvalSmart-Copies'] = str(copies)
+        response['X-EvalSmart-Booked-Applicants'] = str(booked_count)
         return response
 
 # =========================================================

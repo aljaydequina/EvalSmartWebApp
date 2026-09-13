@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
@@ -8,8 +9,8 @@ import 'package:evalsmart_app/screens/admission/osas_settings.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:evalsmart_app/screens/admission/applicant_verification.dart';
 import 'package:evalsmart_app/screens/admission/admission_intakes.dart';
-import 'package:evalsmart_app/screens/admission/admission_scanner.dart';
 import 'package:evalsmart_app/screens/admission/admission_programs.dart';
+import 'package:evalsmart_app/screens/admission/admission_scanner.dart';
 
 class OsasDashboard extends StatefulWidget {
   final String username;
@@ -27,6 +28,11 @@ class OsasDashboard extends StatefulWidget {
 
 class _OsasDashboardState extends State<OsasDashboard> {
   String _selectedMenu = 'Dashboard';
+
+  bool get _isMobilePlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   int _activeExams = 0;
   int _totalApplicants = 0;
@@ -157,6 +163,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
         );
 
       case 'OMR Scanner':
+        if (!_isMobilePlatform) {
+          return _buildDashboardHome();
+        }
         return AdmissionScannerScreen(token: widget.token);
 
       case 'Settings':
@@ -242,14 +251,15 @@ class _OsasDashboardState extends State<OsasDashboard> {
           _sidebarItem(Icons.assignment_outlined, 'Admission Exams'),
 
           _sidebarItem(Icons.school_outlined, 'Admission Programs'),
-          
+
           _sidebarItem(Icons.description_outlined, 'Admission Applications'),
 
           _sidebarItem(Icons.how_to_reg_outlined, 'Applicant Verification'),
 
           _sidebarItem(Icons.fact_check_outlined, 'Applicant Results'),
 
-          _sidebarItem(Icons.document_scanner_outlined, 'OMR Scanner'),
+          if (_isMobilePlatform)
+            _sidebarItem(Icons.document_scanner_outlined, 'OMR Scanner'),
 
           _sidebarItem(Icons.settings_outlined, 'Settings'),
 
@@ -529,13 +539,15 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   'View applicant scores and qualification status',
                   'Applicant Results',
                 ),
-                const SizedBox(height: 10),
-                _functionRow(
-                  Icons.document_scanner_outlined,
-                  'OMR Scanner',
-                  'Scan admission answer sheets and process results',
-                  'OMR Scanner',
-                ),
+                if (_isMobilePlatform) ...[
+                  const SizedBox(height: 10),
+                  _functionRow(
+                    Icons.document_scanner_outlined,
+                    'OMR Scanner',
+                    'Scan admission answer sheets and process results',
+                    'OMR Scanner',
+                  ),
+                ],
               ],
             )
           else
