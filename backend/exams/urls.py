@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     # ADMISSION
+    SchoolBrandingView,
     AdmissionIntakeListCreateView,
     AdmissionIntakeDetailView,
 
@@ -90,6 +91,16 @@ urlpatterns = [
     # ADMISSION
     # =========================================================
     # =========================================================
+
+    # =========================================================
+    # SCHOOL / INSTITUTION BRANDING
+    # =========================================================
+
+    path(
+        'school-branding/',
+        SchoolBrandingView.as_view(),
+        name='school-branding',
+    ),
 
     # =========================================================
 # ADMISSION INTAKES

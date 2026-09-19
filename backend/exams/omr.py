@@ -1,14 +1,19 @@
 import math
+from datetime import date
 
 import cv2
 import numpy as np
 
+from reportlab.lib.colors import HexColor, black, white
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
 
 
-OMR_ITEMS_PER_PAGE = 40
-OMR_ROWS_PER_COLUMN = 20
-OMR_ANSWER_COLUMNS = 2
+# One A4 page holds 100 answers in four columns of 25.
+# A 200-item admission exam therefore uses two pages.
+OMR_ITEMS_PER_PAGE = 100
+OMR_ROWS_PER_COLUMN = 25
+OMR_ANSWER_COLUMNS = 4
 OMR_APP_ID_DIGITS = 10
 
 OMR_CANONICAL_WIDTH = 1240
@@ -17,35 +22,45 @@ OMR_CANONICAL_HEIGHT = 1754
 # ReportLab A4 points. Keep every scanner coordinate derived from these values.
 PAGE_WIDTH_PT, PAGE_HEIGHT_PT = A4
 
-# Registration marks.
+# Registration marks. These are intentionally plain black squares, not QR codes.
 REG_MARK_SIZE_PT = 14
 REG_LEFT_X_PT = 26
 REG_RIGHT_X_PT = PAGE_WIDTH_PT - 26 - REG_MARK_SIZE_PT
 REG_BOTTOM_Y_PT = 26
 REG_TOP_Y_PT = PAGE_HEIGHT_PT - 26 - REG_MARK_SIZE_PT
 
-# Machine-readable form code.
+# Machine-readable form code used by the scanner to identify exam, schedule,
+# and page. It is intentionally kept small in the footer and is NOT a QR code.
 FORM_CODE_BITS = 48
-FORM_CODE_START_X_PT = 86
-FORM_CODE_Y_PT = PAGE_HEIGHT_PT - 184
-FORM_CODE_CELL_PT = 5.2
-FORM_CODE_SPACING_PT = 8.5
+FORM_CODE_START_X_PT = 88
+FORM_CODE_Y_PT = 72
+FORM_CODE_CELL_PT = 4.8
+FORM_CODE_SPACING_PT = 8.3
 
-# Applicant ID grid.
-APP_ID_START_X_PT = 86
-APP_ID_TOP_Y_PT = PAGE_HEIGHT_PT - 224
-APP_ID_COL_SPACING_PT = 18.5
-APP_ID_ROW_SPACING_PT = 10.0
-APP_ID_BUBBLE_RADIUS_PT = 3.2
+# Applicant ID grid. The applicant shades this manually on EVERY page so each
+# page can be scanned independently.
+APP_ID_START_X_PT = 80
+APP_ID_TOP_Y_PT = 642
+APP_ID_COL_SPACING_PT = 23.0
+APP_ID_ROW_SPACING_PT = 7.0
+APP_ID_BUBBLE_RADIUS_PT = 3.0
 
-# Answers.
-ANSWER_START_Y_PT = PAGE_HEIGHT_PT - 388
-ANSWER_ROW_SPACING_PT = 19.0
-ANSWER_BUBBLE_RADIUS_PT = 5.2
-ANSWER_BLOCK_X_PT = (58, 314)
-ANSWER_BUBBLE_OFFSETS_PT = (48, 73, 98, 123)
+# Answers: up to four columns. The number of active columns and rows per
+# column are calculated per page so shorter exams use the available width
+# instead of leaving unused columns on the right. A full 100-item page remains
+# four columns x 25 rows.
+ANSWER_START_Y_PT = 526
+ANSWER_ROW_SPACING_PT = 16.2
+ANSWER_BUBBLE_RADIUS_PT = 4.0
+ANSWER_BUBBLE_OFFSETS_PT = (46, 64, 82, 100)
+ANSWER_LAYOUT_LEFT_PT = 38
+ANSWER_LAYOUT_RIGHT_PT = 40
 
 ANSWER_LABELS = ('A', 'B', 'C', 'D')
+
+# Formal template defaults. These can later be sourced from a school branding
+# settings model without changing the scanner geometry.
+DEFAULT_ACCENT_HEX = '#7A0019'
 
 
 class OMRScanError(Exception):
@@ -205,67 +220,145 @@ def _normalized_applicant_digits(applicant_id):
     return text.zfill(OMR_APP_ID_DIGITS)
 
 
-def _draw_applicant_id_grid(pdf, applicant_id):
-    digits = _normalized_applicant_digits(applicant_id)
+def _draw_applicant_id_grid(pdf, applicant_id=None):
+    """
+    Draw a BLANK 10-digit Applicant ID grid.
 
-    pdf.setFont('Helvetica-Bold', 8)
-    pdf.drawString(
-        50,
-        APP_ID_TOP_Y_PT + 15,
-        'APPLICANT ID',
-    )
+    applicant_id is intentionally ignored. The answer sheet must stay generic:
+    applicants shade their own ID instead of receiving a personalized sheet.
+    The parameter is kept for backward compatibility with existing callers.
+    """
+    pdf.setFillColor(black)
+    pdf.setStrokeColor(black)
 
     pdf.setFont('Helvetica', 5.5)
     for column in range(OMR_APP_ID_DIGITS):
         x = APP_ID_START_X_PT + (column * APP_ID_COL_SPACING_PT)
         pdf.drawCentredString(
             x,
-            APP_ID_TOP_Y_PT + 15,
+            APP_ID_TOP_Y_PT + 8,
             str(column + 1),
         )
 
     for digit in range(10):
         y = APP_ID_TOP_Y_PT - (digit * APP_ID_ROW_SPACING_PT)
-        pdf.setFont('Helvetica', 5.5)
+        pdf.setFont('Helvetica-Bold', 5.8)
         pdf.drawRightString(
-            APP_ID_START_X_PT - 10,
+            APP_ID_START_X_PT - 12,
             y - 2,
             str(digit),
         )
 
         for column in range(OMR_APP_ID_DIGITS):
             x = APP_ID_START_X_PT + (column * APP_ID_COL_SPACING_PT)
-            should_fill = int(digits[column]) == digit
             pdf.circle(
                 x,
                 y,
                 APP_ID_BUBBLE_RADIUS_PT,
                 stroke=1,
-                fill=1 if should_fill else 0,
+                fill=0,
             )
+
+def _answer_page_layout(page_question_count):
+    """Return responsive scanner-safe geometry for one answer page.
+
+    The layout expands across the page instead of reserving four fixed columns.
+    We aim for roughly 15 rows per column, up to four columns, then increase
+    the row count as needed. This makes a 50-item sheet use all four columns
+    instead of leaving the right half blank. The row spacing also expands for
+    shorter pages so the answer area feels balanced.
+
+    Examples:
+      10 questions -> 1 column x 10 rows
+      25 questions -> 2 columns x 13 rows
+      40 questions -> 3 columns x 14 rows
+      50 questions -> 4 columns x 13 rows
+      75 questions -> 4 columns x 19 rows
+      100 questions -> 4 columns x 25 rows
+
+    The scanner uses this exact helper, keeping printed and scanned coordinates
+    synchronized for every supported question count.
+    """
+    count = max(0, min(int(page_question_count or 0), OMR_ITEMS_PER_PAGE))
+    if count == 0:
+        return [], 0, ANSWER_ROW_SPACING_PT
+
+    target_rows = 15
+    column_count = min(
+        OMR_ANSWER_COLUMNS,
+        max(1, math.ceil(count / target_rows)),
+    )
+    rows_per_column = math.ceil(count / column_count)
+
+    max_offset = max(ANSWER_BUBBLE_OFFSETS_PT)
+    min_base = ANSWER_LAYOUT_LEFT_PT
+    max_base = PAGE_WIDTH_PT - ANSWER_LAYOUT_RIGHT_PT - max_offset
+
+    if column_count == 1:
+        positions = [(min_base + max_base) / 2.0]
+    else:
+        spacing = (max_base - min_base) / (column_count - 1)
+        positions = [
+            min_base + (index * spacing)
+            for index in range(column_count)
+        ]
+
+    if rows_per_column <= 1:
+        row_spacing = ANSWER_ROW_SPACING_PT
+    else:
+        usable_height = 388.0
+        row_spacing = min(
+            30.0,
+            usable_height / (rows_per_column - 1),
+        )
+
+    return positions, rows_per_column, row_spacing
+
+def _answer_separator_positions(base_positions):
+    separators = []
+    for left_base, right_base in zip(base_positions, base_positions[1:]):
+        left_edge = left_base + max(ANSWER_BUBBLE_OFFSETS_PT)
+        right_edge = right_base + 27
+        separators.append((left_edge + right_edge) / 2.0)
+    return separators
 
 
 def _draw_answer_block_headers(pdf, base_x):
-    pdf.setFont('Helvetica-Bold', 7.5)
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica-Bold', 7.2)
     for offset, label in zip(ANSWER_BUBBLE_OFFSETS_PT, ANSWER_LABELS):
         pdf.drawCentredString(
             base_x + offset,
-            ANSWER_START_Y_PT + 15,
+            ANSWER_START_Y_PT + 14,
             label,
         )
 
 
-def _draw_question_answer_row(pdf, question, local_index):
-    column = local_index // OMR_ROWS_PER_COLUMN
-    row = local_index % OMR_ROWS_PER_COLUMN
+def _draw_question_answer_row(
+    pdf,
+    question,
+    local_index,
+    page_question_count,
+):
+    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+        page_question_count
+    )
+    if not base_positions or rows_per_column <= 0:
+        return
 
-    base_x = ANSWER_BLOCK_X_PT[column]
-    y = ANSWER_START_Y_PT - (row * ANSWER_ROW_SPACING_PT)
+    column = local_index // rows_per_column
+    row = local_index % rows_per_column
 
-    pdf.setFont('Helvetica', 7.5)
+    base_x = base_positions[column]
+    y = ANSWER_START_Y_PT - (row * row_spacing)
+
+    pdf.setFillColor(black)
+    pdf.setStrokeColor(black)
+    pdf.setLineWidth(0.7)
+    pdf.setFont('Helvetica-Bold', 6.4)
     pdf.drawRightString(
-        base_x + 24,
-        y - 2.3,
+        base_x + 27,
+        y - 2.1,
         f'{question.order}.',
     )
 
@@ -277,6 +370,72 @@ def _draw_question_answer_row(pdf, question, local_index):
             stroke=1,
             fill=0,
         )
+
+
+def _safe_accent_color(accent_hex):
+    try:
+        return HexColor(accent_hex or DEFAULT_ACCENT_HEX)
+    except Exception:
+        return HexColor(DEFAULT_ACCENT_HEX)
+
+
+def _draw_wrapped_lines(
+    pdf,
+    text,
+    *,
+    x,
+    y,
+    max_chars=42,
+    line_height=9,
+    max_lines=5,
+    font='Helvetica',
+    font_size=6.8,
+):
+    words = str(text or '').split()
+    lines = []
+    current = ''
+
+    for word in words:
+        candidate = f'{current} {word}'.strip()
+        if len(candidate) <= max_chars:
+            current = candidate
+        else:
+            if current:
+                lines.append(current)
+            current = word
+
+    if current:
+        lines.append(current)
+
+    lines = lines[:max_lines]
+
+    pdf.setFont(font, font_size)
+    for index, line in enumerate(lines):
+        pdf.drawString(
+            x,
+            y - (index * line_height),
+            line,
+        )
+
+
+def _draw_school_logo(pdf, logo_path, *, x=46, y=748, size=46):
+    if not logo_path:
+        return
+
+    try:
+        image = ImageReader(logo_path)
+        pdf.drawImage(
+            image,
+            x,
+            y,
+            width=size,
+            height=size,
+            preserveAspectRatio=True,
+            mask='auto',
+        )
+    except Exception:
+        # Branding must never prevent OMR generation.
+        return
 
 
 def _draw_omr_page(
@@ -292,54 +451,279 @@ def _draw_omr_page(
     paper_title,
     subtitle,
     instructions,
+    academic_year,
+    accent_hex,
+    logo_path,
+    footer_text,
 ):
     width, height = A4
     schedule_id = schedule.id if schedule is not None else 0
+    accent = _safe_accent_color(accent_hex)
 
+    # All scanner-critical geometry stays black.
     _draw_registration_marks(pdf)
 
+    # ---------------------------------------------------------
+    # FORMAL SCHOOL HEADER
+    # ---------------------------------------------------------
+    _draw_school_logo(
+        pdf,
+        logo_path,
+        x=48,
+        y=752,
+        size=44,
+    )
+
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica-Bold', 10.5)
+    pdf.drawCentredString(
+        width / 2,
+        810,
+        str(header).upper(),
+    )
+
+    pdf.setFont('Helvetica', 7.2)
+    pdf.drawCentredString(
+        width / 2,
+        797,
+        str(subtitle),
+    )
+
+    pdf.setStrokeColor(accent)
+    pdf.setLineWidth(1.2)
+    pdf.line(145, 787, width - 145, 787)
+
+    pdf.setFillColor(accent)
     pdf.setFont('Helvetica-Bold', 13)
-    pdf.drawCentredString(width / 2, height - 45, header)
+    pdf.drawCentredString(
+        width / 2,
+        769,
+        str(paper_title).upper(),
+    )
 
-    pdf.setFont('Helvetica-Bold', 11)
-    pdf.drawCentredString(width / 2, height - 64, paper_title)
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica-Bold', 9)
+    pdf.drawCentredString(
+        width / 2,
+        754,
+        'OMR ANSWER SHEET',
+    )
 
-    pdf.setFont('Helvetica', 8.5)
-    pdf.drawCentredString(width / 2, height - 80, subtitle)
+    pdf.setFont('Helvetica', 7)
+    pdf.drawCentredString(
+        width / 2,
+        742,
+        str(academic_year),
+    )
 
-    applicant_name = (
-        f'{(applicant.first_name or "").strip()} '
-        f'{(applicant.last_name or "").strip()}'
-    ).strip() or applicant.username
+    badge_x = width - 116
+    badge_y = 770
+    pdf.setFillColor(accent)
+    pdf.roundRect(
+        badge_x,
+        badge_y,
+        76,
+        18,
+        2,
+        stroke=0,
+        fill=1,
+    )
+    pdf.setFillColor(white)
+    pdf.setFont('Helvetica-Bold', 6.5)
+    pdf.drawCentredString(
+        badge_x + 38,
+        badge_y + 6,
+        f'PAGE {page_number} OF {total_pages}',
+    )
 
-    pdf.setFont('Helvetica', 8)
-    pdf.drawString(50, height - 105, f'Exam: {exam.title}')
-    pdf.drawString(50, height - 119, f'Applicant: {applicant_name}')
-    pdf.drawString(50, height - 133, f'Applicant ID: {applicant.id}')
+    # Blank name field - never pre-filled.
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica-Bold', 8.5)
+    pdf.drawString(42, 716, 'Name:')
+    pdf.setLineWidth(0.7)
+    pdf.line(76, 714, width - 42, 714)
 
-    if schedule is not None:
-        pdf.drawString(
-            50,
-            height - 147,
-            (
-                f'Schedule: {schedule.schedule_date} '
-                f'{schedule.start_time} - {schedule.end_time}'
-            ),
-        )
+    # ---------------------------------------------------------
+    # COMPACT APPLICANT ID + INSTRUCTIONS
+    # ---------------------------------------------------------
+    card_bottom = 574
+    card_top = 696
+    left_x = 40
+    left_w = 310
+    right_x = 360
+    right_w = width - 40 - right_x
+
+    pdf.setStrokeColorRGB(0.70, 0.70, 0.70)
+    pdf.setLineWidth(0.7)
+    pdf.roundRect(
+        left_x,
+        card_bottom,
+        left_w,
+        card_top - card_bottom,
+        4,
+        stroke=1,
+        fill=0,
+    )
+    pdf.roundRect(
+        right_x,
+        card_bottom,
+        right_w,
+        card_top - card_bottom,
+        4,
+        stroke=1,
+        fill=0,
+    )
+
+    pdf.setFillColor(accent)
+    pdf.roundRect(
+        left_x,
+        card_top - 20,
+        left_w,
+        20,
+        4,
+        stroke=0,
+        fill=1,
+    )
+    pdf.rect(
+        left_x,
+        card_top - 20,
+        left_w,
+        5,
+        stroke=0,
+        fill=1,
+    )
+    pdf.roundRect(
+        right_x,
+        card_top - 20,
+        right_w,
+        20,
+        4,
+        stroke=0,
+        fill=1,
+    )
+    pdf.rect(
+        right_x,
+        card_top - 20,
+        right_w,
+        5,
+        stroke=0,
+        fill=1,
+    )
+
+    pdf.setFillColor(white)
+    pdf.setFont('Helvetica-Bold', 7.5)
+    pdf.drawCentredString(
+        left_x + (left_w / 2),
+        card_top - 13,
+        'APPLICANT IDENTIFICATION NUMBER',
+    )
+    pdf.drawCentredString(
+        right_x + (right_w / 2),
+        card_top - 13,
+        'INSTRUCTIONS',
+    )
+
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica', 6.2)
+    pdf.drawCentredString(
+        left_x + (left_w / 2),
+        card_top - 31,
+        'Shade one circle for each digit. Use leading zeroes if needed.',
+    )
+
+    pdf.setFont('Helvetica-Bold', 5.8)
+    pdf.drawString(
+        left_x + 9,
+        APP_ID_TOP_Y_PT + 6,
+        'Digit ->',
+    )
+    _draw_applicant_id_grid(pdf)
+
+    default_instructions = (
+        'Use black or blue pen only. Shade one answer completely. '
+        'Do not fold, tear, smudge, or write over the black corner marks.'
+    )
+    instruction_text = str(instructions or default_instructions).strip()
+    _draw_wrapped_lines(
+        pdf,
+        instruction_text,
+        x=right_x + 12,
+        y=card_top - 34,
+        max_chars=36,
+        line_height=9,
+        max_lines=6,
+        font='Helvetica',
+        font_size=6.5,
+    )
+
+    example_y = card_bottom + 18
+    pdf.setFont('Helvetica-Bold', 6.2)
+    pdf.drawString(right_x + 12, example_y + 18, 'EXAMPLE')
+    pdf.setFont('Helvetica', 6.1)
+    pdf.drawString(right_x + 12, example_y + 5, 'Correct:')
+    pdf.setFillColor(black)
+    pdf.circle(
+        right_x + 68,
+        example_y + 7,
+        4,
+        stroke=1,
+        fill=1,
+    )
+    pdf.drawString(right_x + 82, example_y + 5, 'Shade completely.')
+
+    # ---------------------------------------------------------
+    # ANSWER AREA
+    # ---------------------------------------------------------
+    page_start = (page_number - 1) * OMR_ITEMS_PER_PAGE
+    page_questions = questions[
+        page_start: page_start + OMR_ITEMS_PER_PAGE
+    ]
+
+    if page_questions:
+        first_item = page_questions[0].order
+        last_item = page_questions[-1].order
+        range_label = f'ANSWER SHEET  (Questions {first_item} - {last_item})'
     else:
-        pdf.drawString(50, height - 147, 'Schedule: Not assigned')
+        range_label = 'ANSWER SHEET'
 
-    pdf.drawRightString(
-        width - 50,
-        height - 105,
-        f'Page {page_number} of {total_pages}',
+    pdf.setFillColor(accent)
+    pdf.rect(
+        40,
+        548,
+        width - 80,
+        18,
+        stroke=0,
+        fill=1,
     )
-    pdf.drawRightString(
-        width - 50,
-        height - 119,
-        f'Total Items: {len(questions)}',
+    pdf.setFillColor(white)
+    pdf.setFont('Helvetica-Bold', 7.5)
+    pdf.drawCentredString(
+        width / 2,
+        554,
+        range_label,
     )
 
+    base_positions, _, _ = _answer_page_layout(len(page_questions))
+
+    pdf.setStrokeColorRGB(0.78, 0.78, 0.78)
+    pdf.setLineWidth(0.45)
+    for x in _answer_separator_positions(base_positions):
+        pdf.line(x, 112, x, 544)
+
+    for base_x in base_positions:
+        _draw_answer_block_headers(pdf, base_x)
+
+    for local_index, question in enumerate(page_questions):
+        _draw_question_answer_row(
+            pdf,
+            question,
+            local_index,
+            len(page_questions),
+        )
+
+    # ---------------------------------------------------------
+    # MACHINE CODE + FOOTER
+    # ---------------------------------------------------------
     _draw_form_code(
         pdf,
         exam.id,
@@ -347,67 +731,66 @@ def _draw_omr_page(
         page_number,
         total_pages,
     )
-    _draw_applicant_id_grid(pdf, applicant.id)
 
-    pdf.setFont('Helvetica-Bold', 7)
-    pdf.drawString(300, APP_ID_TOP_Y_PT + 15, 'INSTRUCTIONS')
-    pdf.setFont('Helvetica', 6.7)
-    instruction_text = instructions.strip() or (
-        'Shade one circle only for each item. '
-        'Use a dark, complete mark.'
-    )
-    if len(instruction_text) > 105:
-        instruction_text = instruction_text[:102] + '...'
-    pdf.drawString(300, APP_ID_TOP_Y_PT + 2, instruction_text)
+    pdf.setStrokeColor(accent)
+    pdf.setLineWidth(1.0)
+    pdf.line(42, 58, width - 42, 58)
+
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica', 5.8)
     pdf.drawString(
-        300,
-        APP_ID_TOP_Y_PT - 12,
-        'Do not fold, tear, or write over the black corner marks.',
+        42,
+        46,
+        str(footer_text or 'EvalSmart OMR-Based Examination System'),
     )
-
-    for base_x in ANSWER_BLOCK_X_PT:
-        _draw_answer_block_headers(pdf, base_x)
-
-    page_start = (page_number - 1) * OMR_ITEMS_PER_PAGE
-    page_questions = questions[
-        page_start: page_start + OMR_ITEMS_PER_PAGE
-    ]
-
-    for local_index, question in enumerate(page_questions):
-        _draw_question_answer_row(
-            pdf,
-            question,
-            local_index,
-        )
-
-    pdf.setFont('Helvetica', 6.5)
-    pdf.drawCentredString(
-        width / 2,
-        44,
-        'Scanner area: keep the entire sheet visible inside the camera frame.',
+    pdf.drawRightString(
+        width - 42,
+        46,
+        f'Page {page_number} of {total_pages}',
     )
-
 
 def draw_admission_omr_pages(
     pdf,
     *,
     exam,
-    applicant,
+    applicant=None,
     questions,
     schedule=None,
     header='MANUEL S. ENVERGA UNIVERSITY FOUNDATION',
     paper_title='ADMISSION EXAMINATION',
-    subtitle='Office of Student Affairs and Services',
+    subtitle='Lucena City',
     instructions=(
-        'Shade only one answer for each item. '
-        'Make sure the mark is dark and completely fills the circle.'
+        'Use black or blue pen only. Shade one answer completely. '
+        'Do not fold, tear, smudge, or write over the black corner marks.'
     ),
+    academic_year=None,
+    accent_hex=DEFAULT_ACCENT_HEX,
+    logo_path=None,
+    footer_text='EvalSmart OMR-Based Examination System',
 ):
+    """
+    Draw generic, scanner-ready admission OMR sheets.
+
+    Important:
+    - No QR code.
+    - No pre-filled applicant name.
+    - No pre-filled applicant ID.
+    - Applicant ID bubbles appear on every page.
+    - Up to 100 answers per A4 page. Shorter pages use a balanced,
+      flexible 1-4 column layout instead of leaving empty columns.
+    - The small footer form code is machine-readable metadata used by the
+      scanner; it is not a QR code.
+    - Branding parameters are template-ready for other schools.
+    """
     questions = list(questions)
     total_pages = total_omr_pages(len(questions))
 
     if total_pages == 0:
         return 0
+
+    if not academic_year:
+        current_year = date.today().year
+        academic_year = f'Academic Year {current_year} - {current_year + 1}'
 
     for page_number in range(1, total_pages + 1):
         if page_number > 1:
@@ -425,10 +808,13 @@ def draw_admission_omr_pages(
             paper_title=paper_title,
             subtitle=subtitle,
             instructions=instructions,
+            academic_year=academic_year,
+            accent_hex=accent_hex,
+            logo_path=logo_path,
+            footer_text=footer_text,
         )
 
     return total_pages
-
 
 def _pt_to_px(x_pt, y_pt):
     x = int(round((x_pt / PAGE_WIDTH_PT) * OMR_CANONICAL_WIDTH))
@@ -669,12 +1055,21 @@ def _read_applicant_id(gray):
     return int(''.join(digits))
 
 
-def _read_answer(gray, local_index):
-    column = local_index // OMR_ROWS_PER_COLUMN
-    row = local_index % OMR_ROWS_PER_COLUMN
+def _read_answer(gray, local_index, page_question_count):
+    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+        page_question_count
+    )
+    if not base_positions or rows_per_column <= 0:
+        raise OMRScanError(
+            'The answer layout could not be determined.',
+            code='ANSWER_LAYOUT_INVALID',
+        )
 
-    base_x = ANSWER_BLOCK_X_PT[column]
-    y = ANSWER_START_Y_PT - (row * ANSWER_ROW_SPACING_PT)
+    column = local_index // rows_per_column
+    row = local_index % rows_per_column
+
+    base_x = base_positions[column]
+    y = ANSWER_START_Y_PT - (row * row_spacing)
 
     ratios = []
     for offset in ANSWER_BUBBLE_OFFSETS_PT:
@@ -798,7 +1193,11 @@ def scan_admission_omr_page(
     issues = []
 
     for local_index, question in enumerate(page_questions):
-        detected = _read_answer(gray, local_index)
+        detected = _read_answer(
+            gray,
+            local_index,
+            len(page_questions),
+        )
 
         answer = {
             'question': question.id,

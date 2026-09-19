@@ -1329,337 +1329,226 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
   }
 
   Future<void> _showBatchGenerateDialog(dynamic exam, dynamic schedule) async {
-    try {
-      final bookings = await AuthService.getScheduleBookings(
-        widget.token,
-        schedule['id'],
+    final bookedCount =
+        int.tryParse(schedule['booked_count']?.toString() ?? '') ?? 0;
+
+    if (bookedCount < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No applicants are booked in this batch.'),
+        ),
       );
+      return;
+    }
 
-      if (!mounted) return;
+    final copiesController = TextEditingController(
+      text: bookedCount.toString(),
+    );
+    bool isGenerating = false;
 
-      if (bookings.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No applicants are booked in this batch.'),
-          ),
-        );
-        return;
-      }
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<List<int>?> generatePdf() async {
+              final copies = int.tryParse(copiesController.text.trim());
 
-      final headerController = TextEditingController(
-        text: 'MANUEL S. ENVERGA UNIVERSITY FOUNDATION',
-      );
-
-      final paperTitleController = TextEditingController(
-        text: 'ADMISSION EXAMINATION',
-      );
-
-      final subtitleController = TextEditingController(
-        text: 'Office of Student Affairs and Services',
-      );
-
-      final instructionsController = TextEditingController(
-        text:
-            'Shade only one answer for each item. '
-            'Make sure the mark is dark and completely fills the circle.',
-      );
-
-      bool isGenerating = false;
-
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (dialogContext, setDialogState) {
-              return AlertDialog(
-                title: const Text('Generate Batch PDF / Print'),
-                content: SizedBox(
-                  width: MediaQuery.of(dialogContext).size.width < 700
-                      ? double.maxFinite
-                      : 520,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exam['title']?.toString() ?? 'Admission Exam',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          '${schedule['schedule_date']} • '
-                          '${schedule['start_time']} - '
-                          '${schedule['end_time']}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-
-                        const SizedBox(height: 6),
-
-                        Text(
-                          '${bookings.length} applicant(s) will be included.',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryStart,
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        TextField(
-                          controller: headerController,
-                          enabled: !isGenerating,
-                          decoration: const InputDecoration(
-                            labelText: 'School / Header',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        TextField(
-                          controller: paperTitleController,
-                          enabled: !isGenerating,
-                          decoration: const InputDecoration(
-                            labelText: 'Paper Title',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        TextField(
-                          controller: subtitleController,
-                          enabled: !isGenerating,
-                          decoration: const InputDecoration(
-                            labelText: 'Subtitle / Office',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        TextField(
-                          controller: instructionsController,
-                          enabled: !isGenerating,
-                          maxLines: 3,
-                          decoration: const InputDecoration(
-                            labelText: 'Instructions',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ],
+              if (copies == null || copies < 1 || copies > 500) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Enter a number of OMR copies from 1 to 500.',
                     ),
+                  ),
+                );
+                return null;
+              }
+
+              setDialogState(() {
+                isGenerating = true;
+              });
+
+              try {
+                return await AuthService.generateAdmissionBatchPaper(
+                  widget.token,
+                  examId: exam['id'],
+                  scheduleId: schedule['id'],
+                  copies: copies,
+                );
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to generate OMR sheets: $e'),
+                    ),
+                  );
+                }
+                return null;
+              } finally {
+                if (dialogContext.mounted) {
+                  setDialogState(() {
+                    isGenerating = false;
+                  });
+                }
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Print OMR Answer Sheets'),
+              content: SizedBox(
+                width: MediaQuery.of(dialogContext).size.width < 700
+                    ? double.maxFinite
+                    : 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exam['title']?.toString() ?? 'Admission Exam',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${schedule['schedule_date']} • '
+                        '${schedule['start_time']} - '
+                        '${schedule['end_time']}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGray,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$bookedCount applicant(s) are currently booked.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryStart,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      TextField(
+                        controller: copiesController,
+                        enabled: !isGenerating,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Number of OMR Copies',
+                          hintText: 'Example: 50',
+                          helperText:
+                              'Sheets are generic, so you may print extra copies for the batch.',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryStart.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 18,
+                              color: AppColors.primaryStart,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'School branding is applied automatically. OMR sheets are not personalized: applicants write their name and shade their Applicant ID. For a 200-item exam, each copy uses 2 pages (1-100 and 101-200).',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textGray,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: isGenerating
-                        ? null
-                        : () {
-                            Navigator.pop(dialogContext);
-                          },
-                    child: const Text('Cancel'),
-                  ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isGenerating
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: isGenerating
+                      ? null
+                      : () async {
+                          final pdfBytes = await generatePdf();
+                          if (pdfBytes == null || !mounted) return;
 
-                  // =========================================================
-                  // DOWNLOAD PDF
-                  // =========================================================
-                  OutlinedButton.icon(
-                    onPressed: isGenerating
-                        ? null
-                        : () async {
-                            final header = headerController.text.trim();
+                          downloadPdf(
+                            pdfBytes,
+                            'admission_exam_${exam['id']}_batch_${schedule['id']}_omr.pdf',
+                          );
 
-                            final paperTitle = paperTitleController.text.trim();
-
-                            final subtitle = subtitleController.text.trim();
-
-                            final instructions = instructionsController.text
-                                .trim();
-
-                            if (header.isEmpty || paperTitle.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Header and paper title are required.',
-                                  ),
-                                ),
-                              );
-
-                              return;
-                            }
-
-                            setDialogState(() {
-                              isGenerating = true;
-                            });
-
-                            try {
-                              final pdfBytes =
-                                  await AuthService.generateAdmissionBatchPaper(
-                                    widget.token,
-                                    examId: exam['id'],
-                                    scheduleId: schedule['id'],
-                                    header: header,
-                                    paperTitle: paperTitle,
-                                    subtitle: subtitle,
-                                    instructions: instructions,
-                                  );
-
-                              if (!mounted) return;
-
-                              downloadPdf(
-                                pdfBytes,
-                                'admission_exam_${exam['id']}_batch_${schedule['id']}.pdf',
-                              );
-
-                              setDialogState(() {
-                                isGenerating = false;
-                              });
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Batch PDF downloaded successfully.',
-                                  ),
-                                ),
-                              );
-                            } catch (e) {
-                              setDialogState(() {
-                                isGenerating = false;
-                              });
-
-                              if (!mounted) return;
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Failed to generate PDF: $e'),
-                                ),
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.download_outlined, size: 18),
-                    label: const Text('Download PDF'),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  // =========================================================
-                  // DIRECT PRINT
-                  // =========================================================
-                  ElevatedButton.icon(
-                    onPressed: isGenerating
-                        ? null
-                        : () async {
-                            final header = headerController.text.trim();
-
-                            final paperTitle = paperTitleController.text.trim();
-
-                            final subtitle = subtitleController.text.trim();
-
-                            final instructions = instructionsController.text
-                                .trim();
-
-                            if (header.isEmpty || paperTitle.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Header and paper title are required.',
-                                  ),
-                                ),
-                              );
-
-                              return;
-                            }
-
-                            setDialogState(() {
-                              isGenerating = true;
-                            });
-
-                            try {
-                              final pdfBytes =
-                                  await AuthService.generateAdmissionBatchPaper(
-                                    widget.token,
-                                    examId: exam['id'],
-                                    scheduleId: schedule['id'],
-                                    header: header,
-                                    paperTitle: paperTitle,
-                                    subtitle: subtitle,
-                                    instructions: instructions,
-                                  );
-
-                              if (!mounted) return;
-
-                              await Printing.layoutPdf(
-                                name: 'Admission Exam - ${exam['title']}',
-                                onLayout: (format) async {
-                                  return Uint8List.fromList(pdfBytes);
-                                },
-                              );
-
-                              if (!mounted) return;
-
-                              setDialogState(() {
-                                isGenerating = false;
-                              });
-                            } catch (e) {
-                              setDialogState(() {
-                                isGenerating = false;
-                              });
-
-                              if (!mounted) return;
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to print: $e')),
-                              );
-                            }
-                          },
-                    icon: isGenerating
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'OMR answer-sheet PDF generated successfully.',
+                              ),
                             ),
-                          )
-                        : const Icon(Icons.print_outlined, size: 18),
-                    label: Text(
-                      isGenerating ? 'Preparing...' : 'Print Directly',
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryStart,
-                      foregroundColor: Colors.white,
-                    ),
+                          );
+                        },
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: const Text('Download PDF'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: isGenerating
+                      ? null
+                      : () async {
+                          final pdfBytes = await generatePdf();
+                          if (pdfBytes == null || !mounted) return;
+
+                          await Printing.layoutPdf(
+                            name: '${exam['title']} - OMR Answer Sheets',
+                            onLayout: (format) async {
+                              return Uint8List.fromList(pdfBytes);
+                            },
+                          );
+                        },
+                  icon: isGenerating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.print_outlined, size: 18),
+                  label: Text(
+                    isGenerating ? 'Preparing...' : 'Print Directly',
                   ),
-                ],
-              );
-            },
-          );
-        },
-      );
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryStart,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
 
-      headerController.dispose();
-      paperTitleController.dispose();
-      subtitleController.dispose();
-      instructionsController.dispose();
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load batch applicants: $e')),
-      );
-    }
+    copiesController.dispose();
   }
+
 }

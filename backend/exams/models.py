@@ -2,6 +2,83 @@ from django.db import models
 
 from accounts.models import User
 
+
+# =========================================================
+# SCHOOL / INSTITUTION BRANDING
+# =========================================================
+
+class SchoolBranding(models.Model):
+    """
+    Singleton configuration used by generated examination documents.
+
+    Keeping branding in the database means EvalSmart can be reused by a
+    different school without changing the PDF/OMR source code.
+    """
+
+    school_name = models.CharField(
+        max_length=200,
+        default='MANUEL S. ENVERGA UNIVERSITY FOUNDATION',
+    )
+
+    campus_name = models.CharField(
+        max_length=200,
+        default='Lucena City',
+        blank=True,
+    )
+
+    academic_year = models.CharField(
+        max_length=80,
+        blank=True,
+        default='',
+    )
+
+    accent_color = models.CharField(
+        max_length=7,
+        default='#7A0019',
+        help_text='Hex color in #RRGGBB format.',
+    )
+
+    footer_text = models.CharField(
+        max_length=200,
+        default='EvalSmart OMR-Based Examination System',
+        blank=True,
+    )
+
+    logo = models.ImageField(
+        upload_to='school_branding/',
+        null=True,
+        blank=True,
+    )
+
+    updated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='school_branding_updates',
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        verbose_name = 'School Branding'
+        verbose_name_plural = 'School Branding'
+
+    def save(self, *args, **kwargs):
+        # EvalSmart has one active institution branding profile.
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return self.school_name
+
 # =========================================================
 # ADMISSION INTAKE
 # =========================================================

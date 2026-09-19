@@ -1099,10 +1099,6 @@ class AuthService {
     String token, {
     required int examId,
     required int copies,
-    required String header,
-    required String paperTitle,
-    required String subtitle,
-    required String instructions,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -1115,10 +1111,6 @@ class AuthService {
       },
       body: jsonEncode({
         'copies': copies,
-        'header': header,
-        'paper_title': paperTitle,
-        'subtitle': subtitle,
-        'instructions': instructions,
       }),
     );
 
@@ -1178,10 +1170,7 @@ class AuthService {
     String token, {
     required int examId,
     required int scheduleId,
-    required String header,
-    required String paperTitle,
-    required String subtitle,
-    required String instructions,
+    required int copies,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -1193,10 +1182,7 @@ class AuthService {
         'Authorization': 'Bearer $token',
       },
       body: jsonEncode({
-        'header': header,
-        'paper_title': paperTitle,
-        'subtitle': subtitle,
-        'instructions': instructions,
+        'copies': copies,
       }),
     );
 
@@ -1204,9 +1190,18 @@ class AuthService {
       return response.bodyBytes;
     }
 
+    dynamic data;
+
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
     throw Exception(
-      'Failed to generate batch paper: '
-      '${response.statusCode} ${response.body}',
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to generate OMR answer sheets.',
     );
   }
 
@@ -1553,6 +1548,97 @@ class AuthService {
     throw Exception(
       'Failed to load admission result details: '
       '${response.body}',
+    );
+  }
+
+
+  // =========================================================
+  // SCHOOL / INSTITUTION BRANDING
+  // =========================================================
+
+  static Future<Map<String, dynamic>> getSchoolBranding(
+    String token,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/school-branding/',
+      ),
+      headers: {
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data as Map);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to load school branding.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> updateSchoolBranding(
+    String token, {
+    required String schoolName,
+    required String campusName,
+    required String academicYear,
+    required String accentColor,
+    required String footerText,
+    List<int>? logoBytes,
+    String? logoFileName,
+    bool removeLogo = false,
+  }) async {
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll('/accounts', '')}'
+      '/exams/school-branding/',
+    );
+
+    final request = http.MultipartRequest('PATCH', uri);
+    request.headers['Authorization'] = 'Bearer $token';
+
+    request.fields.addAll({
+      'school_name': schoolName,
+      'campus_name': campusName,
+      'academic_year': academicYear,
+      'accent_color': accentColor,
+      'footer_text': footerText,
+      'remove_logo': removeLogo ? 'true' : 'false',
+    });
+
+    if (logoBytes != null && logoBytes.isNotEmpty) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'logo',
+          logoBytes,
+          filename: logoFileName ?? 'school_logo.png',
+        ),
+      );
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data as Map);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to update school branding.'),
     );
   }
 

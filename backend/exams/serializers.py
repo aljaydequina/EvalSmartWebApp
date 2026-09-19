@@ -4,6 +4,7 @@ from subjects.models import Enrollment
 
 from .models import (
     # Admission
+    SchoolBranding,
     AdmissionIntake,
     AdmissionExam,
     AdmissionExamSchedule,
@@ -35,6 +36,94 @@ from .bloom_classifier import classify_bloom_question
 # ADMISSION
 # =========================================================
 # =========================================================
+
+
+
+# =========================================================
+# SCHOOL / INSTITUTION BRANDING
+# =========================================================
+
+class SchoolBrandingSerializer(serializers.ModelSerializer):
+    logo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SchoolBranding
+        fields = [
+            'id',
+            'school_name',
+            'campus_name',
+            'academic_year',
+            'accent_color',
+            'footer_text',
+            'logo',
+            'logo_url',
+            'updated_at',
+        ]
+        read_only_fields = [
+            'id',
+            'logo_url',
+            'updated_at',
+        ]
+        extra_kwargs = {
+            'logo': {'write_only': True, 'required': False},
+        }
+
+    def get_logo_url(self, obj):
+        if not obj.logo:
+            return None
+
+        request = self.context.get('request')
+        try:
+            url = obj.logo.url
+        except Exception:
+            return None
+
+        if request is not None:
+            return request.build_absolute_uri(url)
+        return url
+
+    def validate_school_name(self, value):
+        value = str(value or '').strip()
+        if not value:
+            raise serializers.ValidationError('School name is required.')
+        return value
+
+    def validate_accent_color(self, value):
+        value = str(value or '').strip().upper()
+        if len(value) != 7 or not value.startswith('#'):
+            raise serializers.ValidationError(
+                'Accent color must use #RRGGBB format.'
+            )
+
+        try:
+            int(value[1:], 16)
+        except ValueError:
+            raise serializers.ValidationError(
+                'Accent color must use #RRGGBB format.'
+            )
+
+        return value
+
+    def validate_logo(self, value):
+        if value is None:
+            return value
+
+        if value.size > 2 * 1024 * 1024:
+            raise serializers.ValidationError(
+                'Logo must not exceed 2 MB.'
+            )
+
+        content_type = getattr(value, 'content_type', '') or ''
+        allowed = {
+            'image/png',
+            'image/jpeg',
+        }
+        if content_type and content_type.lower() not in allowed:
+            raise serializers.ValidationError(
+                'Logo must be a PNG, JPG, or JPEG image.'
+            )
+
+        return value
 
 # =========================================================
 # ADMISSION INTAKE
