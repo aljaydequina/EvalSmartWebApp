@@ -7,14 +7,23 @@ import 'package:evalsmart_app/config/api.dart';
 class UserService {
   static String get baseUrl => ApiConfig.baseUrl;
 
+  static Map<String, String> _authHeaders(String token) {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
+  }
+
   // =========================
   // GET USERS
   // =========================
 
-  static Future<List<Map<String, dynamic>>> getUsers() async {
+  static Future<List<Map<String, dynamic>>> getUsers(
+    String token,
+  ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/users/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _authHeaders(token),
     );
 
     if (response.statusCode == 200) {
@@ -42,6 +51,7 @@ class UserService {
   // =========================
 
   static Future<Map<String, dynamic>> createUser({
+    required String token,
     required String firstName,
     required String lastName,
     required String email,
@@ -52,7 +62,7 @@ class UserService {
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/users/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _authHeaders(token),
       body: jsonEncode({
         'first_name': firstName,
         'last_name': lastName,
@@ -65,7 +75,9 @@ class UserService {
     );
 
     if (response.statusCode == 201) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
+      return Map<String, dynamic>.from(
+        jsonDecode(response.body),
+      );
     }
 
     throw Exception(
@@ -79,6 +91,7 @@ class UserService {
   // =========================
 
   static Future<Map<String, dynamic>> updateUser({
+    required String token,
     required int id,
     required String firstName,
     required String lastName,
@@ -88,7 +101,7 @@ class UserService {
   }) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/users/$id/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _authHeaders(token),
       body: jsonEncode({
         'first_name': firstName,
         'last_name': lastName,
@@ -99,7 +112,9 @@ class UserService {
     );
 
     if (response.statusCode == 200) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
+      return Map<String, dynamic>.from(
+        jsonDecode(response.body),
+      );
     }
 
     throw Exception(
@@ -112,10 +127,13 @@ class UserService {
   // DELETE USER
   // =========================
 
-  static Future<void> deleteUser({required int id}) async {
+  static Future<void> deleteUser({
+    required String token,
+    required int id,
+  }) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/users/$id/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _authHeaders(token),
     );
 
     if (response.statusCode != 204) {
@@ -126,19 +144,61 @@ class UserService {
     }
   }
 
-  static Future<List<dynamic>> getDepartments(String token) async {
+  // =========================
+  // ADMIN ACTIVITY LOGS
+  // =========================
+
+  static Future<List<Map<String, dynamic>>> getActivityLogs(
+    String token, {
+    int limit = 20,
+  }) async {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/activity-logs/?limit=$limit',
+      ),
+      headers: _authHeaders(token),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+
+      if (data is List) {
+        return data
+            .map<Map<String, dynamic>>(
+              (item) => Map<String, dynamic>.from(item),
+            )
+            .toList();
+      }
+
+      throw Exception(
+        'Invalid activity logs response.',
+      );
+    }
+
+    throw Exception(
+      'Failed to load activity logs: '
+      '${response.statusCode} ${response.body}',
+    );
+  }
+
+  // =========================
+  // DEPARTMENTS
+  // =========================
+
+  static Future<List<dynamic>> getDepartments(
+    String token,
+  ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/departments/'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
+      headers: _authHeaders(token),
     );
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     }
 
-    throw Exception('Failed to load departments.');
+    throw Exception(
+      'Failed to load departments.',
+    );
   }
 }

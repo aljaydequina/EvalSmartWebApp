@@ -14,6 +14,7 @@ from .views import (
 
     AdminUserListCreateView,
     AdminUserDetailView,
+    AdminActivityLogListView,
 
     ChangePasswordView,
 
@@ -38,12 +39,11 @@ from .views import (
 
     AdmissionRequirementManageListView,
     AdmissionRequirementManageDetailView,
-    
+
     ApplicantVerificationListView,
     ApplicantRequirementReviewView,
     ApplicantApplicationVerifyView,
     ApplicantApplicationIncompleteView,
-
 )
 
 
@@ -103,6 +103,16 @@ urlpatterns = [
     ),
 
     # ==========================================
+    # ADMIN ACTIVITY LOGS
+    # ==========================================
+
+    path(
+        'activity-logs/',
+        AdminActivityLogListView.as_view(),
+        name='admin-activity-logs',
+    ),
+
+    # ==========================================
     # DEPARTMENTS
     # ==========================================
 
@@ -133,9 +143,9 @@ urlpatterns = [
     ),
 
     path(
-    'applicants/',
-    ApplicantListView.as_view(),
-    name='applicant-list',
+        'applicants/',
+        ApplicantListView.as_view(),
+        name='applicant-list',
     ),
 
     # ==========================================
@@ -178,7 +188,7 @@ urlpatterns = [
         name='unenroll-subject',
     ),
 
-        # ==========================================
+    # ==========================================
     # APPLICANT ADMISSION REQUIREMENTS
     # ==========================================
 
@@ -205,6 +215,7 @@ urlpatterns = [
         ApplicantSubmitRequirementsView.as_view(),
         name='applicant-requirements-submit',
     ),
+
     # ==========================================
     # OSAS / ADMIN REQUIREMENT MANAGEMENT
     # ==========================================
@@ -233,7 +244,7 @@ urlpatterns = [
         name='admission-requirement-manage-detail',
     ),
 
-        # ==========================================
+    # ==========================================
     # OSAS / ADMIN APPLICANT VERIFICATION
     # ==========================================
 

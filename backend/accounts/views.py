@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from django.utils import timezone
+from django.db import transaction
 
 from rest_framework.exceptions import (
     PermissionDenied,
@@ -34,6 +35,7 @@ from .models import (
     ApplicantApplication,
     AdmissionRequirement,
     ApplicantRequirementSubmission,
+    ActivityLog,
 )
 
 
@@ -66,6 +68,12 @@ from .serializers import (
     AdmissionRequirementSerializer,
     ApplicantRequirementSubmissionSerializer,
     ApplicantApplicationSerializer,
+    ActivityLogSerializer,
+)
+
+from .activity import (
+    get_user_display_name,
+    log_activity,
 )
 
 
@@ -89,8 +97,185 @@ class AdminUserDetailView(
     )
 
     permission_classes = [
-        permissions.AllowAny
+        permissions.IsAuthenticated
     ]
+
+    def get_queryset(self):
+        if (
+            self.request.user.role
+            != User.Role.ADMIN
+        ):
+            raise PermissionDenied(
+                'Only ICTD Administrators '
+                'can manage user accounts.'
+            )
+
+        return super().get_queryset()
+
+    def perform_update(
+        self,
+        serializer
+    ):
+        actor = self.request.user
+        instance = serializer.instance
+
+        before = {
+            'first_name': instance.first_name,
+            'last_name': instance.last_name,
+            'email': instance.email,
+            'role': instance.role,
+            'department_id': instance.department_id,
+            'is_active': instance.is_active,
+        }
+
+        validated_data = (
+            serializer.validated_data
+        )
+
+        changed_fields = []
+
+        for field in [
+            'first_name',
+            'last_name',
+            'email',
+            'role',
+        ]:
+            if (
+                field in validated_data
+                and before[field]
+                != validated_data[field]
+            ):
+                changed_fields.append(
+                    field
+                )
+
+        if 'department' in validated_data:
+            new_department = (
+                validated_data.get(
+                    'department'
+                )
+            )
+
+            new_department_id = (
+                new_department.id
+                if new_department
+                else None
+            )
+
+            if (
+                before['department_id']
+                != new_department_id
+            ):
+                changed_fields.append(
+                    'department'
+                )
+
+        status_changed = (
+            'is_active' in validated_data
+            and before['is_active']
+            != validated_data['is_active']
+        )
+
+        old_status = (
+            'Active'
+            if before['is_active']
+            else 'Inactive'
+        )
+
+        with transaction.atomic():
+            updated_user = serializer.save()
+
+            target_name = (
+                get_user_display_name(
+                    updated_user
+                )
+            )
+
+            if changed_fields:
+                log_activity(
+                    actor=actor,
+                    action_type=(
+                        ActivityLog
+                        .ActionType
+                        .EDITED_ACCOUNT
+                    ),
+                    target_type='User',
+                    target_id=updated_user.id,
+                    target_name=target_name,
+                    description=(
+                        f'Edited account for '
+                        f'{target_name}.'
+                    ),
+                    metadata={
+                        'changed_fields':
+                            changed_fields,
+                    },
+                )
+
+            if status_changed:
+                new_status = (
+                    'Active'
+                    if updated_user.is_active
+                    else 'Inactive'
+                )
+
+                log_activity(
+                    actor=actor,
+                    action_type=(
+                        ActivityLog
+                        .ActionType
+                        .CHANGED_ACCOUNT_STATUS
+                    ),
+                    target_type='User',
+                    target_id=updated_user.id,
+                    target_name=target_name,
+                    description=(
+                        f'Changed account status '
+                        f'for {target_name} from '
+                        f'{old_status} to '
+                        f'{new_status}.'
+                    ),
+                    metadata={
+                        'from': old_status,
+                        'to': new_status,
+                    },
+                )
+
+    def perform_destroy(
+        self,
+        instance
+    ):
+        actor = self.request.user
+
+        target_id = instance.id
+        target_name = (
+            get_user_display_name(
+                instance
+            )
+        )
+        target_role = instance.role
+
+        with transaction.atomic():
+            log_activity(
+                actor=actor,
+                action_type=(
+                    ActivityLog
+                    .ActionType
+                    .DELETED_ACCOUNT
+                ),
+                target_type='User',
+                target_id=target_id,
+                target_name=target_name,
+                description=(
+                    f'Deleted account for '
+                    f'{target_name}.'
+                ),
+                metadata={
+                    'role': target_role,
+                },
+            )
+
+            instance.delete()
 
 
 # =========================================================
@@ -251,8 +436,20 @@ class AdminUserListCreateView(
     )
 
     permission_classes = [
-        permissions.AllowAny
+        permissions.IsAuthenticated
     ]
+
+    def get_queryset(self):
+        if (
+            self.request.user.role
+            != User.Role.ADMIN
+        ):
+            raise PermissionDenied(
+                'Only ICTD Administrators '
+                'can manage user accounts.'
+            )
+
+        return super().get_queryset()
 
     def get_serializer_class(
         self
@@ -266,6 +463,119 @@ class AdminUserListCreateView(
             )
 
         return UserSerializer
+
+    def perform_create(
+        self,
+        serializer
+    ):
+        if (
+            self.request.user.role
+            != User.Role.ADMIN
+        ):
+            raise PermissionDenied(
+                'Only ICTD Administrators '
+                'can create user accounts.'
+            )
+
+        with transaction.atomic():
+            created_user = serializer.save()
+
+            target_name = (
+                get_user_display_name(
+                    created_user
+                )
+            )
+
+            log_activity(
+                actor=self.request.user,
+                action_type=(
+                    ActivityLog
+                    .ActionType
+                    .CREATED_ACCOUNT
+                ),
+                target_type='User',
+                target_id=created_user.id,
+                target_name=target_name,
+                description=(
+                    f'Created account for '
+                    f'{target_name}.'
+                ),
+                metadata={
+                    'role': created_user.role,
+                    'is_active':
+                        created_user.is_active,
+                },
+            )
+
+
+# =========================================================
+# ADMIN ACTIVITY LOGS
+# =========================================================
+
+class AdminActivityLogListView(
+    generics.ListAPIView
+):
+    serializer_class = (
+        ActivityLogSerializer
+    )
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get_queryset(self):
+        if (
+            self.request.user.role
+            != User.Role.ADMIN
+        ):
+            raise PermissionDenied(
+                'Only ICTD Administrators '
+                'can view activity logs.'
+            )
+
+        queryset = (
+            ActivityLog.objects
+            .select_related(
+                'actor'
+            )
+            .all()
+        )
+
+        action_type = (
+            self.request.query_params
+            .get(
+                'action_type'
+            )
+        )
+
+        if action_type:
+            queryset = queryset.filter(
+                action_type=action_type
+            )
+
+        try:
+            limit = int(
+                self.request.query_params
+                .get(
+                    'limit',
+                    20
+                )
+            )
+        except (
+            TypeError,
+            ValueError,
+        ):
+            limit = 20
+
+        limit = max(
+            1,
+            min(
+                limit,
+                100
+            )
+        )
+
+        return queryset[:limit]
 
 
 # =========================================================

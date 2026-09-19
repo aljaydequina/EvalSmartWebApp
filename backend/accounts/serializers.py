@@ -6,6 +6,7 @@ from .models import (
     ApplicantApplication,
     AdmissionRequirement,
     ApplicantRequirementSubmission,
+    ActivityLog,
 )
 
 from subjects.models import (
@@ -104,6 +105,76 @@ class UserSerializer(
         read_only_fields = [
             'id',
         ]
+
+
+
+
+# =========================================================
+# ADMIN ACTIVITY LOG
+# =========================================================
+
+class ActivityLogSerializer(
+    serializers.ModelSerializer
+):
+    actor_username = serializers.CharField(
+        source='actor.username',
+        read_only=True,
+        allow_null=True,
+    )
+
+    actor_name = serializers.SerializerMethodField()
+
+    action_label = serializers.CharField(
+        source='get_action_type_display',
+        read_only=True,
+    )
+
+    class Meta:
+        model = ActivityLog
+
+        fields = [
+            'id',
+            'actor',
+            'actor_username',
+            'actor_name',
+            'action_type',
+            'action_label',
+            'target_type',
+            'target_id',
+            'target_name',
+            'description',
+            'metadata',
+            'created_at',
+        ]
+
+        read_only_fields = fields
+
+    def get_actor_name(
+        self,
+        obj
+    ):
+        if obj.actor is None:
+            return 'System'
+
+        first_name = (
+            obj.actor.first_name or ''
+        ).strip()
+
+        last_name = (
+            obj.actor.last_name or ''
+        ).strip()
+
+        full_name = (
+            f'{first_name} {last_name}'
+        ).strip()
+
+        if full_name:
+            return full_name
+
+        if obj.actor.email:
+            return obj.actor.email
+
+        return obj.actor.username
 
 
 # =========================================================

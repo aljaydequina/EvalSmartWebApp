@@ -22,6 +22,7 @@ class Department(models.Model):
             f'{self.name}'
         )
 
+
 class UserManager(DjangoUserManager):
 
     def create_superuser(
@@ -54,7 +55,8 @@ class UserManager(DjangoUserManager):
             password,
             **extra_fields
         )
-    
+
+
 # =========================================================
 # USER
 # =========================================================
@@ -114,6 +116,127 @@ class User(AbstractUser):
             f'({self.role})'
         )
 
+
+# =========================================================
+# ADMIN ACTIVITY LOG
+# =========================================================
+
+class ActivityLog(models.Model):
+
+    class ActionType(models.TextChoices):
+        CREATED_ACCOUNT = (
+            'CREATED_ACCOUNT',
+            'Created account'
+        )
+
+        EDITED_ACCOUNT = (
+            'EDITED_ACCOUNT',
+            'Edited account'
+        )
+
+        DELETED_ACCOUNT = (
+            'DELETED_ACCOUNT',
+            'Deleted account'
+        )
+
+        CHANGED_ACCOUNT_STATUS = (
+            'CHANGED_ACCOUNT_STATUS',
+            'Changed account status'
+        )
+
+        UPDATED_SYSTEM_SETTINGS = (
+            'UPDATED_SYSTEM_SETTINGS',
+            'Updated system settings'
+        )
+
+        CREATED_RECORD = (
+            'CREATED_RECORD',
+            'Created record'
+        )
+
+        UPDATED_RECORD = (
+            'UPDATED_RECORD',
+            'Updated record'
+        )
+
+        DELETED_RECORD = (
+            'DELETED_RECORD',
+            'Deleted record'
+        )
+
+        # Reserved for later when the scanner/report flow is finalized.
+        GENERATED_REPORT = (
+            'GENERATED_REPORT',
+            'Generated report'
+        )
+
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='activity_logs'
+    )
+
+    action_type = models.CharField(
+        max_length=40,
+        choices=ActionType.choices
+    )
+
+    target_type = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    target_id = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    target_name = models.CharField(
+        max_length=255,
+        blank=True
+    )
+
+    description = models.TextField()
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = [
+            '-created_at',
+            '-id',
+        ]
+
+        indexes = [
+            models.Index(
+                fields=['-created_at']
+            ),
+            models.Index(
+                fields=['action_type']
+            ),
+        ]
+
+    def __str__(self):
+        actor_name = (
+            self.actor.username
+            if self.actor
+            else 'System'
+        )
+
+        return (
+            f'{actor_name} - '
+            f'{self.get_action_type_display()}'
+        )
+
+
 # =========================================================
 # APPLICANT APPLICATION
 # =========================================================
@@ -157,6 +280,7 @@ class ApplicantApplication(models.Model):
         blank=True,
         related_name='applicant_applications'
     )
+
     program = models.ForeignKey(
         'exams.AdmissionProgram',
         on_delete=models.SET_NULL,
@@ -200,6 +324,7 @@ class ApplicantApplication(models.Model):
     updated_at = models.DateTimeField(
         auto_now=True
     )
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -213,16 +338,16 @@ class ApplicantApplication(models.Model):
 
     def __str__(self):
         intake_title = (
-        self.intake.title
-        if self.intake
-        else 'No Intake'
-    )
+            self.intake.title
+            if self.intake
+            else 'No Intake'
+        )
+
         return (
             f'{self.applicant.username} - '
             f'{intake_title} - '
             f'{self.verification_status}'
         )
-
 
 
 # =========================================================

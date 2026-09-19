@@ -8,8 +8,16 @@ part 'parts/user_management_state.dart';
 class UserManagement extends StatefulWidget {
   final String username;
   final String token;
+  final bool openAddUserOnLoad;
+  final VoidCallback? onAddUserAutoOpened;
 
-  const UserManagement({super.key, this.username = '', required this.token});
+  const UserManagement({
+    super.key,
+    this.username = '',
+    required this.token,
+    this.openAddUserOnLoad = false,
+    this.onAddUserAutoOpened,
+  });
 
   @override
   State<UserManagement> createState() => _UserManagementState();

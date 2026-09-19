@@ -5,35 +5,37 @@ extension _AdminNavigationActions on _AdminDashboardState {
     if (mounted) {
       setState(() {
         _isLoadingDashboard = true;
+        _isLoadingActivity = true;
         _dashboardError = null;
       });
     }
 
     try {
-      // =========================
-      // USERS
-      // =========================
+      List<Map<String, dynamic>> activityLogs = [];
 
-      final users =
-          await AuthService.getUsers(widget.token);
+      try {
+        activityLogs = await UserService.getActivityLogs(
+          widget.token,
+          limit: 8,
+        );
+      } catch (_) {
+        activityLogs = [];
+      }
+
+      final users = await AuthService.getUsers(widget.token);
 
       int applicants = 0;
 
       for (final user in users) {
-        final role =
-            (user['role'] ?? '')
-                .toString()
-                .trim()
-                .toUpperCase();
+        final role = (user['role'] ?? '')
+            .toString()
+            .trim()
+            .toUpperCase();
 
         if (role == 'APPLICANT') {
           applicants++;
         }
       }
-
-      // =========================
-      // ADMISSION RESULTS
-      // =========================
 
       int reportsGenerated = 0;
       int qualified = 0;
@@ -41,10 +43,7 @@ extension _AdminNavigationActions on _AdminDashboardState {
       int pending = 0;
 
       try {
-        final results =
-            await AuthService.getAdmissionResults(
-          widget.token,
-        );
+        final results = await AuthService.getAdmissionResults(widget.token);
 
         reportsGenerated = results.length;
 
@@ -55,19 +54,17 @@ extension _AdminNavigationActions on _AdminDashboardState {
               result['result_status'] ??
               '';
 
-          final status =
-              rawStatus
-                  .toString()
-                  .trim()
-                  .toUpperCase()
-                  .replaceAll('_', ' ');
+          final status = rawStatus
+              .toString()
+              .trim()
+              .toUpperCase()
+              .replaceAll('_', ' ');
 
           if (status == 'QUALIFIED' ||
               status == 'PASSED' ||
               status == 'PASS') {
             qualified++;
-          } else if (
-              status == 'NOT QUALIFIED' ||
+          } else if (status == 'NOT QUALIFIED' ||
               status == 'FAILED' ||
               status == 'FAIL') {
             notQualified++;
@@ -76,46 +73,38 @@ extension _AdminNavigationActions on _AdminDashboardState {
           }
         }
 
-        // Applicants without a result are still pending.
-        final applicantsWithoutResults =
-            applicants - results.length;
+        final applicantsWithoutResults = applicants - results.length;
 
         if (applicantsWithoutResults > 0) {
           pending += applicantsWithoutResults;
         }
       } catch (e) {
-        // If results API is not available yet,
-        // keep result statistics at zero.
         reportsGenerated = 0;
         qualified = 0;
         notQualified = 0;
         pending = applicants;
       }
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       setState(() {
         _totalUsers = users.length;
         _totalApplicants = applicants;
-
         _reportsGenerated = reportsGenerated;
         _qualified = qualified;
         _notQualified = notQualified;
         _pendingResults = pending;
-
+        _activityLogs = activityLogs;
+        _isLoadingActivity = false;
         _isLoadingDashboard = false;
       });
     } catch (e) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       setState(() {
         _isLoadingDashboard = false;
-        _dashboardError =
-            'Failed to load dashboard data.';
+        _isLoadingActivity = false;
+        _dashboardError = 'Failed to load dashboard data.';
       });
     }
   }
@@ -155,6 +144,7 @@ extension _AdminNavigationActions on _AdminDashboardState {
     ];
 
     return RefreshIndicator(
+      color: AppColors.adminPrimary,
       onRefresh: _loadDashboardData,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -162,147 +152,131 @@ extension _AdminNavigationActions on _AdminDashboardState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-              decoration: const BoxDecoration(
-                color: AppColors.sidebarBg,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(26),
-                  bottomRight: Radius.circular(26),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              color: AppColors.adminSurface,
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryStart,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.admin_panel_settings_outlined,
-                          color: Colors.white,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 11),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EvalSmart',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'Admin Portal',
-                              style: TextStyle(
-                                color: AppColors.sidebarText,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh',
-                        onPressed: _isLoadingDashboard
-                            ? null
-                            : _loadDashboardData,
-                        style: IconButton.styleFrom(
-                          backgroundColor:
-                              Colors.white.withValues(alpha: 0.10),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: _isLoadingDashboard
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.refresh_rounded, size: 21),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-                  Text(
-                    'Welcome back,',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.username,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.adminPrimary,
+                      borderRadius: BorderRadius.circular(11),
                     ),
-                    child: const Text(
-                      'Administrator',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: const Icon(
+                      Icons.fact_check_outlined,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'EvalSmart',
+                          style: TextStyle(
+                            color: AppColors.adminText,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Admin Portal',
+                          style: TextStyle(
+                            color: AppColors.adminTextMuted,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(
+                      color: AppColors.adminPrimarySoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: AppColors.adminPrimary,
+                      size: 20,
                     ),
                   ),
                 ],
               ),
             ),
+            Container(height: 1, color: AppColors.adminBorder),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Overview',
+                    'Dashboard',
                     style: TextStyle(
-                      fontSize: 19,
+                      fontSize: 24,
+                      height: 1.1,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
+                      color: AppColors.adminText,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  const Text(
-                    'Admission and account summary',
-                    style: TextStyle(
-                      color: AppColors.textGray,
-                      fontSize: 12,
+                  const SizedBox(height: 5),
+                  Text(
+                    'Welcome back, ${widget.username}.',
+                    style: const TextStyle(
+                      color: AppColors.adminTextMuted,
+                      fontSize: 12.5,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Overview',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.adminText,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh',
+                        onPressed:
+                            _isLoadingDashboard ? null : _loadDashboardData,
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.adminSurface,
+                          foregroundColor: AppColors.adminPrimary,
+                          side: const BorderSide(
+                            color: AppColors.adminBorder,
+                          ),
+                        ),
+                        icon: _isLoadingDashboard
+                            ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.adminPrimary,
+                                ),
+                              )
+                            : const Icon(Icons.refresh_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   if (_isLoadingDashboard)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.adminPrimary,
+                        ),
+                      ),
                     )
                   else ...[
                     if (_dashboardError != null)
@@ -313,11 +287,11 @@ extension _AdminNavigationActions on _AdminDashboardState {
                       itemCount: statistics.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.25,
-                      ),
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.22,
+                          ),
                       itemBuilder: (context, index) {
                         final item = statistics[index];
                         return _mobileStatCard(
@@ -330,64 +304,143 @@ extension _AdminNavigationActions on _AdminDashboardState {
                   ],
                   const SizedBox(height: 26),
                   const Text(
-                    'Quick Access',
+                    'Quick Actions',
                     style: TextStyle(
-                      fontSize: 19,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
+                      color: AppColors.adminText,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   const Text(
-                    'Manage the most-used admin tools',
+                    'Common administrator tasks',
                     style: TextStyle(
-                      color: AppColors.textGray,
-                      fontSize: 12,
+                      color: AppColors.adminTextMuted,
+                      fontSize: 11.5,
                     ),
                   ),
                   const SizedBox(height: 12),
                   _mobileActionCard(
-                    icon: Icons.people_outline_rounded,
-                    title: 'User Management',
-                    subtitle: 'View and manage system accounts',
+                    icon: Icons.person_add_alt_1_rounded,
+                    title: 'Add New User',
+                    subtitle: 'Create a new system account',
                     onTap: () {
-                      setState(() {
-                        selectedIndex = 1;
-                      });
+                      _openUserManagement(
+                        addUser: true,
+                      );
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  _mobileActionCard(
+                    icon: Icons.people_outline_rounded,
+                    title: 'Manage Users',
+                    subtitle: 'View, edit, or delete accounts',
+                    onTap: () {
+                      _openUserManagement();
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   _mobileActionCard(
                     icon: Icons.bar_chart_outlined,
-                    title: 'Reports',
-                    subtitle: 'View examination reports and results',
+                    title: 'View Reports',
+                    subtitle: 'Open the reports section',
                     onTap: () {
                       setState(() {
                         selectedIndex = 2;
                       });
                     },
                   ),
+                  const SizedBox(height: 10),
+                  _mobileActionCard(
+                    icon: Icons.refresh_rounded,
+                    title: 'Refresh Dashboard',
+                    subtitle: 'Reload statistics and activity',
+                    onTap: _loadDashboardData,
+                  ),
                   const SizedBox(height: 26),
-                  const Text(
-                    'Recent Activity',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                    ),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Recent Activity',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.adminText,
+                          ),
+                        ),
+                      ),
+                      if (_activityLogs.isNotEmpty)
+                        Text(
+                          '${_activityLogs.length} recent',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.adminTextMuted,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
-                  _mobileActivityCard(
-                    title: 'User ${widget.username} logged in',
-                    subtitle: 'Current session',
-                    icon: Icons.login_rounded,
-                  ),
-                  const SizedBox(height: 10),
-                  _mobileActivityCard(
-                    title: '$_totalUsers total users registered',
-                    subtitle: 'Database',
-                    icon: Icons.people_outline_rounded,
-                  ),
+                  if (_isLoadingActivity)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: 20,
+                      ),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.adminPrimary,
+                        ),
+                      ),
+                    )
+                  else if (_activityLogs.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppColors.adminSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.adminBorder,
+                        ),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(
+                            Icons.history_toggle_off_rounded,
+                            size: 30,
+                            color: AppColors.adminTextMuted,
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'No admin activity yet',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.adminText,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'New account actions will appear here.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.adminTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ..._activityLogs
+                        .take(5)
+                        .map(
+                          (activity) => _activityItem(
+                            activity,
+                            compact: true,
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -399,77 +452,75 @@ extension _AdminNavigationActions on _AdminDashboardState {
 
   Widget _buildSidebar() {
     return Container(
-      width: 240,
-      color: AppColors.sidebarBg,
-      padding: const EdgeInsets.symmetric(
-        vertical: 32,
-        horizontal: 20,
+      width: 252,
+      decoration: const BoxDecoration(
+        color: AppColors.adminSurface,
+        border: Border(
+          right: BorderSide(color: AppColors.adminBorder),
+        ),
       ),
+      padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // LOGO
           Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  gradient:
-                      const LinearGradient(
-                    colors: [
-                      AppColors.primaryStart,
-                      AppColors.primaryEnd,
-                    ],
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(8),
+                  color: AppColors.adminPrimary,
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(
-                  Icons.circle,
-                  color: AppColors.amber,
-                  size: 16,
+                  Icons.fact_check_outlined,
+                  color: Colors.white,
+                  size: 20,
                 ),
               ),
-
-              const SizedBox(width: 10),
-
-              const Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'EvalSmart',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight:
-                          FontWeight.bold,
-                      color: Colors.white,
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EvalSmart',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Admin Portal',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color:
-                          AppColors.sidebarText,
+                    SizedBox(height: 1),
+                    Text(
+                      'Admin Portal',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.adminTextMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
-
-          const SizedBox(height: 40),
-
-          // MENU
+          const SizedBox(height: 34),
+          const Padding(
+            padding: EdgeInsets.only(left: 11, bottom: 8),
+            child: Text(
+              'MENU',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.9,
+                color: AppColors.adminTextMuted,
+              ),
+            ),
+          ),
           ...List.generate(
             menuItems.length,
             (index) {
-              final item =
-                  menuItems[index];
-
+              final item = menuItems[index];
               return _buildSidebarItem(
                 index: index,
                 icon: item.icon,
@@ -477,34 +528,59 @@ extension _AdminNavigationActions on _AdminDashboardState {
               );
             },
           ),
-
           const Spacer(),
-
-          // USER INFO
-          const Text(
-            'Logged in as',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.sidebarText,
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.adminSurfaceMuted,
+              border: Border.all(color: AppColors.adminBorder),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.adminPrimarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: AppColors.adminPrimary,
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.adminText,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Administrator',
+                        style: TextStyle(
+                          color: AppColors.adminTextMuted,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            widget.username,
-            overflow:
-                TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight:
-                  FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
+          const SizedBox(height: 10),
           _buildLogoutItem(),
         ],
       ),
@@ -512,35 +588,31 @@ extension _AdminNavigationActions on _AdminDashboardState {
   }
 
   Widget _buildLogoutItem() {
-    return InkWell(
-      onTap: _showLogoutDialog,
-      borderRadius:
-          BorderRadius.circular(6),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 11,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.logout,
-              size: 19,
-              color:
-                  AppColors.sidebarText,
-            ),
-
-            SizedBox(width: 12),
-
-            Text(
-              'Logout',
-              style: TextStyle(
-                fontSize: 13,
-                color:
-                    AppColors.sidebarText,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _showLogoutDialog,
+        borderRadius: BorderRadius.circular(10),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.logout_rounded,
+                size: 18,
+                color: AppColors.adminTextMuted,
               ),
-            ),
-          ],
+              SizedBox(width: 11),
+              Text(
+                'Logout',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.adminTextMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -549,70 +621,55 @@ extension _AdminNavigationActions on _AdminDashboardState {
   void _showLogoutDialog() {
     showDialog(
       context: context,
-      builder: (
-        dialogContext,
-      ) {
+      builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor:
-              Colors.white,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(
-              12,
-            ),
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
           title: const Text(
             'Logout',
             style: TextStyle(
-              fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
             ),
           ),
           content: const Text(
             'Are you sure you want to logout?',
+            style: TextStyle(color: AppColors.adminTextMuted),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                );
+                Navigator.pop(dialogContext);
               },
-              child:
-                  const Text('Cancel'),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.adminTextMuted),
+              ),
             ),
-
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                );
+                Navigator.pop(dialogContext);
 
-                Navigator.of(context)
-                    .pushNamedAndRemoveUntil(
+                Navigator.of(context).pushNamedAndRemoveUntil(
                   '/',
                   (route) => false,
                 );
               },
-              style:
-                  ElevatedButton
-                      .styleFrom(
-                backgroundColor:
-                    AppColors
-                        .primaryStart,
-                foregroundColor:
-                    Colors.white,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.adminPrimary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child:
-                  const Text('Logout'),
+              child: const Text('Logout'),
             ),
           ],
         );
       },
     );
   }
-
 }
