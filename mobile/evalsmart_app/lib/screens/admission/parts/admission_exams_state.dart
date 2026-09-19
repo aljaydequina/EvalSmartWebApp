@@ -42,7 +42,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(
                           Icons.arrow_back,
-                          color: AppColors.textDark,
+                          color: AppColors.adminText,
                         ),
                       ),
                     if (!widget.embedded) const SizedBox(width: 6),
@@ -55,7 +55,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
+                              color: AppColors.adminText,
                             ),
                           ),
                           SizedBox(height: 4),
@@ -63,7 +63,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                             'Create, manage, and organize admission examinations.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textGray,
+                              color: AppColors.adminTextMuted,
                             ),
                           ),
                         ],
@@ -79,7 +79,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                     icon: const Icon(Icons.add, size: 17),
                     label: const Text('New Exam'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryStart,
+                      backgroundColor: AppColors.adminPrimary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -97,7 +97,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
               if (!widget.embedded)
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: AppColors.textDark),
+                  icon: const Icon(Icons.arrow_back, color: AppColors.adminText),
                 ),
 
               if (!widget.embedded) const SizedBox(width: 6),
@@ -111,13 +111,13 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
+                        color: AppColors.adminText,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       'Create, manage, and organize admission examinations.',
-                      style: TextStyle(fontSize: 12, color: AppColors.textGray),
+                      style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
                     ),
                   ],
                 ),
@@ -128,7 +128,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                 icon: const Icon(Icons.add, size: 17),
                 label: const Text('New Exam'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryStart,
+                  backgroundColor: AppColors.adminPrimary,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
@@ -147,12 +147,16 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.adminPrimary,
+                    ),
+                  )
                 : _exams.isEmpty
                 ? const Center(
                     child: Text(
                       'No admission exams yet.',
-                      style: TextStyle(color: AppColors.textGray),
+                      style: TextStyle(color: AppColors.adminTextMuted),
                     ),
                   )
                 : ListView.builder(
@@ -164,8 +168,8 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: const Color(0xFFE6E9EF)),
+                          color: AppColors.adminSurface,
+                          border: Border.all(color: AppColors.adminBorder),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Column(
@@ -190,7 +194,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       height: 34,
                                       decoration: BoxDecoration(
                                         border: Border.all(
-                                          color: const Color(0xFFE3E6ED),
+                                          color: AppColors.adminBorder,
                                         ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
@@ -199,7 +203,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             ? Icons.keyboard_arrow_up
                                             : Icons.keyboard_arrow_down,
                                         size: 20,
-                                        color: AppColors.primaryStart,
+                                        color: AppColors.adminPrimary,
                                       ),
                                     ),
 
@@ -217,7 +221,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             style: const TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textDark,
+                                              color: AppColors.adminText,
                                             ),
                                           ),
                                           const SizedBox(height: 3),
@@ -228,7 +232,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 11,
-                                              color: AppColors.textGray,
+                                              color: AppColors.adminTextMuted,
                                             ),
                                           ),
                                         ],
@@ -244,7 +248,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           const Icon(
                                             Icons.calendar_today_outlined,
                                             size: 15,
-                                            color: AppColors.textGray,
+                                            color: AppColors.adminTextMuted,
                                           ),
                                           const SizedBox(width: 8),
                                           Flexible(
@@ -253,7 +257,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                               '${_formatDate(exam['end_date'])}',
                                               style: const TextStyle(
                                                 fontSize: 11,
-                                                color: AppColors.textGray,
+                                                color: AppColors.adminTextMuted,
                                               ),
                                             ),
                                           ),
@@ -273,7 +277,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             'Passing Score',
                                             style: TextStyle(
                                               fontSize: 10,
-                                              color: AppColors.textGray,
+                                              color: AppColors.adminTextMuted,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -282,7 +286,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             style: const TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textDark,
+                                              color: AppColors.adminText,
                                             ),
                                           ),
                                         ],
@@ -295,15 +299,15 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                         vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.success.withOpacity(
+                                        color: AppColors.adminSuccess.withOpacity(
                                           0.10,
                                         ),
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(999),
                                       ),
                                       child: const Text(
                                         'Active',
                                         style: TextStyle(
-                                          color: AppColors.success,
+                                          color: AppColors.adminSuccess,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -319,7 +323,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         size: 18,
-                                        color: AppColors.textGray,
+                                        color: AppColors.adminTextMuted,
                                       ),
                                     ),
 
@@ -329,7 +333,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       icon: const Icon(
                                         Icons.delete_outline,
                                         size: 18,
-                                        color: AppColors.error,
+                                        color: AppColors.adminDanger,
                                       ),
                                     ),
                                   ],
@@ -343,7 +347,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       height: 34,
                                       decoration: BoxDecoration(
                                         border: Border.all(
-                                          color: const Color(0xFFE3E6ED),
+                                          color: AppColors.adminBorder,
                                         ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
@@ -352,7 +356,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             ? Icons.keyboard_arrow_up
                                             : Icons.keyboard_arrow_down,
                                         size: 20,
-                                        color: AppColors.primaryStart,
+                                        color: AppColors.adminPrimary,
                                       ),
                                     ),
 
@@ -370,7 +374,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             style: const TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textDark,
+                                              color: AppColors.adminText,
                                             ),
                                           ),
                                           const SizedBox(height: 3),
@@ -381,7 +385,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 11,
-                                              color: AppColors.textGray,
+                                              color: AppColors.adminTextMuted,
                                             ),
                                           ),
                                         ],
@@ -397,7 +401,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           const Icon(
                                             Icons.calendar_today_outlined,
                                             size: 15,
-                                            color: AppColors.textGray,
+                                            color: AppColors.adminTextMuted,
                                           ),
                                           const SizedBox(width: 8),
                                           Flexible(
@@ -406,7 +410,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                               '${_formatDate(exam['end_date'])}',
                                               style: const TextStyle(
                                                 fontSize: 11,
-                                                color: AppColors.textGray,
+                                                color: AppColors.adminTextMuted,
                                               ),
                                             ),
                                           ),
@@ -426,7 +430,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             'Passing Score',
                                             style: TextStyle(
                                               fontSize: 10,
-                                              color: AppColors.textGray,
+                                              color: AppColors.adminTextMuted,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -435,7 +439,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                             style: const TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textDark,
+                                              color: AppColors.adminText,
                                             ),
                                           ),
                                         ],
@@ -448,15 +452,15 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                         vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.success.withOpacity(
+                                        color: AppColors.adminSuccess.withOpacity(
                                           0.10,
                                         ),
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(999),
                                       ),
                                       child: const Text(
                                         'Active',
                                         style: TextStyle(
-                                          color: AppColors.success,
+                                          color: AppColors.adminSuccess,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -472,7 +476,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         size: 18,
-                                        color: AppColors.textGray,
+                                        color: AppColors.adminTextMuted,
                                       ),
                                     ),
 
@@ -482,7 +486,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       icon: const Icon(
                                         Icons.delete_outline,
                                         size: 18,
-                                        color: AppColors.error,
+                                        color: AppColors.adminDanger,
                                       ),
                                     ),
                                   ],
@@ -501,7 +505,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                 ),
                                 decoration: const BoxDecoration(
                                   border: Border(
-                                    top: BorderSide(color: Color(0xFFEEF0F4)),
+                                    top: BorderSide(color: AppColors.adminBorder),
                                   ),
                                 ),
                                 child: Column(
@@ -514,7 +518,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                         const Icon(
                                           Icons.layers_outlined,
                                           size: 18,
-                                          color: AppColors.primaryStart,
+                                          color: AppColors.adminPrimary,
                                         ),
                                         const SizedBox(width: 8),
                                         const Text(
@@ -522,7 +526,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: AppColors.adminText,
                                           ),
                                         ),
                                         const Spacer(),
@@ -537,7 +541,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
                                     const Divider(
                                       height: 1,
-                                      color: Color(0xFFEEF0F4),
+                                      color: AppColors.adminBorder,
                                     ),
 
                                     const SizedBox(height: 22),
@@ -547,7 +551,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                         const Icon(
                                           Icons.calendar_month_outlined,
                                           size: 18,
-                                          color: AppColors.primaryStart,
+                                          color: AppColors.adminPrimary,
                                         ),
                                         const SizedBox(width: 8),
                                         const Text(
@@ -555,7 +559,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: AppColors.adminText,
                                           ),
                                         ),
                                         const Spacer(),
@@ -570,7 +574,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
 
                                     const Divider(
                                       height: 1,
-                                      color: Color(0xFFEEF0F4),
+                                      color: AppColors.adminBorder,
                                     ),
 
                                     const SizedBox(height: 22),
@@ -585,7 +589,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                               Icon(
                                                 Icons.format_list_bulleted,
                                                 size: 18,
-                                                color: AppColors.primaryStart,
+                                                color: AppColors.adminPrimary,
                                               ),
                                               SizedBox(width: 8),
                                               Text(
@@ -593,7 +597,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                                 style: TextStyle(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w600,
-                                                  color: AppColors.textDark,
+                                                  color: AppColors.adminText,
                                                 ),
                                               ),
                                             ],
@@ -615,9 +619,9 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                                     const Text('Print Questionnaire'),
                                                 style: OutlinedButton.styleFrom(
                                                   foregroundColor:
-                                                      AppColors.primaryStart,
+                                                      AppColors.adminPrimary,
                                                   side: const BorderSide(
-                                                    color: Color(0xFFDADDE5),
+                                                    color: AppColors.adminBorder,
                                                   ),
                                                   elevation: 0,
                                                   padding: const EdgeInsets.symmetric(
@@ -642,9 +646,9 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                                     const Text('Add Question'),
                                                 style: OutlinedButton.styleFrom(
                                                   foregroundColor:
-                                                      AppColors.primaryStart,
+                                                      AppColors.adminPrimary,
                                                   side: BorderSide(
-                                                    color: AppColors.primaryStart
+                                                    color: AppColors.adminPrimary
                                                         .withOpacity(0.45),
                                                   ),
                                                   elevation: 0,
@@ -668,7 +672,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                         const Icon(
                                           Icons.format_list_bulleted,
                                           size: 18,
-                                          color: AppColors.primaryStart,
+                                          color: AppColors.adminPrimary,
                                         ),
                                         const SizedBox(width: 8),
                                         const Text(
@@ -676,7 +680,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: AppColors.adminText,
                                           ),
                                         ),
                                         const Spacer(),
@@ -692,9 +696,9 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           label: const Text('Print Questionnaire'),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
-                                                AppColors.primaryStart,
+                                                AppColors.adminPrimary,
                                             side: const BorderSide(
-                                              color: Color(0xFFDADDE5),
+                                              color: AppColors.adminBorder,
                                             ),
                                             elevation: 0,
                                             padding: const EdgeInsets.symmetric(
@@ -718,9 +722,9 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           label: const Text('Add Question'),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
-                                                AppColors.primaryStart,
+                                                AppColors.adminPrimary,
                                             side: BorderSide(
-                                              color: AppColors.primaryStart
+                                              color: AppColors.adminPrimary
                                                   .withOpacity(0.45),
                                             ),
                                             elevation: 0,
@@ -749,7 +753,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                           'No questions yet.',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
-                                            color: AppColors.textGray,
+                                            color: AppColors.adminTextMuted,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -758,9 +762,9 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                                       Container(
                                         clipBehavior: Clip.antiAlias,
                                         decoration: BoxDecoration(
-                                          color: Colors.white,
+                                          color: AppColors.adminSurface,
                                           border: Border.all(
-                                            color: const Color(0xFFE6E9EF),
+                                            color: AppColors.adminBorder,
                                           ),
                                           borderRadius: BorderRadius.circular(
                                             8,
@@ -791,9 +795,12 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
     );
 
     if (widget.embedded) {
-      return Container(color: AppColors.background, child: content);
+      return Container(
+        color: AppColors.adminBackground,
+        child: content,
+      );
     }
 
-    return Scaffold(backgroundColor: AppColors.background, body: content);
+    return Scaffold(backgroundColor: AppColors.adminBackground, body: content);
   }
 }

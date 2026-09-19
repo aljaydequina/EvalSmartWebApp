@@ -60,15 +60,15 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 const Text(
                   'Admission Applications',
                   style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.adminText,
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'Create and manage admission application periods.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textGray),
+                  style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
@@ -78,9 +78,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
                     label: const Text('Manage Requirements'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryStart,
+                      foregroundColor: AppColors.adminPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 13),
-                      side: const BorderSide(color: AppColors.primaryStart),
+                      side: const BorderSide(color: AppColors.adminPrimary),
                     ),
                   ),
                 ),
@@ -90,7 +90,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                   child: ElevatedButton.icon(
                     onPressed: _showCreateIntakeDialog,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryStart,
+                      backgroundColor: AppColors.adminPrimary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
@@ -110,9 +110,9 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       Text(
                         'Admission Applications',
                         style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.adminText,
                         ),
                       ),
                       SizedBox(height: 4),
@@ -120,7 +120,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         'Create and manage admission application periods.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textGray,
+                          color: AppColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -131,19 +131,19 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                   icon: const Icon(Icons.folder_open_outlined, size: 18),
                   label: const Text('Manage Requirements'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryStart,
+                    foregroundColor: AppColors.adminPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 14,
                     ),
-                    side: const BorderSide(color: AppColors.primaryStart),
+                    side: const BorderSide(color: AppColors.adminPrimary),
                   ),
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton.icon(
                   onPressed: _showCreateIntakeDialog,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
@@ -160,7 +160,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             child: _isLoading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.primaryStart,
+                      color: AppColors.adminPrimary,
                     ),
                   )
                 : _intakes.isEmpty
@@ -177,14 +177,21 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE6E9EF)),
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.adminSurface,
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.description_outlined, size: 42, color: AppColors.textGray),
+          Icon(Icons.description_outlined, size: 42, color: AppColors.adminTextMuted),
 
           SizedBox(height: 12),
 
@@ -193,7 +200,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
+              color: AppColors.adminText,
             ),
           ),
 
@@ -201,7 +208,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
           Text(
             'Create an admission application to get started.',
-            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
           ),
         ],
       ),
@@ -229,13 +236,13 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textDark,
+                color: AppColors.adminText,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'School Year: ${intake['school_year'] ?? '-'}',
-              style: const TextStyle(fontSize: 12, color: AppColors.textGray),
+              style: const TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -250,7 +257,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
               const SizedBox(height: 9),
               Text(
                 'Requirements: ${requirements.join(', ')}',
-                style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+                style: const TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
               ),
             ],
           ],
@@ -260,9 +267,16 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
           width: double.infinity,
           padding: EdgeInsets.all(isMobile ? 15 : 18),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFE6E9EF)),
-            borderRadius: BorderRadius.circular(10),
+            color: AppColors.adminSurface,
+            border: Border.all(color: AppColors.adminBorder),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: isMobile
               ? Column(
@@ -275,12 +289,12 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryStart.withValues(alpha: 0.07),
+                            color: AppColors.adminPrimary.withValues(alpha: 0.07),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Icon(
                             Icons.assignment_outlined,
-                            color: AppColors.primaryStart,
+                            color: AppColors.adminPrimary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -300,7 +314,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           icon: const Icon(Icons.edit_outlined, size: 17),
                           label: const Text('Edit'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primaryStart,
+                            foregroundColor: AppColors.adminPrimary,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -313,7 +327,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           icon: const Icon(Icons.delete_outline, size: 17),
                           label: const Text('Delete'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.error,
+                            foregroundColor: AppColors.adminDanger,
                           ),
                         ),
                       ],
@@ -326,12 +340,12 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryStart.withValues(alpha: 0.07),
+                        color: AppColors.adminPrimary.withValues(alpha: 0.07),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
                         Icons.assignment_outlined,
-                        color: AppColors.primaryStart,
+                        color: AppColors.adminPrimary,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -344,7 +358,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       },
                       icon: const Icon(
                         Icons.edit_outlined,
-                        color: AppColors.primaryStart,
+                        color: AppColors.adminPrimary,
                       ),
                     ),
                     IconButton(
@@ -354,7 +368,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       },
                       icon: const Icon(
                         Icons.delete_outline,
-                        color: AppColors.error,
+                        color: AppColors.adminDanger,
                       ),
                     ),
                   ],
@@ -369,16 +383,18 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: positive
-            ? Colors.green.withValues(alpha: 0.08)
-            : Colors.grey.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
+            ? AppColors.adminSuccessSoft
+            : AppColors.adminSurfaceMuted,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: positive ? Colors.green : AppColors.textGray,
+          color: positive
+              ? AppColors.adminSuccess
+              : AppColors.adminTextMuted,
         ),
       ),
     );
@@ -471,7 +487,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             }
 
             return AlertDialog(
-              title: const Text('Create Admission Application'),
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                'Create Admission Application',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
 
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
@@ -523,7 +549,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textDark,
+                          color: AppColors.adminText,
                         ),
                       ),
 
@@ -567,7 +593,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textDark,
+                          color: AppColors.adminText,
                         ),
                       ),
 
@@ -577,7 +603,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         'Select the documents applicants must submit.',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textGray,
+                          color: AppColors.adminTextMuted,
                         ),
                       ),
 
@@ -588,14 +614,14 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.background,
+                            color: AppColors.adminBackground,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text(
                             'No admission requirements have been created yet.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textGray,
+                              color: AppColors.adminTextMuted,
                             ),
                           ),
                         )
@@ -603,7 +629,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         Container(
                           constraints: const BoxConstraints(maxHeight: 230),
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFE3E7EF)),
+                            border: Border.all(color: AppColors.adminBorder),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: ListView.separated(
@@ -622,7 +648,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
                               return CheckboxListTile(
                                 value: selected,
-                                activeColor: AppColors.primaryStart,
+                                activeColor: AppColors.adminPrimary,
                                 title: Text(
                                   requirement['name']?.toString() ??
                                       'Requirement',
@@ -651,7 +677,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: isPublished,
-                        activeThumbColor: AppColors.primaryStart,
+                        activeThumbColor: AppColors.adminPrimary,
                         title: const Text('Published'),
                         subtitle: const Text(
                           'Applicants can see this application.',
@@ -668,7 +694,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: isActive,
-                        activeThumbColor: AppColors.primaryStart,
+                        activeThumbColor: AppColors.adminPrimary,
                         title: const Text('Active'),
                         subtitle: const Text(
                           'Allow this admission application to be used.',
@@ -697,6 +723,14 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 ),
 
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.adminPrimary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   onPressed: isSaving
                       ? null
                       : () async {
@@ -923,7 +957,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             }
 
             return AlertDialog(
-              title: const Text('Edit Admission Application'),
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                'Edit Admission Application',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
 
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
@@ -973,7 +1017,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textDark,
+                          color: AppColors.adminText,
                         ),
                       ),
 
@@ -1017,7 +1061,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textDark,
+                          color: AppColors.adminText,
                         ),
                       ),
 
@@ -1028,14 +1072,14 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.background,
+                            color: AppColors.adminBackground,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text(
                             'No admission requirements are available.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textGray,
+                              color: AppColors.adminTextMuted,
                             ),
                           ),
                         )
@@ -1043,7 +1087,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                         Container(
                           constraints: const BoxConstraints(maxHeight: 230),
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFE3E7EF)),
+                            border: Border.all(color: AppColors.adminBorder),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: ListView.separated(
@@ -1059,7 +1103,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
                               return CheckboxListTile(
                                 value: selectedRequirementIds.contains(id),
-                                activeColor: AppColors.primaryStart,
+                                activeColor: AppColors.adminPrimary,
                                 title: Text(
                                   requirement['name']?.toString() ??
                                       'Requirement',
@@ -1088,7 +1132,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: isPublished,
-                        activeThumbColor: AppColors.primaryStart,
+                        activeThumbColor: AppColors.adminPrimary,
                         title: const Text('Published'),
                         subtitle: const Text(
                           'Applicants can see this application.',
@@ -1105,7 +1149,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: isActive,
-                        activeThumbColor: AppColors.primaryStart,
+                        activeThumbColor: AppColors.adminPrimary,
                         title: const Text('Active'),
                         subtitle: const Text(
                           'Allow this admission application to be used.',
@@ -1134,6 +1178,14 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 ),
 
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.adminPrimary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   onPressed: isSaving
                       ? null
                       : () async {
@@ -1256,7 +1308,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             return AlertDialog(
-              title: const Text('Add Admission Requirement'),
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                'Add Admission Requirement',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
                     ? double.maxFinite
@@ -1377,7 +1439,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
                   ),
                   child: isSaving
@@ -1421,7 +1483,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             return AlertDialog(
-              title: const Text('Edit Admission Requirement'),
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                'Edit Admission Requirement',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
                     ? double.maxFinite
@@ -1471,7 +1543,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: isActive,
-                      activeThumbColor: AppColors.primaryStart,
+                      activeThumbColor: AppColors.adminPrimary,
                       title: const Text('Active'),
                       subtitle: const Text(
                         'Make this requirement available for use.',
@@ -1499,7 +1571,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
                   ),
                   onPressed: isSaving
@@ -1601,6 +1673,10 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 requirement['name']?.toString() ?? 'this requirement';
 
             return AlertDialog(
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               title: const Row(
                 children: [
                   Icon(Icons.warning_amber_rounded, color: Colors.red),
@@ -1740,7 +1816,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
             }
 
             return AlertDialog(
-              title: const Text('Manage Admission Requirements'),
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                'Manage Admission Requirements',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
                     ? double.maxFinite
@@ -1751,7 +1837,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 child: isLoading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: AppColors.primaryStart,
+                          color: AppColors.adminPrimary,
                         ),
                       )
                     : requirements.isEmpty
@@ -1760,7 +1846,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           'No admission requirements have been created yet.',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textGray,
+                            color: AppColors.adminTextMuted,
                           ),
                         ),
                       )
@@ -1773,7 +1859,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                           return ListTile(
                             leading: const Icon(
                               Icons.description_outlined,
-                              color: AppColors.primaryStart,
+                              color: AppColors.adminPrimary,
                             ),
 
                             title: Text(
@@ -1798,7 +1884,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                                     fontSize: 11,
                                     color: requirement['is_active'] == true
                                         ? Colors.green
-                                        : AppColors.textGray,
+                                        : AppColors.adminTextMuted,
                                   ),
                                 ),
                               ],
@@ -1826,7 +1912,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     size: 19,
-                                    color: Colors.red,
+                                    color: AppColors.adminDanger,
                                   ),
                                   onPressed: () {
                                     _showDeleteRequirementDialog(
@@ -1846,6 +1932,15 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                   onPressed: () {
                     _showAddRequirementDialog(onSaved: loadRequirements);
                   },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.adminPrimary,
+                    side: const BorderSide(
+                      color: AppColors.adminBorder,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   icon: const Icon(Icons.add, size: 17),
                   label: const Text('Add Requirement'),
                 ),
@@ -1873,7 +1968,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Admission Application'),
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Delete Admission Application',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
+          ),
           content: Text(
             'Are you sure you want to delete "$title"?\n\n'
             'This action cannot be undone.',
@@ -1891,7 +1996,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 Navigator.pop(dialogContext, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
+                backgroundColor: AppColors.adminDanger,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.delete_outline, size: 17),

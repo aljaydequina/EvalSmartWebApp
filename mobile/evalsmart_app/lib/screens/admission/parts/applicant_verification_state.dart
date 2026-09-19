@@ -79,8 +79,18 @@ class _ApplicantVerificationScreenState
                       : 700,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.adminSurface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.adminBorder,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 26,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
                 child: Column(
                   children: [
@@ -93,7 +103,7 @@ class _ApplicantVerificationScreenState
                       decoration: const BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: Color(0xFFE6E9EF),
+                            color: AppColors.adminBorder,
                           ),
                         ),
                       ),
@@ -103,16 +113,13 @@ class _ApplicantVerificationScreenState
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppColors.primaryStart
-                                  .withValues(
-                                alpha: 0.08,
-                              ),
+                              color: AppColors.adminPrimarySoft,
                               borderRadius:
-                                  BorderRadius.circular(8),
+                                  BorderRadius.circular(11),
                             ),
                             child: const Icon(
                               Icons.person_search_outlined,
-                              color: AppColors.primaryStart,
+                              color: AppColors.adminPrimary,
                               size: 20,
                             ),
                           ),
@@ -129,7 +136,7 @@ class _ApplicantVerificationScreenState
                                     fontWeight:
                                         FontWeight.w700,
                                     color:
-                                        AppColors.textDark,
+                                        AppColors.adminText,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
@@ -140,7 +147,7 @@ class _ApplicantVerificationScreenState
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color:
-                                        AppColors.textGray,
+                                        AppColors.adminTextMuted,
                                   ),
                                 ),
                               ],
@@ -179,7 +186,7 @@ class _ApplicantVerificationScreenState
                                 fontWeight:
                                     FontWeight.w700,
                                 color:
-                                    AppColors.textDark,
+                                    AppColors.adminText,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -188,7 +195,7 @@ class _ApplicantVerificationScreenState
                               style: TextStyle(
                                 fontSize: 11,
                                 color:
-                                    AppColors.textGray,
+                                    AppColors.adminTextMuted,
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -207,7 +214,7 @@ class _ApplicantVerificationScreenState
                       decoration: const BoxDecoration(
                         border: Border(
                           top: BorderSide(
-                            color: Color(0xFFE6E9EF),
+                            color: AppColors.adminBorder,
                           ),
                         ),
                       ),
@@ -228,14 +235,17 @@ class _ApplicantVerificationScreenState
                                       },
                             style: OutlinedButton.styleFrom(
                               foregroundColor:
-                                  AppColors.error,
+                                  AppColors.adminDanger,
                               side: const BorderSide(
-                                color: AppColors.error,
+                                color: AppColors.adminDanger,
                               ),
                               padding:
                                   const EdgeInsets.symmetric(
                                 horizontal: 18,
                                 vertical: 13,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                             child: const Text(
@@ -257,13 +267,17 @@ class _ApplicantVerificationScreenState
                                       },
                             style: ElevatedButton.styleFrom(
                               backgroundColor:
-                                  AppColors.primaryStart,
+                                  AppColors.adminPrimary,
                               foregroundColor:
                                   Colors.white,
+                              elevation: 0,
                               padding:
                                   const EdgeInsets.symmetric(
                                 horizontal: 18,
                                 vertical: 13,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                             icon: const Icon(
@@ -289,13 +303,16 @@ class _ApplicantVerificationScreenState
                                           );
                                         },
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.error,
+                                    foregroundColor: AppColors.adminDanger,
                                     side: const BorderSide(
-                                      color: AppColors.error,
+                                      color: AppColors.adminDanger,
                                     ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 18,
                                       vertical: 13,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   child: const Text('Mark Incomplete'),
@@ -312,11 +329,15 @@ class _ApplicantVerificationScreenState
                                           );
                                         },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryStart,
+                                    backgroundColor: AppColors.adminPrimary,
                                     foregroundColor: Colors.white,
+                                    elevation: 0,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 18,
                                       vertical: 13,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   icon: const Icon(
@@ -356,7 +377,7 @@ class _ApplicantVerificationScreenState
       children: [
         const Text(
           'Status',
-          style: TextStyle(fontSize: 10, color: AppColors.textGray),
+          style: TextStyle(fontSize: 10, color: AppColors.adminTextMuted),
         ),
         const SizedBox(height: 5),
         _statusBadge(status),
@@ -367,9 +388,9 @@ class _ApplicantVerificationScreenState
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 14 : 18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FC),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: const Color(0xFFE6E9EF)),
+        color: AppColors.adminSurfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.adminBorder),
       ),
       child: isMobile
           ? Column(
@@ -419,7 +440,7 @@ class _ApplicantVerificationScreenState
           label,
           style: const TextStyle(
             fontSize: 10,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
         const SizedBox(height: 5),
@@ -428,7 +449,7 @@ class _ApplicantVerificationScreenState
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.textDark,
+            color: AppColors.adminText,
           ),
         ),
       ],
@@ -454,23 +475,23 @@ class _ApplicantVerificationScreenState
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           border: Border.all(
-            color: const Color(0xFFE6E9EF),
+            color: AppColors.adminBorder,
           ),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: const Column(
           children: [
             Icon(
               Icons.folder_off_outlined,
               size: 32,
-              color: AppColors.textGray,
+              color: AppColors.adminTextMuted,
             ),
             SizedBox(height: 10),
             Text(
               'No requirements have been uploaded.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ],
@@ -513,7 +534,7 @@ class _ApplicantVerificationScreenState
             height: 24,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.primaryStart,
+              color: AppColors.adminPrimary,
             ),
           )
         : Wrap(
@@ -529,8 +550,11 @@ class _ApplicantVerificationScreenState
                   );
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
+                  foregroundColor: AppColors.adminDanger,
+                  side: const BorderSide(color: AppColors.adminDanger),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
                 ),
                 child: const Text('Invalid'),
               ),
@@ -543,8 +567,12 @@ class _ApplicantVerificationScreenState
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryStart,
+                  backgroundColor: AppColors.adminPrimary,
                   foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
                 ),
                 child: const Text('Valid'),
               ),
@@ -559,7 +587,7 @@ class _ApplicantVerificationScreenState
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppColors.textDark,
+            color: AppColors.adminText,
           ),
         ),
         const SizedBox(height: 6),
@@ -568,7 +596,7 @@ class _ApplicantVerificationScreenState
           const SizedBox(height: 7),
           Text(
             'Remarks: $remarks',
-            style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+            style: const TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
           ),
         ],
         if (fileUrl.isNotEmpty) ...[
@@ -578,8 +606,11 @@ class _ApplicantVerificationScreenState
             icon: const Icon(Icons.open_in_new, size: 16),
             label: const Text('View Document'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primaryStart,
-              side: const BorderSide(color: AppColors.primaryStart),
+              foregroundColor: AppColors.adminPrimary,
+              side: const BorderSide(color: AppColors.adminBorder),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
             ),
           ),
         ],
@@ -589,9 +620,16 @@ class _ApplicantVerificationScreenState
     return Container(
       padding: EdgeInsets.all(isMobile ? 14 : 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE6E9EF)),
-        borderRadius: BorderRadius.circular(9),
+        color: AppColors.adminSurface,
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: isMobile
           ? Column(
@@ -604,12 +642,12 @@ class _ApplicantVerificationScreenState
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryStart.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(7),
+                        color: AppColors.adminPrimarySoft,
+                        borderRadius: BorderRadius.circular(9),
                       ),
                       child: const Icon(
                         Icons.description_outlined,
-                        color: AppColors.primaryStart,
+                        color: AppColors.adminPrimary,
                         size: 19,
                       ),
                     ),
@@ -628,12 +666,12 @@ class _ApplicantVerificationScreenState
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryStart.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(7),
+                    color: AppColors.adminPrimarySoft,
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: const Icon(
                     Icons.description_outlined,
-                    color: AppColors.primaryStart,
+                    color: AppColors.adminPrimary,
                     size: 19,
                   ),
                 ),
@@ -687,6 +725,10 @@ class _ApplicantVerificationScreenState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             reviewStatus == 'VALID'
                 ? 'Mark Requirement as Valid'
@@ -763,9 +805,13 @@ class _ApplicantVerificationScreenState
               style: ElevatedButton.styleFrom(
                 backgroundColor:
                     reviewStatus == 'VALID'
-                        ? AppColors.primaryStart
-                        : AppColors.error,
+                        ? AppColors.adminPrimary
+                        : AppColors.adminDanger,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: Text(
                 reviewStatus == 'VALID'
@@ -909,8 +955,16 @@ class _ApplicantVerificationScreenState
       context: context,
       builder: (confirmContext) {
         return AlertDialog(
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text(
             'Verify Applicant',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
           ),
           content: Text(
             'Are you sure you want to verify '
@@ -935,8 +989,12 @@ class _ApplicantVerificationScreenState
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    AppColors.primaryStart,
+                    AppColors.adminPrimary,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text(
                 'Verify',
@@ -1012,8 +1070,16 @@ class _ApplicantVerificationScreenState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text(
             'Mark Application as Incomplete',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
           ),
           content: SizedBox(
             width: MediaQuery.of(dialogContext).size.width < 700
@@ -1028,7 +1094,7 @@ class _ApplicantVerificationScreenState
                   'Tell the applicant what needs to be corrected or resubmitted.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textGray,
+                    color: AppColors.adminTextMuted,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -1080,8 +1146,12 @@ class _ApplicantVerificationScreenState
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    AppColors.error,
+                    AppColors.adminDanger,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text(
                 'Mark Incomplete',
@@ -1167,29 +1237,25 @@ class _ApplicantVerificationScreenState
     switch (status) {
       case 'VERIFIED':
       case 'VALID':
-        backgroundColor =
-            Colors.green.withValues(alpha: 0.10);
-        textColor = Colors.green.shade700;
+        backgroundColor = AppColors.adminSuccessSoft;
+        textColor = AppColors.adminSuccess;
         break;
 
       case 'INCOMPLETE':
       case 'INVALID':
-        backgroundColor =
-            Colors.red.withValues(alpha: 0.08);
-        textColor = Colors.red.shade700;
+        backgroundColor = AppColors.adminDangerSoft;
+        textColor = AppColors.adminDanger;
         break;
 
       case 'FOR_VERIFICATION':
       case 'PENDING':
-        backgroundColor =
-            Colors.orange.withValues(alpha: 0.10);
-        textColor = Colors.orange.shade800;
+        backgroundColor = AppColors.adminWarningSoft;
+        textColor = AppColors.adminWarning;
         break;
 
       default:
-        backgroundColor =
-            Colors.grey.withValues(alpha: 0.12);
-        textColor = Colors.grey.shade700;
+        backgroundColor = AppColors.adminSurfaceMuted;
+        textColor = AppColors.adminTextMuted;
     }
 
     return Container(
@@ -1199,7 +1265,7 @@ class _ApplicantVerificationScreenState
       ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         status.replaceAll('_', ' '),
@@ -1221,7 +1287,7 @@ class _ApplicantVerificationScreenState
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return Container(
-      color: AppColors.background,
+      color: AppColors.adminBackground,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           isMobile ? 16 : 28,
@@ -1243,11 +1309,11 @@ class _ApplicantVerificationScreenState
                       Text(
                         'Applicant Verification',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 26,
                           fontWeight:
-                              FontWeight.w700,
+                              FontWeight.w800,
                           color:
-                              AppColors.textDark,
+                              AppColors.adminText,
                         ),
                       ),
                       SizedBox(height: 4),
@@ -1256,7 +1322,7 @@ class _ApplicantVerificationScreenState
                         style: TextStyle(
                           fontSize: 12,
                           color:
-                              AppColors.textGray,
+                              AppColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -1268,7 +1334,8 @@ class _ApplicantVerificationScreenState
                       ? null
                       : _loadApplications,
                   icon: const Icon(
-                    Icons.refresh,
+                    Icons.refresh_rounded,
+                    color: AppColors.adminPrimary,
                   ),
                 ),
               ],
@@ -1287,7 +1354,7 @@ class _ApplicantVerificationScreenState
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          color: AppColors.primaryStart,
+          color: AppColors.adminPrimary,
         ),
       );
     }
@@ -1300,13 +1367,13 @@ class _ApplicantVerificationScreenState
             const Icon(
               Icons.error_outline,
               size: 40,
-              color: AppColors.error,
+              color: AppColors.adminDanger,
             ),
             const SizedBox(height: 12),
             Text(
               _errorMessage!,
               style: const TextStyle(
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
             const SizedBox(height: 12),
@@ -1327,12 +1394,19 @@ class _ApplicantVerificationScreenState
         width: double.infinity,
         padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adminSurface,
           borderRadius:
-              BorderRadius.circular(10),
+              BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFFE6E9EF),
+            color: AppColors.adminBorder,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.025),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: const Column(
           mainAxisSize: MainAxisSize.min,
@@ -1340,14 +1414,14 @@ class _ApplicantVerificationScreenState
             Icon(
               Icons.person_search_outlined,
               size: 40,
-              color: AppColors.textGray,
+              color: AppColors.adminTextMuted,
             ),
             SizedBox(height: 12),
             Text(
               'No applicant applications found.',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ],
@@ -1372,11 +1446,18 @@ class _ApplicantVerificationScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.adminSurface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFE6E9EF),
+          color: AppColors.adminBorder,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -1387,7 +1468,7 @@ class _ApplicantVerificationScreenState
               separatorBuilder: (_, __) =>
                   const Divider(
                 height: 1,
-                color: Color(0xFFE6E9EF),
+                color: AppColors.adminBorder,
               ),
               itemBuilder: (context, index) {
                 final application =
@@ -1416,9 +1497,16 @@ class _ApplicantVerificationScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE6E9EF)),
+        color: AppColors.adminSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.adminBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1427,11 +1515,11 @@ class _ApplicantVerificationScreenState
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: AppColors.primaryStart.withValues(alpha: 0.08),
+                backgroundColor: AppColors.adminPrimarySoft,
                 child: const Icon(
                   Icons.person_outline,
                   size: 18,
-                  color: AppColors.primaryStart,
+                  color: AppColors.adminPrimary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1444,7 +1532,7 @@ class _ApplicantVerificationScreenState
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
+                        color: AppColors.adminText,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -1452,7 +1540,7 @@ class _ApplicantVerificationScreenState
                       application['email']?.toString() ?? '-',
                       style: const TextStyle(
                         fontSize: 11,
-                        color: AppColors.textGray,
+                        color: AppColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -1468,7 +1556,7 @@ class _ApplicantVerificationScreenState
                   '${requirements.length} requirement(s) uploaded',
                   style: const TextStyle(
                     fontSize: 11,
-                    color: AppColors.textGray,
+                    color: AppColors.adminTextMuted,
                   ),
                 ),
               ),
@@ -1481,9 +1569,12 @@ class _ApplicantVerificationScreenState
             child: OutlinedButton(
               onPressed: () => _showReviewDialog(application),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryStart,
-                side: const BorderSide(color: AppColors.primaryStart),
+                foregroundColor: AppColors.adminPrimary,
+                side: const BorderSide(color: AppColors.adminPrimary),
                 padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: Text(status == 'VERIFIED' ? 'View' : 'Review'),
             ),
@@ -1504,10 +1595,10 @@ class _ApplicantVerificationScreenState
         vertical: 13,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8F9FC),
+        color: AppColors.adminSurfaceMuted,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(10),
-          topRight: Radius.circular(10),
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
         ),
       ),
       child: const Row(
@@ -1519,7 +1610,7 @@ class _ApplicantVerificationScreenState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1530,7 +1621,7 @@ class _ApplicantVerificationScreenState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1541,7 +1632,7 @@ class _ApplicantVerificationScreenState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1552,7 +1643,7 @@ class _ApplicantVerificationScreenState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1563,7 +1654,7 @@ class _ApplicantVerificationScreenState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1599,15 +1690,12 @@ class _ApplicantVerificationScreenState
                 CircleAvatar(
                   radius: 17,
                   backgroundColor:
-                      AppColors.primaryStart
-                          .withValues(
-                    alpha: 0.08,
-                  ),
+                      AppColors.adminPrimarySoft,
                   child: const Icon(
                     Icons.person_outline,
                     size: 17,
                     color:
-                        AppColors.primaryStart,
+                        AppColors.adminPrimary,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1623,7 +1711,7 @@ class _ApplicantVerificationScreenState
                       fontWeight:
                           FontWeight.w600,
                       color:
-                          AppColors.textDark,
+                          AppColors.adminText,
                     ),
                   ),
                 ),
@@ -1639,7 +1727,7 @@ class _ApplicantVerificationScreenState
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1649,7 +1737,7 @@ class _ApplicantVerificationScreenState
               '${requirements.length} uploaded',
               style: const TextStyle(
                 fontSize: 11,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
             ),
           ),
@@ -1671,14 +1759,17 @@ class _ApplicantVerificationScreenState
               },
               style: OutlinedButton.styleFrom(
                 foregroundColor:
-                    AppColors.primaryStart,
+                    AppColors.adminPrimary,
                 side: const BorderSide(
                   color:
-                      AppColors.primaryStart,
+                      AppColors.adminPrimary,
                 ),
                 padding:
                     const EdgeInsets.symmetric(
                   vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
               child: Text(

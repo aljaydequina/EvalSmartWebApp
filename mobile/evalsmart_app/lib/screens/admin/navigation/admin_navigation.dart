@@ -452,126 +452,64 @@ extension _AdminNavigationActions on _AdminDashboardState {
 
   Widget _buildSidebar() {
     return Container(
-      width: 252,
-      decoration: const BoxDecoration(
-        color: AppColors.adminSurface,
-        border: Border(
-          right: BorderSide(color: AppColors.adminBorder),
+      width: 260,
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimary,
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.adminPrimary.withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(5, 0),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
+      padding: const EdgeInsets.fromLTRB(16, 22, 0, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.adminPrimary,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Icon(
-                  Icons.fact_check_outlined,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 11),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'EvalSmart',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.adminText,
-                      ),
-                    ),
-                    SizedBox(height: 1),
-                    Text(
-                      'Admin Portal',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: AppColors.adminTextMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 34),
-          const Padding(
-            padding: EdgeInsets.only(left: 11, bottom: 8),
-            child: Text(
-              'MENU',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
-                color: AppColors.adminTextMuted,
-              ),
-            ),
-          ),
-          ...List.generate(
-            menuItems.length,
-            (index) {
-              final item = menuItems[index];
-              return _buildSidebarItem(
-                index: index,
-                icon: item.icon,
-                title: item.title,
-              );
-            },
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.adminSurfaceMuted,
-              border: Border.all(color: AppColors.adminBorder),
-              borderRadius: BorderRadius.circular(12),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 10,
+              right: 18,
             ),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.adminPrimarySoft,
-                    shape: BoxShape.circle,
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
-                    Icons.admin_panel_settings_outlined,
-                    color: AppColors.adminPrimary,
-                    size: 19,
+                    Icons.school_rounded,
+                    color: Colors.white,
+                    size: 23,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
+                const SizedBox(width: 12),
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.adminText,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                        'EvalSmart',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Administrator',
+                      SizedBox(height: 1),
+                      Text(
+                        'Admin Portal',
                         style: TextStyle(
-                          color: AppColors.adminTextMuted,
                           fontSize: 10.5,
+                          color: Color(0xFFEDC8D0),
                         ),
                       ),
                     ],
@@ -580,8 +518,107 @@ extension _AdminNavigationActions on _AdminDashboardState {
               ],
             ),
           ),
+          const SizedBox(height: 38),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 17,
+              bottom: 10,
+            ),
+            child: Text(
+              'MENU',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: Colors.white.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 0),
+            child: Column(
+              children: List.generate(
+                menuItems.length,
+                (index) {
+                  final item = menuItems[index];
+
+                  return _buildSidebarItem(
+                    index: index,
+                    icon: item.icon,
+                    title: item.title,
+                  );
+                },
+              ),
+            ),
+          ),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 8,
+              right: 16,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Administrator',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.68),
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 10),
-          _buildLogoutItem(),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 8,
+              right: 16,
+            ),
+            child: _buildLogoutItem(),
+          ),
         ],
       ),
     );
@@ -592,22 +629,25 @@ extension _AdminNavigationActions on _AdminDashboardState {
       color: Colors.transparent,
       child: InkWell(
         onTap: _showLogoutDialog,
-        borderRadius: BorderRadius.circular(10),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 11,
+            vertical: 11,
+          ),
           child: Row(
             children: [
               Icon(
                 Icons.logout_rounded,
-                size: 18,
-                color: AppColors.adminTextMuted,
+                size: 19,
+                color: Colors.white.withValues(alpha: 0.88),
               ),
-              SizedBox(width: 11),
+              const SizedBox(width: 11),
               Text(
-                'Logout',
+                'Log Out',
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: AppColors.adminTextMuted,
+                  color: Colors.white.withValues(alpha: 0.88),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -617,6 +657,7 @@ extension _AdminNavigationActions on _AdminDashboardState {
       ),
     );
   }
+
 
   void _showLogoutDialog() {
     showDialog(

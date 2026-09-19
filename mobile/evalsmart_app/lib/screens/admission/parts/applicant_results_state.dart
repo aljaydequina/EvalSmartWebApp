@@ -136,15 +136,15 @@ class _ApplicantResultsScreenState
           const Text(
             'Applicant Results',
             style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textDark,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
             ),
           ),
           const SizedBox(height: 4),
           const Text(
             'Review admission exam scores and applicant qualification status.',
-            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
           ),
           const SizedBox(height: 22),
           if (isMobile)
@@ -234,29 +234,29 @@ class _ApplicantResultsScreenState
       height: 42,
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+        style: const TextStyle(fontSize: 12, color: AppColors.adminText),
         decoration: InputDecoration(
           hintText: 'Search applicant, email, or exam...',
-          hintStyle: const TextStyle(fontSize: 12, color: AppColors.textGray),
+          hintStyle: const TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
           prefixIcon: const Icon(
             Icons.search,
             size: 18,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.adminSurface,
           contentPadding: const EdgeInsets.symmetric(vertical: 0),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFE3E7EF)),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.adminBorder),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFE3E7EF)),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.adminBorder),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: AppColors.primaryStart),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.adminPrimary),
           ),
         ),
       ),
@@ -268,16 +268,16 @@ class _ApplicantResultsScreenState
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E7EF)),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.adminSurface,
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _statusFilter,
           isExpanded: MediaQuery.of(context).size.width < 700,
           icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-          style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+          style: const TextStyle(fontSize: 12, color: AppColors.adminText),
           items: const [
             DropdownMenuItem(value: 'ALL', child: Text('All Status')),
             DropdownMenuItem(value: 'QUALIFIED', child: Text('Qualified')),
@@ -306,9 +306,11 @@ class _ApplicantResultsScreenState
         onPressed: _loadResults,
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
-          foregroundColor: AppColors.primaryStart,
-          side: const BorderSide(color: Color(0xFFE3E7EF)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          foregroundColor: AppColors.adminPrimary,
+          side: const BorderSide(color: AppColors.adminBorder),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: const Icon(Icons.refresh, size: 18),
       ),
@@ -319,7 +321,7 @@ class _ApplicantResultsScreenState
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          color: AppColors.primaryStart,
+          color: AppColors.adminPrimary,
         ),
       );
     }
@@ -328,12 +330,18 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adminSurface,
           border: Border.all(
-            color: const Color(0xFFE6E9EF),
+            color: AppColors.adminBorder,
           ),
-          borderRadius:
-              BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.025),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: Center(
           child: Column(
@@ -342,7 +350,7 @@ class _ApplicantResultsScreenState
               const Icon(
                 Icons.error_outline,
                 size: 34,
-                color: AppColors.error,
+                color: AppColors.adminDanger,
               ),
 
               const SizedBox(height: 8),
@@ -351,7 +359,7 @@ class _ApplicantResultsScreenState
                 _error!,
                 style: const TextStyle(
                   fontSize: 12,
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
 
@@ -374,12 +382,18 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adminSurface,
           border: Border.all(
-            color: const Color(0xFFE6E9EF),
+            color: AppColors.adminBorder,
           ),
-          borderRadius:
-              BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.025),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: const Center(
           child: Column(
@@ -388,7 +402,7 @@ class _ApplicantResultsScreenState
               Icon(
                 Icons.inbox_outlined,
                 size: 34,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
 
               SizedBox(height: 10),
@@ -398,7 +412,7 @@ class _ApplicantResultsScreenState
                 style: TextStyle(
                   fontSize: 12,
                   color:
-                      AppColors.textGray,
+                      AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -410,16 +424,22 @@ class _ApplicantResultsScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adminSurface,
         border: Border.all(
-          color: const Color(0xFFE6E9EF),
+          color: AppColors.adminBorder,
         ),
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius:
-            BorderRadius.circular(10),
+            BorderRadius.circular(16),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SingleChildScrollView(
@@ -431,19 +451,19 @@ class _ApplicantResultsScreenState
               columnSpacing: 30,
               headingRowColor:
                   WidgetStateProperty.all(
-                const Color(0xFFF8F9FB),
+                AppColors.adminSurfaceMuted,
               ),
               headingTextStyle:
                   const TextStyle(
                 fontSize: 11,
                 fontWeight:
                     FontWeight.w600,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
               dataTextStyle:
                   const TextStyle(
                 fontSize: 11,
-                color: AppColors.textDark,
+                color: AppColors.adminText,
               ),
               dividerThickness: 0.5,
               columns: const [
@@ -638,12 +658,12 @@ class _ApplicantResultsScreenState
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.adminSurface,
             surfaceTintColor:
                 Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius:
-                  BorderRadius.circular(10),
+                  BorderRadius.circular(16),
             ),
             titlePadding:
                 const EdgeInsets.fromLTRB(
@@ -673,7 +693,7 @@ class _ApplicantResultsScreenState
                       .assignment_turned_in_outlined,
                   size: 20,
                   color:
-                      AppColors.primaryStart,
+                      AppColors.adminPrimary,
                 ),
                 SizedBox(width: 10),
                 Text(
@@ -683,7 +703,7 @@ class _ApplicantResultsScreenState
                     fontWeight:
                         FontWeight.w600,
                     color:
-                        AppColors.textDark,
+                        AppColors.adminText,
                   ),
                 ),
               ],
@@ -709,7 +729,7 @@ class _ApplicantResultsScreenState
                         ),
                         borderRadius:
                             BorderRadius.circular(
-                          8,
+                          12,
                         ),
                         border: Border.all(
                           color: const Color(
@@ -766,7 +786,7 @@ class _ApplicantResultsScreenState
                         fontWeight:
                             FontWeight.w600,
                         color:
-                            AppColors.textDark,
+                            AppColors.adminText,
                       ),
                     ),
 
@@ -777,7 +797,7 @@ class _ApplicantResultsScreenState
                       style: TextStyle(
                         fontSize: 11,
                         color:
-                            AppColors.textGray,
+                            AppColors.adminTextMuted,
                       ),
                     ),
 
@@ -799,7 +819,7 @@ class _ApplicantResultsScreenState
                           ),
                           borderRadius:
                               BorderRadius
-                                  .circular(8),
+                                  .circular(12),
                         ),
                         child: const Text(
                           'No answer details available.',
@@ -824,7 +844,7 @@ class _ApplicantResultsScreenState
                           ),
                           borderRadius:
                               BorderRadius
-                                  .circular(8),
+                                  .circular(12),
                         ),
                         child:
                             SingleChildScrollView(
@@ -912,10 +932,8 @@ class _ApplicantResultsScreenState
                                                 .cancel_outlined,
                                         size: 18,
                                         color: isCorrect
-                                            ? Colors
-                                                .green
-                                            : Colors
-                                                .red,
+                                            ? AppColors.adminSuccess
+                                            : AppColors.adminDanger,
                                       ),
                                     ),
                                   ],
@@ -973,7 +991,7 @@ class _ApplicantResultsScreenState
       builder: (_) {
         return const Center(
           child: CircularProgressIndicator(
-            color: AppColors.primaryStart,
+            color: AppColors.adminPrimary,
           ),
         );
       },
@@ -1001,12 +1019,12 @@ class _ApplicantResultsScreenState
         context: context,
         builder: (context) {
           return AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.adminSurface,
             surfaceTintColor:
                 Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius:
-                  BorderRadius.circular(10),
+                  BorderRadius.circular(16),
             ),
             titlePadding:
                 const EdgeInsets.fromLTRB(
@@ -1035,7 +1053,7 @@ class _ApplicantResultsScreenState
                   Icons.analytics_outlined,
                   size: 20,
                   color:
-                      AppColors.primaryStart,
+                      AppColors.adminPrimary,
                 ),
 
                 const SizedBox(width: 10),
@@ -1050,7 +1068,7 @@ class _ApplicantResultsScreenState
                       fontWeight:
                           FontWeight.w600,
                       color:
-                          AppColors.textDark,
+                          AppColors.adminText,
                     ),
                   ),
                 ),
@@ -1084,7 +1102,7 @@ class _ApplicantResultsScreenState
                         ),
                         borderRadius:
                             BorderRadius
-                                .circular(8),
+                                .circular(12),
                       ),
                       child:
                           SingleChildScrollView(
@@ -1304,7 +1322,7 @@ class _ApplicantResultsScreenState
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: AppColors.textGray,
+              color: AppColors.adminTextMuted,
             ),
           ),
         ),
@@ -1317,7 +1335,7 @@ class _ApplicantResultsScreenState
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
+              color: AppColors.adminText,
             ),
           ),
         ),
@@ -1334,12 +1352,19 @@ class _ApplicantResultsScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adminSurface,
           border: Border.all(
-            color: const Color(0xFFE6E9EF),
+            color: AppColors.adminBorder,
           ),
           borderRadius:
-              BorderRadius.circular(10),
+              BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.025),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -1347,19 +1372,16 @@ class _ApplicantResultsScreenState
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppColors.primaryStart
-                    .withValues(
-                  alpha: 0.07,
-                ),
+                color: AppColors.adminPrimarySoft,
                 borderRadius:
                     BorderRadius.circular(
-                  8,
+                  10,
                 ),
               ),
               child: Icon(
                 icon,
                 color:
-                    AppColors.primaryStart,
+                    AppColors.adminPrimary,
                 size: 18,
               ),
             ),
@@ -1377,7 +1399,7 @@ class _ApplicantResultsScreenState
                     fontWeight:
                         FontWeight.w700,
                     color:
-                        AppColors.textDark,
+                        AppColors.adminText,
                   ),
                 ),
 
@@ -1388,7 +1410,7 @@ class _ApplicantResultsScreenState
                   style: const TextStyle(
                     fontSize: 11,
                     color:
-                        AppColors.textGray,
+                        AppColors.adminTextMuted,
                   ),
                 ),
               ],
@@ -1409,14 +1431,10 @@ class _ApplicantResultsScreenState
       ),
       decoration: BoxDecoration(
         color: isQualified
-            ? Colors.green.withValues(
-                alpha: 0.08,
-              )
-            : Colors.red.withValues(
-                alpha: 0.08,
-              ),
+            ? AppColors.adminSuccessSoft
+            : AppColors.adminDangerSoft,
         borderRadius:
-            BorderRadius.circular(6),
+            BorderRadius.circular(999),
       ),
       child: Text(
         isQualified
@@ -1426,8 +1444,8 @@ class _ApplicantResultsScreenState
           fontSize: 10,
           fontWeight: FontWeight.w600,
           color: isQualified
-              ? Colors.green
-              : Colors.red,
+              ? AppColors.adminSuccess
+              : AppColors.adminDanger,
         ),
       ),
     );

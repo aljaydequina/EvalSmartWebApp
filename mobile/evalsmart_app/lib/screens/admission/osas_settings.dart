@@ -414,7 +414,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.error : Colors.green,
+        backgroundColor: isError ? AppColors.adminDanger : AppColors.adminSuccess,
       ),
     );
   }
@@ -442,7 +442,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: AppColors.textDark,
+              color: AppColors.adminText,
             ),
           ),
 
@@ -450,7 +450,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
           const Text(
             'Manage your profile information and account security.',
-            style: TextStyle(fontSize: 12, color: AppColors.textGray),
+            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
           ),
 
           const SizedBox(height: 22),
@@ -467,7 +467,11 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                       child: _isLoading
                           ? const Padding(
                               padding: EdgeInsets.symmetric(vertical: 36),
-                              child: Center(child: CircularProgressIndicator()),
+                              child: Center(
+                                 child: CircularProgressIndicator(
+                                   color: AppColors.adminPrimary,
+                                 ),
+                               ),
                             )
                           : _isEditingProfile
                           ? _buildEditProfile()
@@ -498,7 +502,11 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                       child: _isLoading
                           ? const Padding(
                               padding: EdgeInsets.symmetric(vertical: 36),
-                              child: Center(child: CircularProgressIndicator()),
+                              child: Center(
+                                 child: CircularProgressIndicator(
+                                   color: AppColors.adminPrimary,
+                                 ),
+                               ),
                             )
                           : _isEditingProfile
                           ? _buildEditProfile()
@@ -532,7 +540,11 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
               child: _isLoadingBranding
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(
+                                 child: CircularProgressIndicator(
+                                   color: AppColors.adminPrimary,
+                                 ),
+                               ),
                     )
                   : _buildSchoolBranding(),
             ),
@@ -562,7 +574,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textGray,
+                      color: AppColors.adminTextMuted,
                     ),
                   ),
                   const SizedBox(height: 7),
@@ -572,6 +584,15 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: _isSavingBranding ? null : _pickSchoolLogo,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.adminPrimary,
+                          side: const BorderSide(
+                            color: AppColors.adminBorder,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                         icon: const Icon(Icons.upload_file_outlined, size: 17),
                         label: Text(
                           _selectedLogoName == null
@@ -595,7 +616,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                     'PNG, JPG, or JPEG. Maximum 2 MB. The logo is shown on generated exam documents.',
                     style: TextStyle(
                       fontSize: 10.5,
-                      color: AppColors.textGray,
+                      color: AppColors.adminTextMuted,
                     ),
                   ),
                 ],
@@ -665,7 +686,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textGray,
+                    color: AppColors.adminTextMuted,
                   ),
                 ),
                 const SizedBox(height: 7),
@@ -686,7 +707,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                           color: _colorFromHex(_accentColorController.text),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: const Color(0xFFD7DBE3),
+                            color: AppColors.adminBorder,
                           ),
                         ),
                       ),
@@ -760,7 +781,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             border: Border.all(
               color: accentColor.withValues(alpha: 0.18),
             ),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
@@ -784,7 +805,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
+                        color: AppColors.adminText,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -792,7 +813,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                       'This branding will be applied automatically to newly generated admission papers.',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textGray,
+                        color: AppColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -822,7 +843,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
               _isSavingBranding ? 'Saving...' : 'Save School Branding',
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryStart,
+              backgroundColor: AppColors.adminPrimary,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(
@@ -830,7 +851,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                 vertical: 13,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
           ),
@@ -852,7 +873,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
         const SizedBox(height: 7),
@@ -873,7 +894,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
       child = const Icon(
         Icons.apartment_outlined,
         size: 38,
-        color: AppColors.textGray,
+        color: AppColors.adminTextMuted,
       );
     } else if (_selectedLogoBytes != null) {
       child = Image.memory(
@@ -887,14 +908,14 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
         errorBuilder: (_, __, ___) => const Icon(
           Icons.broken_image_outlined,
           size: 34,
-          color: AppColors.textGray,
+          color: AppColors.adminTextMuted,
         ),
       );
     } else {
       child = const Icon(
         Icons.apartment_outlined,
         size: 38,
-        color: AppColors.textGray,
+        color: AppColors.adminTextMuted,
       );
     }
 
@@ -904,8 +925,8 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: accentColor.withValues(alpha: 0.04),
-        border: Border.all(color: const Color(0xFFE1E4EA)),
-        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: child,
     );
@@ -941,13 +962,16 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           icon: const Icon(Icons.edit_outlined, size: 16),
           label: const Text('Edit Profile'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primaryStart,
-            side: BorderSide(
-              color: AppColors.primaryStart.withValues(alpha: 0.35),
+            foregroundColor: AppColors.adminPrimary,
+            side: const BorderSide(
+              color: AppColors.adminBorder,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 12,
+            ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
         ),
@@ -964,7 +988,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -982,7 +1006,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -1001,7 +1025,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -1042,7 +1066,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                   : const Icon(Icons.check, size: 16),
               label: Text(_isSavingProfile ? 'Saving...' : 'Save Changes'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryStart,
+                backgroundColor: AppColors.adminPrimary,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -1050,7 +1074,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                   vertical: 12,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
@@ -1069,7 +1093,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -1084,7 +1108,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -1099,7 +1123,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
 
@@ -1110,7 +1134,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
         const SizedBox(height: 12),
 
         InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           onTap: () {
             setState(() {
               _showPasswords = !_showPasswords;
@@ -1126,7 +1150,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                   height: 20,
                   child: Checkbox(
                     value: _showPasswords,
-                    activeColor: AppColors.primaryStart,
+                    activeColor: AppColors.adminPrimary,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     onChanged: (value) {
                       setState(() {
@@ -1140,7 +1164,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
                 const Text(
                   'Show passwords',
-                  style: TextStyle(fontSize: 11, color: AppColors.textGray),
+                  style: TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
                 ),
               ],
             ),
@@ -1165,12 +1189,12 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                 : const Icon(Icons.lock_reset_outlined, size: 16),
             label: Text(_isSavingPassword ? 'Updating...' : 'Update Password'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryStart,
+              backgroundColor: AppColors.adminPrimary,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
           ),
@@ -1191,9 +1215,16 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE6E9EF)),
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.adminSurface,
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1205,10 +1236,10 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryStart.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(7),
+                  color: AppColors.adminPrimarySoft,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 18, color: AppColors.primaryStart),
+                child: Icon(icon, size: 18, color: AppColors.adminPrimary),
               ),
 
               const SizedBox(width: 12),
@@ -1220,9 +1251,9 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
                       ),
                     ),
 
@@ -1232,7 +1263,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                       subtitle,
                       style: const TextStyle(
                         fontSize: 11,
-                        color: AppColors.textGray,
+                        color: AppColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -1262,7 +1293,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+            style: const TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
           ),
           const SizedBox(height: 5),
           Text(
@@ -1270,7 +1301,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
+              color: AppColors.adminText,
             ),
           ),
         ],
@@ -1284,7 +1315,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           width: 130,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textGray),
+            style: const TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
           ),
         ),
         const SizedBox(width: 16),
@@ -1294,7 +1325,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
+              color: AppColors.adminText,
             ),
           ),
         ),
@@ -1308,21 +1339,22 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
   }) {
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(fontSize: 12, color: AppColors.textGray),
+      hintStyle: const TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
       filled: true,
-      fillColor: disabled ? const Color(0xFFF7F8FA) : Colors.white,
+      fillColor:
+          disabled ? AppColors.adminSurfaceMuted : AppColors.adminSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFE1E4EA)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFE1E4EA)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(7),
-        borderSide: const BorderSide(color: AppColors.primaryStart, width: 1.2),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.adminPrimary, width: 1.2),
       ),
       disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(7),
@@ -1347,7 +1379,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
             size: 18,
-            color: AppColors.textGray,
+            color: AppColors.adminTextMuted,
           ),
         ),
       ),
@@ -1381,10 +1413,10 @@ class _BrandColorPreset extends StatelessWidget {
         height: 31,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
+          color: AppColors.adminSurface,
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? AppColors.primaryStart : const Color(0xFFDDE1E8),
+            color: selected ? AppColors.adminPrimary : AppColors.adminBorder,
             width: selected ? 2 : 1,
           ),
         ),

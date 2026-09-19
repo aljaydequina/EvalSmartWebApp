@@ -124,7 +124,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.error : null,
+        backgroundColor: isError ? AppColors.adminDanger : null,
       ),
     );
   }
@@ -338,6 +338,10 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
             }
 
             return AlertDialog(
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               title: Text(
                 isEditing
                     ? 'Edit Admission Program'
@@ -416,8 +420,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: selectedMasterProgram == null
-                                ? AppColors.textGray
-                                : AppColors.textDark,
+                                ? AppColors.adminTextMuted
+                                : AppColors.adminText,
                           ),
                         ),
                       ),
@@ -428,7 +432,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                           'Program code and department are assigned automatically from the selected program.',
                           style: TextStyle(
                             fontSize: 10,
-                            color: AppColors.textGray,
+                            color: AppColors.adminTextMuted,
                           ),
                         ),
                       ),
@@ -502,9 +506,16 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                           ? null
                           : save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   child: isSaving
                       ? const SizedBox(
@@ -538,7 +549,17 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Delete Program'),
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Delete Program',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
+          ),
           content: Text(
             'Delete ${program['code']} - ${program['name']}?',
           ),
@@ -554,8 +575,12 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 Navigator.pop(context, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
+                backgroundColor: AppColors.adminDanger,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text('Delete'),
             ),
@@ -815,6 +840,10 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
             }
 
             return AlertDialog(
+              backgroundColor: AppColors.adminSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               title: Text(
                 existing == null
                     ? 'Add Qualification Criterion'
@@ -833,7 +862,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
+                        color: AppColors.adminText,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -885,9 +914,16 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 ElevatedButton(
                   onPressed: isSaving ? null : save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   child: isSaving
                       ? const SizedBox(
@@ -918,8 +954,16 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          backgroundColor: AppColors.adminSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text(
             'Remove Qualification Criterion',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
           ),
           content: const Text(
             'Remove this qualification criterion?',
@@ -936,8 +980,12 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 Navigator.pop(context, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
+                backgroundColor: AppColors.adminDanger,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text('Remove'),
             ),
@@ -978,11 +1026,14 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
 
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(),
+        child: CircularProgressIndicator(
+          color: AppColors.adminPrimary,
+        ),
       );
     }
 
     return RefreshIndicator(
+      color: AppColors.adminPrimary,
       onRefresh: _loadInitialData,
       child: SingleChildScrollView(
         physics:
@@ -1037,9 +1088,9 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
               const Text(
                 'Admission Programs',
                 style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textDark,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
                 ),
               ),
               const SizedBox(height: 4),
@@ -1047,7 +1098,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 'Manage admission programs and their exam qualification requirements.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -1059,12 +1110,15 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
             _showProgramDialog();
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor:
-                AppColors.primaryStart,
+            backgroundColor: AppColors.adminPrimary,
             foregroundColor: Colors.white,
+            elevation: 0,
             padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 12 : 16,
-              vertical: 13,
+              horizontal: isMobile ? 14 : 20,
+              vertical: 14,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
           icon: const Icon(
@@ -1082,12 +1136,18 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
   Widget _buildProgramsPanel() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adminSurface,
         border: Border.all(
-          color: const Color(0xFFE6E9EF),
+          color: AppColors.adminBorder,
         ),
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment:
@@ -1108,8 +1168,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                   'Programs',
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.adminText,
                   ),
                 ),
                 SizedBox(height: 3),
@@ -1117,7 +1177,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                   'Select a program to configure its qualification criteria.',
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textGray,
+                    color: AppColors.adminTextMuted,
                   ),
                 ),
               ],
@@ -1133,13 +1193,13 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                     Icon(
                       Icons.school_outlined,
                       size: 38,
-                      color: AppColors.textGray,
+                      color: AppColors.adminTextMuted,
                     ),
                     SizedBox(height: 10),
                     Text(
                       'No admission programs yet.',
                       style: TextStyle(
-                        color: AppColors.textGray,
+                        color: AppColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -1187,8 +1247,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
 
     return Material(
       color: isSelected
-          ? AppColors.primaryStart
-              .withValues(alpha: 0.06)
+          ? AppColors.adminPrimarySoft
           : Colors.transparent,
       child: InkWell(
         onTap: () {
@@ -1206,7 +1265,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
               left: BorderSide(
                 width: 3,
                 color: isSelected
-                    ? AppColors.primaryStart
+                    ? AppColors.adminPrimary
                     : Colors.transparent,
               ),
             ),
@@ -1217,16 +1276,15 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryStart
-                      .withValues(alpha: 0.08),
+                  color: AppColors.adminPrimarySoft,
                   borderRadius:
-                      BorderRadius.circular(8),
+                      BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.school_outlined,
                   size: 19,
                   color:
-                      AppColors.primaryStart,
+                      AppColors.adminPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1253,7 +1311,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                               fontWeight:
                                   FontWeight.w700,
                               color:
-                                  AppColors.textDark,
+                                  AppColors.adminText,
                             ),
                           ),
                         ),
@@ -1267,12 +1325,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                           decoration:
                               BoxDecoration(
                             color: isActive
-                                ? Colors.green
-                                    .withValues(
-                                        alpha: 0.10)
-                                : Colors.grey
-                                    .withValues(
-                                        alpha: 0.12),
+                                ? AppColors.adminSuccessSoft
+                                : AppColors.adminSurfaceMuted,
                             borderRadius:
                                 BorderRadius.circular(
                                     20),
@@ -1286,8 +1340,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                               fontWeight:
                                   FontWeight.w600,
                               color: isActive
-                                  ? Colors.green
-                                  : Colors.grey,
+                                  ? AppColors.adminSuccess
+                                  : AppColors.adminTextMuted,
                             ),
                           ),
                         ),
@@ -1302,7 +1356,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                       style: const TextStyle(
                         fontSize: 10,
                         color:
-                            AppColors.textGray,
+                            AppColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -1364,12 +1418,18 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adminSurface,
         border: Border.all(
-          color: const Color(0xFFE6E9EF),
+          color: AppColors.adminBorder,
         ),
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment:
@@ -1386,8 +1446,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                   'Qualification Criteria',
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.adminText,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1397,7 +1457,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                       : 'Configure the required exam sections for ${program['code']}.',
                   style: const TextStyle(
                     fontSize: 11,
-                    color: AppColors.textGray,
+                    color: AppColors.adminTextMuted,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1406,13 +1466,17 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                   isExpanded: true,
                   decoration:
                       const InputDecoration(
-                    labelText:
-                        'Admission Exam',
-                    border:
-                        OutlineInputBorder(),
+                    labelText: 'Admission Exam',
+                    border: OutlineInputBorder(),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: AppColors.adminPrimary,
+                        width: 1.5,
+                      ),
+                    ),
                     prefixIcon: Icon(
-                      Icons
-                          .assignment_outlined,
+                      Icons.assignment_outlined,
+                      color: AppColors.adminPrimary,
                     ),
                   ),
                   items: _exams.map((exam) {
@@ -1452,13 +1516,13 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
               Icon(
                 Icons.touch_app_outlined,
                 size: 40,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
               SizedBox(height: 10),
               Text(
                 'Select a program first.',
                 style: TextStyle(
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -1477,13 +1541,13 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 Icons
                     .assignment_outlined,
                 size: 40,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
               SizedBox(height: 10),
               Text(
                 'Select an admission exam.',
                 style: TextStyle(
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -1496,8 +1560,9 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
       return const Padding(
         padding: EdgeInsets.all(45),
         child: Center(
-          child:
-              CircularProgressIndicator(),
+          child: CircularProgressIndicator(
+            color: AppColors.adminPrimary,
+          ),
         ),
       );
     }
@@ -1512,13 +1577,13 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 Icons
                     .view_list_outlined,
                 size: 40,
-                color: AppColors.textGray,
+                color: AppColors.adminTextMuted,
               ),
               SizedBox(height: 10),
               Text(
                 'This exam has no sections yet.',
                 style: TextStyle(
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -1547,7 +1612,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                     fontWeight:
                         FontWeight.w600,
                     color:
-                        AppColors.textDark,
+                        AppColors.adminText,
                   ),
                 ),
               ),
@@ -1555,7 +1620,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 '${_criteria.length} configured',
                 style: const TextStyle(
                   fontSize: 10,
-                  color: AppColors.textGray,
+                  color: AppColors.adminTextMuted,
                 ),
               ),
             ],
@@ -1613,11 +1678,10 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
             height: 38,
             decoration: BoxDecoration(
               color: configured
-                  ? AppColors.primaryStart
-                      .withValues(alpha: 0.08)
-                  : const Color(0xFFF3F4F6),
+                  ? AppColors.adminPrimarySoft
+                  : AppColors.adminSurfaceMuted,
               borderRadius:
-                  BorderRadius.circular(8),
+                  BorderRadius.circular(10),
             ),
             child: Icon(
               configured
@@ -1626,8 +1690,8 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                       .radio_button_unchecked,
               size: 19,
               color: configured
-                  ? AppColors.primaryStart
-                  : AppColors.textGray,
+                  ? AppColors.adminPrimary
+                  : AppColors.adminTextMuted,
             ),
           ),
           const SizedBox(width: 12),
@@ -1645,7 +1709,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                     fontWeight:
                         FontWeight.w600,
                     color:
-                        AppColors.textDark,
+                        AppColors.adminText,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1670,7 +1734,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                     style: TextStyle(
                       fontSize: 10,
                       color:
-                          AppColors.textGray,
+                          AppColors.adminTextMuted,
                     ),
                   ),
               ],
@@ -1689,7 +1753,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
               icon: const Icon(
                 Icons.delete_outline,
                 size: 19,
-                color: AppColors.error,
+                color: AppColors.adminDanger,
               ),
             ),
           OutlinedButton(
@@ -1698,6 +1762,15 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                 section,
               );
             },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.adminPrimary,
+              side: const BorderSide(
+                color: AppColors.adminBorder,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             child: Text(
               configured ? 'Edit' : 'Set',
             ),
@@ -1715,16 +1788,15 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
         vertical: 3,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius:
-            BorderRadius.circular(20),
+        color: AppColors.adminPrimarySoft,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         text,
         style: const TextStyle(
           fontSize: 9,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textGray,
+          fontWeight: FontWeight.w600,
+          color: AppColors.adminPrimary,
         ),
       ),
     );

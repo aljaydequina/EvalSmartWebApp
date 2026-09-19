@@ -311,7 +311,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final isActive = selectedIndex == index;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: 7),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -324,51 +324,53 @@ class _AdminDashboardState extends State<AdminDashboard> {
               _loadDashboardData();
             }
           },
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
+          borderRadius: BorderRadius.circular(30),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 230),
+            curve: Curves.easeOutCubic,
             width: double.infinity,
             padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 10,
+              horizontal: 17,
+              vertical: 13,
             ),
             decoration: BoxDecoration(
               color: isActive
-                  ? AppColors.adminPrimarySoft
+                  ? Colors.white
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: isActive
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ]
+                  : const [],
             ),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  size: 19,
+                  size: 20,
                   color: isActive
                       ? AppColors.adminPrimary
-                      : AppColors.adminTextMuted,
+                      : Colors.white.withValues(alpha: 0.88),
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 13),
                 Expanded(
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight:
-                          isActive ? FontWeight.w700 : FontWeight.w500,
+                          isActive ? FontWeight.w800 : FontWeight.w600,
                       color: isActive
                           ? AppColors.adminPrimary
-                          : AppColors.adminTextMuted,
+                          : Colors.white.withValues(alpha: 0.88),
                     ),
                   ),
                 ),
-                if (isActive)
-                  Container(
-                    width: 4,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: AppColors.adminPrimary,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
               ],
             ),
           ),
