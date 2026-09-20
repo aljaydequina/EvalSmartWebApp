@@ -476,7 +476,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
           const Text(
             'Enter the invitation code '
             'provided by your '
-            'Department Head.',
+            'instructor.',
             style: TextStyle(
               fontSize: 14,
               color:

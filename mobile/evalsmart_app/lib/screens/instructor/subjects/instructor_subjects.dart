@@ -31,6 +31,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       });
 
       _refreshSelectedSubject();
+
+      await _loadDashboardTests(
+        subjects,
+      );
     } catch (e) {
       if (!mounted) {
         return;
@@ -41,6 +45,99 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         _isRefreshingSubjects = false;
 
         _subjectError = _cleanError(e);
+      });
+    }
+  }
+
+  Future<void> _loadDashboardTests(
+    List<Map<String, dynamic>> subjects,
+  ) async {
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingDashboardTests = true;
+      _dashboardTestsError = null;
+    });
+
+    try {
+      final futures = subjects.map(
+        (subject) async {
+          final subjectId =
+              _toInt(
+            subject['id'],
+          );
+
+          if (subjectId == null) {
+            return <
+                Map<String, dynamic>>[];
+          }
+
+          try {
+            final tests =
+                await InstructorService
+                    .getTests(
+              token: widget.token,
+              subjectId: subjectId,
+            );
+
+            return tests.map(
+              (test) {
+                return <
+                    String,
+                    dynamic>{
+                  ...test,
+                  '_dashboard_subject':
+                      subject,
+                };
+              },
+            ).toList();
+          } catch (_) {
+            return <
+                Map<String, dynamic>>[];
+          }
+        },
+      ).toList();
+
+      final results =
+          await Future.wait(
+        futures,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      final combined = <
+          Map<String, dynamic>>[];
+
+      for (final tests in results) {
+        combined.addAll(
+          tests,
+        );
+      }
+
+      setState(() {
+        _dashboardTests =
+            combined;
+
+        _isLoadingDashboardTests =
+            false;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _dashboardTests = [];
+
+        _isLoadingDashboardTests =
+            false;
+
+        _dashboardTestsError =
+            _cleanError(e);
       });
     }
   }
@@ -191,59 +288,941 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   // TESTS
   // =========================================================
 
+
+  // =========================================================
+  // CREATE SUBJECT
+  // =========================================================
+
+  Future<void> _showCreateSubjectDialog() async {
+    final codeController = TextEditingController();
+    final nameController = TextEditingController();
+
+    const scheduleDayOptions = [
+      ('MON', 'Mon'),
+      ('TUE', 'Tue'),
+      ('WED', 'Wed'),
+      ('THU', 'Thu'),
+      ('FRI', 'Fri'),
+      ('SAT', 'Sat'),
+    ];
+
+    final selectedDays = <String>{};
+
+    TimeOfDay? startTime;
+    TimeOfDay? endTime;
+
+    bool isCreating = false;
+    String? dialogError;
+
+    String apiTime(
+      TimeOfDay value,
+    ) {
+      final hour =
+          value.hour.toString().padLeft(
+        2,
+        '0',
+      );
+
+      final minute =
+          value.minute.toString().padLeft(
+        2,
+        '0',
+      );
+
+      return '$hour:$minute:00';
+    }
+
+    String friendlyTime(
+      TimeOfDay? value,
+    ) {
+      if (value == null) {
+        return 'Select time';
+      }
+
+      final hour =
+          value.hourOfPeriod == 0
+              ? 12
+              : value.hourOfPeriod;
+
+      final minute =
+          value.minute.toString().padLeft(
+        2,
+        '0',
+      );
+
+      final period =
+          value.period == DayPeriod.am
+              ? 'AM'
+              : 'PM';
+
+      return '$hour:$minute $period';
+    }
+
+    int minutesOfDay(
+      TimeOfDay value,
+    ) {
+      return (
+        value.hour * 60
+        + value.minute
+      );
+    }
+
+    String schedulePreview() {
+      if (
+        selectedDays.isEmpty ||
+        startTime == null ||
+        endTime == null
+      ) {
+        return (
+          'Choose the class days, '
+          'start time, and end time.'
+        );
+      }
+
+      final labels = scheduleDayOptions
+          .where(
+            (item) =>
+                selectedDays.contains(
+              item.$1,
+            ),
+          )
+          .map(
+            (item) => item.$2,
+          )
+          .join(', ');
+
+      return (
+        '$labels • '
+        '${friendlyTime(startTime)} - '
+        '${friendlyTime(endTime)}'
+      );
+    }
+
+    final created = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (
+            context,
+            setDialogState,
+          ) {
+            Future<void> pickStartTime() async {
+              final selected =
+                  await showTimePicker(
+                context: dialogContext,
+                initialTime:
+                    startTime ??
+                    const TimeOfDay(
+                      hour: 8,
+                      minute: 0,
+                    ),
+              );
+
+              if (
+                selected != null &&
+                dialogContext.mounted
+              ) {
+                setDialogState(() {
+                  startTime = selected;
+
+                  if (
+                    endTime != null &&
+                    minutesOfDay(endTime!) <=
+                        minutesOfDay(
+                          selected,
+                        )
+                  ) {
+                    endTime = null;
+                  }
+
+                  dialogError = null;
+                });
+              }
+            }
+
+            Future<void> pickEndTime() async {
+              final selected =
+                  await showTimePicker(
+                context: dialogContext,
+                initialTime:
+                    endTime ??
+                    const TimeOfDay(
+                      hour: 10,
+                      minute: 0,
+                    ),
+              );
+
+              if (
+                selected != null &&
+                dialogContext.mounted
+              ) {
+                setDialogState(() {
+                  endTime = selected;
+                  dialogError = null;
+                });
+              }
+            }
+
+            Future<void> submit() async {
+              final code =
+                  codeController.text.trim();
+
+              final name =
+                  nameController.text.trim();
+
+              if (
+                code.isEmpty ||
+                name.isEmpty
+              ) {
+                setDialogState(() {
+                  dialogError =
+                      'Subject code and subject name are required.';
+                });
+
+                return;
+              }
+
+              if (selectedDays.isEmpty) {
+                setDialogState(() {
+                  dialogError =
+                      'Select at least one class day.';
+                });
+
+                return;
+              }
+
+              if (
+                startTime == null ||
+                endTime == null
+              ) {
+                setDialogState(() {
+                  dialogError =
+                      'Select the class start and end time.';
+                });
+
+                return;
+              }
+
+              if (
+                minutesOfDay(endTime!) <=
+                minutesOfDay(startTime!)
+              ) {
+                setDialogState(() {
+                  dialogError =
+                      'End time must be later than start time.';
+                });
+
+                return;
+              }
+
+              final orderedDays =
+                  scheduleDayOptions
+                      .where(
+                        (item) =>
+                            selectedDays
+                                .contains(
+                          item.$1,
+                        ),
+                      )
+                      .map(
+                        (item) =>
+                            item.$1,
+                      )
+                      .toList();
+
+              setDialogState(() {
+                isCreating = true;
+                dialogError = null;
+              });
+
+              try {
+                await InstructorService.createSubject(
+                  token: widget.token,
+                  code: code,
+                  name: name,
+                  scheduleDays:
+                      orderedDays,
+                  scheduleStartTime:
+                      apiTime(
+                    startTime!,
+                  ),
+                  scheduleEndTime:
+                      apiTime(
+                    endTime!,
+                  ),
+                );
+
+                if (!dialogContext.mounted) {
+                  return;
+                }
+
+                Navigator.of(
+                  dialogContext,
+                ).pop(true);
+              } catch (e) {
+                if (!dialogContext.mounted) {
+                  return;
+                }
+
+                setDialogState(() {
+                  isCreating = false;
+                  dialogError =
+                      _cleanError(e);
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              titlePadding:
+                  const EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                0,
+              ),
+              contentPadding:
+                  const EdgeInsets.fromLTRB(
+                24,
+                18,
+                24,
+                8,
+              ),
+              actionsPadding:
+                  const EdgeInsets.fromLTRB(
+                24,
+                8,
+                24,
+                20,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(
+                  18,
+                ),
+              ),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons
+                        .add_box_outlined,
+                    color: Color(
+                      0xFF7A0019,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                    'Create Subject',
+                    style: TextStyle(
+                      fontWeight:
+                          FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 560,
+                child:
+                    SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize:
+                        MainAxisSize.min,
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      const Text(
+                        'The subject will automatically be assigned to you and your department. The schedule below will also appear on your weekly dashboard.',
+                        style: TextStyle(
+                          color:
+                              AppColors
+                                  .textGray,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 20,
+                      ),
+
+                      TextField(
+                        controller:
+                            codeController,
+                        enabled:
+                            !isCreating,
+                        textCapitalization:
+                            TextCapitalization
+                                .characters,
+                        decoration:
+                            const InputDecoration(
+                          labelText:
+                              'Subject Code *',
+                          hintText:
+                              'Example: ITWM103',
+                          prefixIcon: Icon(
+                            Icons.tag_rounded,
+                          ),
+                          border:
+                              OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 14,
+                      ),
+
+                      TextField(
+                        controller:
+                            nameController,
+                        enabled:
+                            !isCreating,
+                        decoration:
+                            const InputDecoration(
+                          labelText:
+                              'Subject Name *',
+                          hintText:
+                              'Example: Web Development',
+                          prefixIcon: Icon(
+                            Icons
+                                .menu_book_outlined,
+                          ),
+                          border:
+                              OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 20,
+                      ),
+
+                      const Text(
+                        'Class Days *',
+                        style: TextStyle(
+                          color:
+                              AppColors
+                                  .textDark,
+                          fontSize: 13,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 9,
+                      ),
+
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children:
+                            scheduleDayOptions
+                                .map(
+                          (item) {
+                            final selected =
+                                selectedDays
+                                    .contains(
+                              item.$1,
+                            );
+
+                            return FilterChip(
+                              selected:
+                                  selected,
+                              label: Text(
+                                item.$2,
+                              ),
+                              showCheckmark:
+                                  false,
+                              selectedColor:
+                                  const Color(
+                                0xFFF8E8EC,
+                              ),
+                              side:
+                                  BorderSide(
+                                color: selected
+                                    ? const Color(
+                                        0xFF7A0019,
+                                      )
+                                    : const Color(
+                                        0xFFE5E7EB,
+                                      ),
+                              ),
+                              labelStyle:
+                                  TextStyle(
+                                color: selected
+                                    ? const Color(
+                                        0xFF7A0019,
+                                      )
+                                    : AppColors
+                                        .textGray,
+                                fontWeight:
+                                    selected
+                                        ? FontWeight
+                                            .w700
+                                        : FontWeight
+                                            .w500,
+                              ),
+                              onSelected:
+                                  isCreating
+                                      ? null
+                                      : (
+                                          value,
+                                        ) {
+                                          setDialogState(
+                                            () {
+                                              if (value) {
+                                                selectedDays
+                                                    .add(
+                                                  item.$1,
+                                                );
+                                              } else {
+                                                selectedDays
+                                                    .remove(
+                                                  item.$1,
+                                                );
+                                              }
+
+                                              dialogError =
+                                                  null;
+                                            },
+                                          );
+                                        },
+                            );
+                          },
+                        ).toList(),
+                      ),
+
+                      const SizedBox(
+                        height: 18,
+                      ),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap:
+                                  isCreating
+                                      ? null
+                                      : pickStartTime,
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                10,
+                              ),
+                              child:
+                                  InputDecorator(
+                                decoration:
+                                    const InputDecoration(
+                                  labelText:
+                                      'Start Time *',
+                                  prefixIcon:
+                                      Icon(
+                                    Icons
+                                        .schedule_outlined,
+                                  ),
+                                  border:
+                                      OutlineInputBorder(),
+                                ),
+                                child: Text(
+                                  friendlyTime(
+                                    startTime,
+                                  ),
+                                  style:
+                                      TextStyle(
+                                    color: startTime ==
+                                            null
+                                        ? AppColors
+                                            .textGray
+                                        : AppColors
+                                            .textDark,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(
+                            width: 12,
+                          ),
+                          Expanded(
+                            child: InkWell(
+                              onTap:
+                                  isCreating
+                                      ? null
+                                      : pickEndTime,
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                10,
+                              ),
+                              child:
+                                  InputDecorator(
+                                decoration:
+                                    const InputDecoration(
+                                  labelText:
+                                      'End Time *',
+                                  prefixIcon:
+                                      Icon(
+                                    Icons
+                                        .schedule_rounded,
+                                  ),
+                                  border:
+                                      OutlineInputBorder(),
+                                ),
+                                child: Text(
+                                  friendlyTime(
+                                    endTime,
+                                  ),
+                                  style:
+                                      TextStyle(
+                                    color: endTime ==
+                                            null
+                                        ? AppColors
+                                            .textGray
+                                        : AppColors
+                                            .textDark,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(
+                        height: 14,
+                      ),
+
+                      Container(
+                        width: double.infinity,
+                        padding:
+                            const EdgeInsets.all(
+                          13,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color: const Color(
+                            0xFFFAF5F6,
+                          ),
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            10,
+                          ),
+                          border: Border.all(
+                            color: const Color(
+                              0xFFF0DADF,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons
+                                  .calendar_month_outlined,
+                              color:
+                                  Color(
+                                0xFF7A0019,
+                              ),
+                              size: 20,
+                            ),
+                            const SizedBox(
+                              width: 10,
+                            ),
+                            Expanded(
+                              child: Text(
+                                schedulePreview(),
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      AppColors
+                                          .textDark,
+                                  fontSize: 12,
+                                  fontWeight:
+                                      FontWeight
+                                          .w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      if (
+                        dialogError != null
+                      ) ...[
+                        const SizedBox(
+                          height: 14,
+                        ),
+                        Container(
+                          width:
+                              double.infinity,
+                          padding:
+                              const EdgeInsets
+                                  .all(
+                            11,
+                          ),
+                          decoration:
+                              BoxDecoration(
+                            color:
+                                const Color(
+                              0xFFFEF2F2,
+                            ),
+                            borderRadius:
+                                BorderRadius
+                                    .circular(
+                              8,
+                            ),
+                          ),
+                          child: Text(
+                            dialogError!,
+                            style:
+                                const TextStyle(
+                              color:
+                                  AppColors
+                                      .error,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed:
+                      isCreating
+                          ? null
+                          : () {
+                              Navigator.of(
+                                dialogContext,
+                              ).pop(false);
+                            },
+                  child:
+                      const Text(
+                    'Cancel',
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed:
+                      isCreating
+                          ? null
+                          : submit,
+                  style:
+                      ElevatedButton.styleFrom(
+                    elevation: 0,
+                    backgroundColor:
+                        const Color(
+                      0xFF7A0019,
+                    ),
+                    foregroundColor:
+                        Colors.white,
+                    padding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                  ),
+                  icon: isCreating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child:
+                              CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color:
+                                Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.add_rounded,
+                        ),
+                  label: Text(
+                    isCreating
+                        ? 'Creating...'
+                        : 'Create Subject',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    codeController.dispose();
+    nameController.dispose();
+
+    if (
+      created == true &&
+      mounted
+    ) {
+      await _loadSubjects();
+
+      if (!mounted) {
+        return;
+      }
+
+      _showMessage(
+        'Subject created successfully.',
+      );
+    }
+  }
+
   Widget _buildMySubjects() {
+    final isNarrow =
+        MediaQuery.sizeOf(context).width < 700;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-
+      padding: EdgeInsets.all(
+        isNarrow ? 18 : 32,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
+          if (isNarrow)
+            Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'My Subjects',
+                  style: TextStyle(
+                    fontSize: 25,
+                    fontWeight:
+                        FontWeight.bold,
+                    color:
+                        AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(
+                  height: 6,
+                ),
+                const Text(
+                  'Create and manage your own subjects.',
+                  style: TextStyle(
+                    color:
+                        AppColors.textGray,
+                  ),
+                ),
+                const SizedBox(
+                  height: 16,
+                ),
+                Row(
                   children: [
-                    Text(
-                      'My Subjects',
-
-                      style: TextStyle(
-                        fontSize: 25,
-
-                        fontWeight: FontWeight.bold,
-
-                        color: AppColors.textDark,
+                    Expanded(
+                      child:
+                          ElevatedButton.icon(
+                        onPressed:
+                            _showCreateSubjectDialog,
+                        icon:
+                            const Icon(
+                          Icons.add,
+                        ),
+                        label:
+                            const Text(
+                          'Create Subject',
+                        ),
                       ),
                     ),
-
-                    SizedBox(height: 6),
-
-                    Text(
-                      'Subjects assigned to you by your Department Head.',
-
-                      style: TextStyle(color: AppColors.textGray),
+                    const SizedBox(
+                      width: 10,
+                    ),
+                    IconButton(
+                      tooltip:
+                          'Refresh subjects',
+                      onPressed:
+                          _isRefreshingSubjects
+                              ? null
+                              : () {
+                                  _loadSubjects();
+                                },
+                      icon:
+                          const Icon(
+                        Icons.refresh,
+                      ),
                     ),
                   ],
                 ),
-              ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      Text(
+                        'My Subjects',
+                        style: TextStyle(
+                          fontSize: 25,
+                          fontWeight:
+                              FontWeight.bold,
+                          color:
+                              AppColors.textDark,
+                        ),
+                      ),
+                      SizedBox(
+                        height: 6,
+                      ),
+                      Text(
+                        'Create and manage your own subjects.',
+                        style: TextStyle(
+                          color:
+                              AppColors.textGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip:
+                      'Refresh subjects',
+                  onPressed:
+                      _isRefreshingSubjects
+                          ? null
+                          : () {
+                              _loadSubjects();
+                            },
+                  icon:
+                      const Icon(
+                    Icons.refresh,
+                  ),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                ElevatedButton.icon(
+                  onPressed:
+                      _showCreateSubjectDialog,
+                  icon:
+                      const Icon(
+                    Icons.add,
+                  ),
+                  label:
+                      const Text(
+                    'Create Subject',
+                  ),
+                ),
+              ],
+            ),
 
-              IconButton(
-                onPressed: _isRefreshingSubjects
-                    ? null
-                    : () {
-                        _loadSubjects();
-                      },
-
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
+          const SizedBox(
+            height: 28,
           ),
 
-          const SizedBox(height: 28),
-
-          _buildSubjects(dashboardMode: false),
+          _buildSubjects(
+            dashboardMode: false,
+          ),
         ],
       ),
     );
@@ -272,9 +1251,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       return _emptyState(
         icon: Icons.menu_book_outlined,
 
-        title: 'No assigned subjects',
+        title: 'No subjects yet',
 
-        subtitle: 'Your assigned subjects will appear here.',
+        subtitle: 'Create your first subject to get started.',
       );
     }
 

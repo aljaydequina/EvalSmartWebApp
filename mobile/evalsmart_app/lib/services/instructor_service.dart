@@ -83,7 +83,7 @@ class InstructorService {
   // =========================================================
 
   // =========================================================
-  // MY ASSIGNED SUBJECTS
+  // MY SUBJECTS
   // =========================================================
 
   static Future<List<Map<String, dynamic>>> getMySubjects({
@@ -106,7 +106,51 @@ class InstructorService {
       _getErrorMessage(
         response,
         'Failed to load '
-        'assigned subjects.',
+        'subjects.',
+      ),
+    );
+  }
+
+
+  // =========================================================
+  // CREATE OWN SUBJECT
+  // =========================================================
+
+  static Future<Map<String, dynamic>> createSubject({
+    required String token,
+    required String code,
+    required String name,
+    required List<String> scheduleDays,
+    required String scheduleStartTime,
+    required String scheduleEndTime,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '$baseUrl/subjects/',
+      ),
+      headers: _headers(token),
+      body: jsonEncode({
+        'code': code.trim().toUpperCase(),
+        'name': name.trim(),
+        'schedule_days': scheduleDays,
+        'schedule_start_time': scheduleStartTime,
+        'schedule_end_time': scheduleEndTime,
+      }),
+    );
+
+    if (
+      response.statusCode == 200 ||
+      response.statusCode == 201
+    ) {
+      return Map<String, dynamic>.from(
+        jsonDecode(response.body),
+      );
+    }
+
+    throw Exception(
+      _getErrorMessage(
+        response,
+        'Failed to create subject.',
       ),
     );
   }

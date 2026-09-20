@@ -19,43 +19,13 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child:
-                      _mobileDeptPageHeader(
-                    title:
-                        'Subject Management',
-                    subtitle:
-                        'Create subjects and assign instructors',
-                    icon: Icons
-                        .menu_book_outlined,
-                  ),
-                ),
-                const SizedBox(
-                  width: 10,
-                ),
-                IconButton(
-                  tooltip:
-                      'Add Subject',
-                  onPressed:
-                      _showAddSubjectDialog,
-                  style: IconButton
-                      .styleFrom(
-                    backgroundColor:
-                        AppColors
-                            .primaryStart,
-                    foregroundColor:
-                        Colors.white,
-                  ),
-                  icon:
-                      const Icon(
-                    Icons.add,
-                  ),
-                ),
-              ],
+            _mobileDeptPageHeader(
+              title:
+                  'Department Subjects',
+              subtitle:
+                  'View subjects created by instructors in your department',
+              icon: Icons
+                  .menu_book_outlined,
             ),
             const SizedBox(
               height: 22,
@@ -78,7 +48,7 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
                 title:
                     'No subjects yet',
                 subtitle:
-                    'Create your first subject.',
+                    'Subjects created by your instructors will appear here.',
               )
             else
               ..._subjects.map(
@@ -251,62 +221,29 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
             CrossAxisAlignment
                 .start,
         children: [
-          Row(
+          const Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
-                  children: [
-                    Text(
-                      'Subject Management',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight:
-                            FontWeight
-                                .bold,
-                        color: AppColors
-                            .textDark,
-                      ),
-                    ),
-
-                    SizedBox(
-                      height: 4,
-                    ),
-
-                    Text(
-                      'Create subjects and assign existing '
-                      'instructors from your department.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors
-                            .textGray,
-                      ),
-                    ),
-                  ],
+              Text(
+                'Department Subjects',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight:
+                      FontWeight.bold,
+                  color:
+                      AppColors.textDark,
                 ),
               ),
-
-              ElevatedButton.icon(
-                onPressed:
-                    _showAddSubjectDialog,
-                icon: const Icon(
-                  Icons.add,
-                  size: 18,
-                ),
-                label:
-                    const Text(
-                  'Add Subject',
-                ),
-                style:
-                    ElevatedButton
-                        .styleFrom(
-                  backgroundColor:
-                      AppColors
-                          .primaryStart,
-                  foregroundColor:
-                      Colors.white,
+              SizedBox(
+                height: 4,
+              ),
+              Text(
+                'View subjects created by instructors in your department.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color:
+                      AppColors.textGray,
                 ),
               ),
             ],
@@ -332,7 +269,7 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
                             Icons
                                 .menu_book_outlined,
                             'No subjects yet',
-                            'Create your first subject.',
+                            'Subjects created by your instructors will appear here.',
                           )
                         : ListView
                             .builder(

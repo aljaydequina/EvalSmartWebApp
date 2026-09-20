@@ -2004,7 +2004,7 @@ class _StudentDashboardState
         subtitle:
             'Enter the invitation code '
             'provided by your '
-            'Department Head to enroll.',
+            'instructor to enroll.',
       );
     }
 

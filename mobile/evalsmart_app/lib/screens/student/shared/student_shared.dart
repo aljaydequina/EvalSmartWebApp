@@ -271,6 +271,137 @@ extension _StudentSharedActions on _StudentDashboardState {
     );
   }
 
+  Widget _buildNotifications() {
+    Widget body;
+
+    if (_isLoadingNotifications) {
+      body = const Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: 50,
+        ),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    } else if (_notificationsError != null) {
+      body = Container(
+        width: 760,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: const Color(0xFFE3E7EF),
+          ),
+        ),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              color: AppColors.error,
+              size: 34,
+            ),
+            const SizedBox(
+              height: 10,
+            ),
+            Text(
+              _notificationsError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.error,
+              ),
+            ),
+            const SizedBox(
+              height: 14,
+            ),
+            OutlinedButton.icon(
+              onPressed: _loadNotifications,
+              icon: const Icon(
+                Icons.refresh,
+              ),
+              label: const Text(
+                'Try Again',
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (_notifications.isEmpty) {
+      body = SizedBox(
+        width: 760,
+        child: _placeholderBox(
+          icon:
+              Icons.notifications_none_rounded,
+          title:
+              'No pending invitations',
+          subtitle:
+              'Invitations sent by your instructors will appear here.',
+        ),
+      );
+    } else {
+      body = SizedBox(
+        width: 760,
+        child: Column(
+          children: [
+            for (final invitation
+                in _notifications) ...[
+              _mobileInvitationCard(
+                invitation,
+              ),
+              const SizedBox(
+                height: 12,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return _simplePage(
+      title: 'Notifications',
+      subtitle:
+          'Subject invitations from your instructors',
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Pending Invitations',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight:
+                        FontWeight.bold,
+                    color:
+                        AppColors.textDark,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip:
+                    'Refresh notifications',
+                onPressed:
+                    _isLoadingNotifications
+                        ? null
+                        : _loadNotifications,
+                icon: const Icon(
+                  Icons.refresh,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(
+            height: 14,
+          ),
+          body,
+        ],
+      ),
+    );
+  }
+
+
   Widget _buildMobileSettings() {
     return SingleChildScrollView(
       padding:

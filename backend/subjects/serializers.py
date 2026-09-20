@@ -44,6 +44,12 @@ class SubjectSerializer(
         serializers.SerializerMethodField()
     )
 
+    schedule_days = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        allow_empty=True,
+    )
+
 
     class Meta:
         model = Subject
@@ -62,7 +68,14 @@ class SubjectSerializer(
 
             'created_by',
 
+            # Legacy/display schedule string.
             'schedule',
+
+            # Structured schedule used by the
+            # Instructor weekly dashboard.
+            'schedule_days',
+            'schedule_start_time',
+            'schedule_end_time',
 
             'invitation_code',
             'invitation_code_expires_at',
@@ -208,6 +221,114 @@ class SubjectSerializer(
                 )
 
         return value
+
+
+    def validate_schedule_days(
+        self,
+        value,
+    ):
+        allowed = [
+            'MON',
+            'TUE',
+            'WED',
+            'THU',
+            'FRI',
+            'SAT',
+            'SUN',
+        ]
+
+        selected = {
+            str(day).strip().upper()
+            for day in value
+        }
+
+        invalid = [
+            day
+            for day in selected
+            if day not in allowed
+        ]
+
+        if invalid:
+            raise serializers.ValidationError(
+                'Invalid schedule day.'
+            )
+
+        return [
+            day
+            for day in allowed
+            if day in selected
+        ]
+
+
+    def validate(
+        self,
+        attrs,
+    ):
+        instance = self.instance
+
+        days = attrs.get(
+            'schedule_days',
+            (
+                instance.schedule_days
+                if instance is not None
+                else []
+            ),
+        )
+
+        start_time = attrs.get(
+            'schedule_start_time',
+            (
+                instance.schedule_start_time
+                if instance is not None
+                else None
+            ),
+        )
+
+        end_time = attrs.get(
+            'schedule_end_time',
+            (
+                instance.schedule_end_time
+                if instance is not None
+                else None
+            ),
+        )
+
+        structured_schedule_requested = (
+            'schedule_days' in attrs
+            or
+            'schedule_start_time' in attrs
+            or
+            'schedule_end_time' in attrs
+        )
+
+        if structured_schedule_requested:
+            if not days:
+                raise serializers.ValidationError({
+                    'schedule_days':
+                        'Select at least one '
+                        'schedule day.'
+                })
+
+            if start_time is None:
+                raise serializers.ValidationError({
+                    'schedule_start_time':
+                        'Start time is required.'
+                })
+
+            if end_time is None:
+                raise serializers.ValidationError({
+                    'schedule_end_time':
+                        'End time is required.'
+                })
+
+            if end_time <= start_time:
+                raise serializers.ValidationError({
+                    'schedule_end_time':
+                        'End time must be '
+                        'later than start time.'
+                })
+
+        return attrs
 
 
 # =========================================================

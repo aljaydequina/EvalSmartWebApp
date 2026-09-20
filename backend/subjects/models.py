@@ -44,20 +44,36 @@ class Subject(models.Model):
         null=True,
         blank=True,
         related_name='subjects_created',
-        limit_choices_to={
-            'role': 'DEPT_HEAD',
-        },
     )
 
+    # Legacy/display schedule text.
+    # Kept so existing subjects and older screens continue to work.
     schedule = models.CharField(
         max_length=255,
         blank=True,
         default=''
     )
 
+    # Structured recurring weekly schedule.
+    # These fields drive the Instructor Dashboard weekly schedule.
+    schedule_days = models.JSONField(
+        default=list,
+        blank=True,
+    )
+
+    schedule_start_time = models.TimeField(
+        null=True,
+        blank=True,
+    )
+
+    schedule_end_time = models.TimeField(
+        null=True,
+        blank=True,
+    )
+
     # Invitation code is NO LONGER
     # generated automatically when
-    # Department Head creates subject.
+    # Instructor creates subject.
     invitation_code = models.CharField(
         max_length=6,
         unique=True,
@@ -198,6 +214,96 @@ class Subject(models.Model):
         )
 
     # =====================================================
+    # WEEKLY SCHEDULE HELPERS
+    # =====================================================
+
+    SCHEDULE_DAY_ORDER = [
+        'MON',
+        'TUE',
+        'WED',
+        'THU',
+        'FRI',
+        'SAT',
+        'SUN',
+    ]
+
+    SCHEDULE_DAY_LABELS = {
+        'MON': 'Mon',
+        'TUE': 'Tue',
+        'WED': 'Wed',
+        'THU': 'Thu',
+        'FRI': 'Fri',
+        'SAT': 'Sat',
+        'SUN': 'Sun',
+    }
+
+    @staticmethod
+    def _friendly_schedule_time(value):
+        if value is None:
+            return ''
+
+        display_hour = value.hour % 12
+
+        if display_hour == 0:
+            display_hour = 12
+
+        period = (
+            'AM'
+            if value.hour < 12
+            else 'PM'
+        )
+
+        return (
+            f'{display_hour}:'
+            f'{value.minute:02d} '
+            f'{period}'
+        )
+
+    def build_schedule_summary(self):
+        if (
+            not self.schedule_days
+            or self.schedule_start_time is None
+            or self.schedule_end_time is None
+        ):
+            return self.schedule or ''
+
+        selected_days = {
+            str(day).strip().upper()
+            for day in self.schedule_days
+        }
+
+        normalized_days = [
+            day
+            for day in self.SCHEDULE_DAY_ORDER
+            if day in selected_days
+        ]
+
+        day_text = ', '.join(
+            self.SCHEDULE_DAY_LABELS.get(
+                day,
+                day,
+            )
+            for day in normalized_days
+        )
+
+        start_text = (
+            self._friendly_schedule_time(
+                self.schedule_start_time
+            )
+        )
+
+        end_text = (
+            self._friendly_schedule_time(
+                self.schedule_end_time
+            )
+        )
+
+        return (
+            f'{day_text} • '
+            f'{start_text} - {end_text}'
+        )
+
+    # =====================================================
     # SAVE
     # =====================================================
 
@@ -211,6 +317,30 @@ class Subject(models.Model):
             .strip()
             .upper()
         )
+
+        if isinstance(
+            self.schedule_days,
+            list,
+        ):
+            selected_days = {
+                str(day).strip().upper()
+                for day in self.schedule_days
+            }
+
+            self.schedule_days = [
+                day
+                for day in self.SCHEDULE_DAY_ORDER
+                if day in selected_days
+            ]
+
+        if (
+            self.schedule_days
+            and self.schedule_start_time is not None
+            and self.schedule_end_time is not None
+        ):
+            self.schedule = (
+                self.build_schedule_summary()
+            )
 
         # IMPORTANT:
         # We DO NOT automatically generate

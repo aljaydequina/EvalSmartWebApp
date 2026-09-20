@@ -8,6 +8,10 @@ from rest_framework import (
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.exceptions import (
+    PermissionDenied,
+    ValidationError,
+)
 
 from accounts.models import User
 
@@ -222,6 +226,64 @@ class SubjectListCreateView(
             .order_by('code')
         )
 
+    def perform_create(
+        self,
+        serializer,
+    ):
+        user = self.request.user
+
+        if (
+            user.role
+            != User.Role.INSTRUCTOR
+        ):
+            raise PermissionDenied(
+                'Only instructors can '
+                'create subjects.'
+            )
+
+        if (
+            user.department_id
+            is None
+        ):
+            raise ValidationError({
+                'department':
+                    'Your instructor account '
+                    'has no department assigned.'
+            })
+
+        code = (
+            serializer
+            .validated_data
+            .get(
+                'code',
+                '',
+            )
+            .strip()
+            .upper()
+        )
+
+        if (
+            Subject.objects
+            .filter(
+                department_id=
+                    user.department_id,
+                code__iexact=code,
+            )
+            .exists()
+        ):
+            raise ValidationError({
+                'code':
+                    'A subject with this code '
+                    'already exists in your '
+                    'department.'
+            })
+
+        serializer.save(
+            department=user.department,
+            instructor=user,
+            created_by=user,
+        )
+
 
 # =========================================================
 # SUBJECT DETAIL
@@ -251,15 +313,27 @@ class SubjectDetailView(
             .all()
         )
 
+        # Department Head:
+        # view subjects under own department.
         if (
             user.role
             == User.Role.DEPT_HEAD
         ):
+            if (
+                user.department_id
+                is None
+            ):
+                return (
+                    Subject.objects.none()
+                )
+
             queryset = queryset.filter(
                 department_id=
                     user.department_id
             )
 
+        # Instructor:
+        # only own subjects.
         elif (
             user.role
             == User.Role.INSTRUCTOR
@@ -277,6 +351,102 @@ class SubjectDetailView(
             )
 
         return queryset
+
+    def perform_update(
+        self,
+        serializer,
+    ):
+        user = self.request.user
+        subject = serializer.instance
+
+        if (
+            user.role
+            != User.Role.INSTRUCTOR
+        ):
+            raise PermissionDenied(
+                'Only the subject instructor '
+                'can update this subject.'
+            )
+
+        if (
+            subject.instructor_id
+            != user.id
+        ):
+            raise PermissionDenied(
+                'You can only update your '
+                'own subjects.'
+            )
+
+        if (
+            user.department_id
+            is None
+        ):
+            raise ValidationError({
+                'department':
+                    'Your instructor account '
+                    'has no department assigned.'
+            })
+
+        code = (
+            serializer
+            .validated_data
+            .get(
+                'code',
+                subject.code,
+            )
+            .strip()
+            .upper()
+        )
+
+        if (
+            Subject.objects
+            .filter(
+                department_id=
+                    user.department_id,
+                code__iexact=code,
+            )
+            .exclude(
+                pk=subject.pk
+            )
+            .exists()
+        ):
+            raise ValidationError({
+                'code':
+                    'A subject with this code '
+                    'already exists in your '
+                    'department.'
+            })
+
+        serializer.save(
+            department=user.department,
+            instructor=user,
+        )
+
+    def perform_destroy(
+        self,
+        instance,
+    ):
+        user = self.request.user
+
+        if (
+            user.role
+            != User.Role.INSTRUCTOR
+        ):
+            raise PermissionDenied(
+                'Only the subject instructor '
+                'can delete this subject.'
+            )
+
+        if (
+            instance.instructor_id
+            != user.id
+        ):
+            raise PermissionDenied(
+                'You can only delete your '
+                'own subjects.'
+            )
+
+        instance.delete()
 
 
 # =========================================================

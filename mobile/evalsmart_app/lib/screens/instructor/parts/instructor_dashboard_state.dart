@@ -16,12 +16,20 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   bool _isLoadingTests = false;
   bool _isCreatingTest = false;
 
+  // Dashboard-only test summary state.
+  bool _isLoadingDashboardTests = false;
+  String? _dashboardTestsError;
+
   String? _subjectError;
 
   List<Map<String, dynamic>> _subjects = [];
   List<Map<String, dynamic>> _enrolledStudents = [];
   List<Map<String, dynamic>> _availableStudents = [];
   List<Map<String, dynamic>> _tests = [];
+
+  // Tests from all Instructor subjects for the
+  // Upcoming Activities panel.
+  List<Map<String, dynamic>> _dashboardTests = [];
 
   final Map<int, List<Map<String, dynamic>>> _questionsByTest = {};
   final Map<int, List<Map<String, dynamic>>> _schedulesByTest = {};
@@ -31,6 +39,9 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
 
   Map<String, dynamic>? _selectedSubject;
 
+  // Monday of the week currently displayed on the dashboard.
+  late DateTime _dashboardWeekStart;
+
   // =========================================================
   // INIT
   // =========================================================
@@ -39,31 +50,49 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   void initState() {
     super.initState();
 
+    final now = DateTime.now();
+
+    final today = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    );
+
+    _dashboardWeekStart = today.subtract(
+      Duration(
+        days:
+            today.weekday -
+            DateTime.monday,
+      ),
+    );
+
     _loadSubjects(showMainLoader: true);
   }
 
   // =========================================================
-  // LOAD SUBJECTS
+  // BUILD
   // =========================================================
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 700;
+    final isMobile =
+        MediaQuery.sizeOf(context).width <
+        700;
 
-    // Mobile gets its own layout. The existing web layout below is kept
-    // unchanged so desktop/web users continue to see the original portal.
+    // Mobile keeps its own existing layout.
     if (isMobile) {
       return _buildMobileScaffold();
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-
+      backgroundColor:
+          AppColors.background,
       body: Row(
         children: [
           _buildSidebar(),
-
-          Expanded(child: _buildContent()),
+          Expanded(
+            child: _buildContent(),
+          ),
         ],
       ),
     );
@@ -72,5 +101,4 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   // =========================================================
   // MOBILE LAYOUT
   // =========================================================
-
 }

@@ -479,7 +479,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                       title:
                           'No enrolled subjects yet',
                       subtitle:
-                          'Enroll using the invitation code provided by your department.',
+                          'Enroll using the invitation code provided by your instructor.',
                     )
                   else
                     ...visibleSubjects
@@ -626,6 +626,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
       case 'Results':
         return _buildResults();
+
+      case 'Notifications':
+        return _buildNotifications();
 
       case 'Settings':
         return _buildSettings();
@@ -866,6 +869,67 @@ extension _StudentNavigationActions on _StudentDashboardState {
     );
   }
 
+  Widget _buildDesktopNotificationBell() {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: const Color(0xFFE3E7EF),
+            ),
+          ),
+          child: IconButton(
+            tooltip: 'Notifications',
+            onPressed: () {
+              setState(() {
+                _selectedMenu = 'Notifications';
+              });
+
+              _loadNotifications();
+            },
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: AppColors.primaryStart,
+            ),
+          ),
+        ),
+        if (_notifications.isNotEmpty)
+          Positioned(
+            right: -6,
+            top: -6,
+            child: Container(
+              constraints: const BoxConstraints(
+                minWidth: 20,
+                minHeight: 20,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 5,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.error,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                _notifications.length > 9
+                    ? '9+'
+                    : '${_notifications.length}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+
   Widget _buildDashboardHome() {
     return SingleChildScrollView(
       padding:
@@ -876,46 +940,66 @@ extension _StudentNavigationActions on _StudentDashboardState {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-          const Text(
-            'STUDENT',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight:
-                  FontWeight.w600,
-              letterSpacing: 0.5,
-              color:
-                  AppColors.textGray,
-            ),
-          ),
+          Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'STUDENT',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color:
+                            AppColors.textGray,
+                      ),
+                    ),
 
-          const SizedBox(
-            height: 5,
-          ),
+                    const SizedBox(
+                      height: 5,
+                    ),
 
-          const Text(
-            'Student Dashboard',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
-            ),
-          ),
+                    const Text(
+                      'Student Dashboard',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight:
+                            FontWeight.bold,
+                        color:
+                            AppColors.textDark,
+                      ),
+                    ),
 
-          const SizedBox(
-            height: 6,
-          ),
+                    const SizedBox(
+                      height: 6,
+                    ),
 
-          Text(
-            'Welcome back, '
-            '${widget.username}!',
-            style:
-                const TextStyle(
-              fontSize: 14,
-              color:
-                  AppColors.textGray,
-            ),
+                    Text(
+                      'Welcome back, '
+                      '${widget.username}!',
+                      style:
+                          const TextStyle(
+                        fontSize: 14,
+                        color:
+                            AppColors.textGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(
+                width: 16,
+              ),
+
+              _buildDesktopNotificationBell(),
+            ],
           ),
 
           const SizedBox(
