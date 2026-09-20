@@ -1,140 +1,500 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorBloomActions on _InstructorDashboardState {
-  Widget _buildExpandedSections(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
+  Widget _buildExpandedSections(
+    Map<String, dynamic> test,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
+    final testId =
+        _toInt(test['id']);
 
     if (testId == null) {
       return const SizedBox();
     }
 
-    final sections = _sectionsByTest[testId] ?? [];
+    final sections =
+        _sectionsByTest[testId] ??
+        [];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Sections',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(
+        18,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          12,
+        ),
+        border: Border.all(
+          color: border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons
+                      .view_list_rounded,
+                  color:
+                      primaryMaroon,
+                  size: 20,
                 ),
               ),
-            ),
-
-            ElevatedButton.icon(
-              onPressed: () {
-                _showAddSectionDialog(testId);
-              },
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Section'),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 12),
-
-        if (sections.isEmpty)
-          _emptyState(
-            icon: Icons.view_list_outlined,
-            title: 'No sections yet',
-            subtitle: 'Add sections to organize the test questions.',
-          )
-        else
-          ...sections.map((section) {
-            final sectionId = _toInt(section['id']);
-
-            final title = section['title']?.toString() ?? 'Untitled Section';
-
-            final instructions = section['instructions']?.toString() ?? '';
-
-            final questionCount = _toInt(section['question_count']) ?? 0;
-
-            return Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8F9FC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE3E7EF)),
+              const SizedBox(
+                width: 11,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-
-                        const SizedBox(height: 5),
-
-                        Text(
-                          '$questionCount question(s)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-
-                        if (instructions.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            instructions,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textGray,
-                            ),
-                          ),
-                        ],
-                      ],
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sections',
+                      style: TextStyle(
+                        color: darkText,
+                        fontSize: 16,
+                        fontWeight:
+                            FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 3,
+                    ),
+                    Text(
+                      'Organize the test questions into clear sections.',
+                      style: TextStyle(
+                        color: mutedText,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  _showAddSectionDialog(
+                    testId,
+                  );
+                },
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 17,
+                ),
+                label:
+                    const Text(
+                  'Add Section',
+                ),
+                style:
+                    ElevatedButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor:
+                      primaryMaroon,
+                  foregroundColor:
+                      Colors.white,
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape:
+                      RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(
+                      9,
                     ),
                   ),
+                ),
+              ),
+            ],
+          ),
 
-                  if (sectionId != null)
-                    PopupMenuButton<String>(
-                      tooltip: 'Section Actions',
-                      onSelected: (value) {
-                        if (value == 'assign') {
-                          _showAssignSectionDialog(testId, section);
-                        } else if (value == 'edit') {
-                          _showEditSectionDialog(testId, section);
-                        } else if (value == 'delete') {
-                          _deleteSection(testId, sectionId, title);
-                        }
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: 'assign',
-                          child: Text('Assign Questions'),
-                        ),
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit Section'),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete Section'),
-                        ),
-                      ],
+          const SizedBox(
+            height: 16,
+          ),
+
+          if (sections.isEmpty)
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets
+                      .symmetric(
+                horizontal: 16,
+                vertical: 28,
+              ),
+              decoration:
+                  BoxDecoration(
+                color:
+                    const Color(
+                  0xFFFAFAFB,
+                ),
+                borderRadius:
+                    BorderRadius.circular(
+                  10,
+                ),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons
+                        .view_list_outlined,
+                    color:
+                        Color(
+                      0xFF98A2B3,
                     ),
+                    size: 28,
+                  ),
+                  SizedBox(
+                    height: 8,
+                  ),
+                  Text(
+                    'No sections yet',
+                    style: TextStyle(
+                      color:
+                          darkText,
+                      fontSize: 12,
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 3,
+                  ),
+                  Text(
+                    'Add a section to organize the test questions.',
+                    textAlign:
+                        TextAlign.center,
+                    style: TextStyle(
+                      color:
+                          mutedText,
+                      fontSize: 10,
+                    ),
+                  ),
                 ],
               ),
-            );
-          }),
-      ],
+            )
+          else
+            ...sections.map(
+              (section) {
+                final sectionId =
+                    _toInt(
+                  section['id'],
+                );
+
+                final title =
+                    section['title']
+                            ?.toString() ??
+                        'Untitled Section';
+
+                final instructions =
+                    section[
+                                'instructions']
+                            ?.toString() ??
+                        '';
+
+                final questionCount =
+                    _toInt(
+                      section[
+                          'question_count'],
+                    ) ??
+                    0;
+
+                return Container(
+                  width:
+                      double.infinity,
+                  margin:
+                      const EdgeInsets
+                          .only(
+                    bottom: 9,
+                  ),
+                  padding:
+                      const EdgeInsets
+                          .all(
+                    14,
+                  ),
+                  decoration:
+                      BoxDecoration(
+                    color:
+                        const Color(
+                      0xFFFAFAFB,
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(
+                      10,
+                    ),
+                    border:
+                        Border.all(
+                      color:
+                          const Color(
+                        0xFFEAECF0,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              softMaroon,
+                          borderRadius:
+                              BorderRadius.circular(
+                            8,
+                          ),
+                        ),
+                        child:
+                            const Icon(
+                          Icons
+                              .segment_rounded,
+                          color:
+                              primaryMaroon,
+                          size: 17,
+                        ),
+                      ),
+                      const SizedBox(
+                        width: 11,
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment
+                                  .start,
+                          children: [
+                            Text(
+                              title,
+                              style:
+                                  const TextStyle(
+                                color:
+                                    darkText,
+                                fontSize:
+                                    12,
+                                fontWeight:
+                                    FontWeight
+                                        .w700,
+                              ),
+                            ),
+                            const SizedBox(
+                              height: 5,
+                            ),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 5,
+                              children: [
+                                Container(
+                                  padding:
+                                      const EdgeInsets
+                                          .symmetric(
+                                    horizontal:
+                                        7,
+                                    vertical:
+                                        4,
+                                  ),
+                                  decoration:
+                                      BoxDecoration(
+                                    color:
+                                        Colors.white,
+                                    borderRadius:
+                                        BorderRadius.circular(
+                                      20,
+                                    ),
+                                    border:
+                                        Border.all(
+                                      color:
+                                          border,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$questionCount question${questionCount == 1 ? '' : 's'}',
+                                    style:
+                                        const TextStyle(
+                                      color:
+                                          mutedText,
+                                      fontSize:
+                                          9,
+                                      fontWeight:
+                                          FontWeight
+                                              .w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (instructions
+                                .isNotEmpty) ...[
+                              const SizedBox(
+                                height: 7,
+                              ),
+                              Text(
+                                instructions,
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      mutedText,
+                                  fontSize:
+                                      10,
+                                  height:
+                                      1.35,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (sectionId !=
+                          null)
+                        PopupMenuButton<
+                            String>(
+                          tooltip:
+                              'Section Actions',
+                          color:
+                              Colors.white,
+                          onSelected:
+                              (value) {
+                            if (value ==
+                                'assign') {
+                              _showAssignSectionDialog(
+                                testId,
+                                section,
+                              );
+                            } else if (
+                              value ==
+                                  'edit'
+                            ) {
+                              _showEditSectionDialog(
+                                testId,
+                                section,
+                              );
+                            } else if (
+                              value ==
+                                  'delete'
+                            ) {
+                              _deleteSection(
+                                testId,
+                                sectionId,
+                                title,
+                              );
+                            }
+                          },
+                          itemBuilder:
+                              (context) =>
+                                  const [
+                            PopupMenuItem(
+                              value:
+                                  'assign',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons
+                                        .playlist_add_check_rounded,
+                                    size:
+                                        18,
+                                  ),
+                                  SizedBox(
+                                    width:
+                                        10,
+                                  ),
+                                  Text(
+                                    'Assign Questions',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value:
+                                  'edit',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons
+                                        .edit_outlined,
+                                    size:
+                                        18,
+                                  ),
+                                  SizedBox(
+                                    width:
+                                        10,
+                                  ),
+                                  Text(
+                                    'Edit Section',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value:
+                                  'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons
+                                        .delete_outline,
+                                    size:
+                                        18,
+                                    color:
+                                        Color(
+                                      0xFFDC2626,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width:
+                                        10,
+                                  ),
+                                  Text(
+                                    'Delete Section',
+                                    style:
+                                        TextStyle(
+                                      color:
+                                          Color(
+                                        0xFFDC2626,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
+
 
   Future<void> _showAddSectionDialog(int testId) async {
     final titleController = TextEditingController();
@@ -611,198 +971,593 @@ extension _InstructorBloomActions on _InstructorDashboardState {
   // BLOOM'S TAXONOMY TRACKER
   // =========================================================
 
-  Widget _buildBloomTracker(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
+  Widget _buildBloomTracker(
+    Map<String, dynamic> test,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+    const success =
+        Color(0xFF15803D);
+    const successSoft =
+        Color(0xFFECFDF3);
+
+    final testId =
+        _toInt(test['id']);
 
     if (testId == null) {
       return const SizedBox();
     }
 
-    final tracker = _bloomBlueprintByTest[testId];
+    final tracker =
+        _bloomBlueprintByTest[
+            testId];
 
     if (tracker == null) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8F9FC),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE3E7EF)),
+        padding: const EdgeInsets.all(
+          18,
         ),
-        child: const Text(
-          'Bloom taxonomy tracker is loading.',
-          style: TextStyle(color: AppColors.textGray),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius:
+              BorderRadius.circular(
+            12,
+          ),
+          border: Border.all(
+            color: border,
+          ),
+        ),
+        child: const Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child:
+                  CircularProgressIndicator(
+                strokeWidth: 2,
+                color:
+                    primaryMaroon,
+              ),
+            ),
+            SizedBox(
+              width: 10,
+            ),
+            Text(
+              'Loading Bloom taxonomy progress...',
+              style: TextStyle(
+                color: mutedText,
+                fontSize: 11,
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    final levelsRaw = tracker['levels'];
-    final levels = levelsRaw is List
-        ? levelsRaw
-            .whereType<Map>()
-            .map((item) => Map<String, dynamic>.from(item))
-            .toList()
-        : <Map<String, dynamic>>[];
+    final levelsRaw =
+        tracker['levels'];
 
-    final totalTarget = _toInt(tracker['total_target']) ?? 0;
-    final totalActual = _toInt(tracker['total_actual']) ?? 0;
-    final remainingTotal = _toInt(tracker['remaining_total']) ?? 0;
-    final isComplete = tracker['is_complete'] == true;
+    final levels =
+        levelsRaw is List
+            ? levelsRaw
+                .whereType<Map>()
+                .map(
+                  (item) =>
+                      Map<String, dynamic>.from(
+                    item,
+                  ),
+                )
+                .toList()
+            : <Map<String, dynamic>>[];
+
+    final totalTarget =
+        _toInt(
+          tracker[
+              'total_target'],
+        ) ??
+        0;
+
+    final totalActual =
+        _toInt(
+          tracker[
+              'total_actual'],
+        ) ??
+        0;
+
+    final remainingTotal =
+        _toInt(
+          tracker[
+              'remaining_total'],
+        ) ??
+        0;
+
+    final isComplete =
+        tracker[
+                'is_complete'] ==
+            true;
+
+    final overallProgress =
+        totalTarget <= 0
+            ? 0.0
+            : (totalActual /
+                    totalTarget)
+                .clamp(
+              0.0,
+              1.0,
+            );
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(
+        18,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        borderRadius:
+            BorderRadius.circular(
+          12,
+        ),
+        border: Border.all(
+          color: border,
+        ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons
+                      .account_tree_outlined,
+                  color:
+                      primaryMaroon,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(
+                width: 11,
+              ),
               const Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
                   children: [
                     Text(
                       "Bloom's Taxonomy Progress",
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textDark,
+                        color: darkText,
+                        fontSize: 16,
+                        fontWeight:
+                            FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    SizedBox(
+                      height: 3,
+                    ),
                     Text(
-                      'Set the planned number of questions for each cognitive level.',
+                      'Track the planned and actual number of questions for each cognitive level.',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
+                        color: mutedText,
+                        fontSize: 10,
                       ),
                     ),
                   ],
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: () => _showBloomTargetsDialog(testId),
-                icon: const Icon(Icons.tune, size: 18),
-                label: const Text('Edit Targets'),
+                onPressed: () {
+                  _showBloomTargetsDialog(
+                    testId,
+                  );
+                },
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  size: 17,
+                ),
+                label:
+                    const Text(
+                  'Edit Targets',
+                ),
+                style:
+                    OutlinedButton.styleFrom(
+                  foregroundColor:
+                      primaryMaroon,
+                  side:
+                      const BorderSide(
+                    color:
+                        primaryMaroon,
+                  ),
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape:
+                      RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(
+                      9,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: levels.map((level) {
-              final label =
-                  level['bloom_label']?.toString() ??
-                  _formatBloomLevel(
-                    level['bloom_level']?.toString() ?? '',
-                  );
-              final target = _toInt(level['target_count']) ?? 0;
-              final actual = _toInt(level['actual_count']) ?? 0;
-              final remaining = _toInt(level['remaining_count']) ?? 0;
-              final complete = level['is_complete'] == true;
 
-              return Container(
-                width: 205,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: complete
-                        ? const Color(0xFFB9DEC5)
-                        : const Color(0xFFE3E7EF),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
-                            ),
+          const SizedBox(
+            height: 17,
+          ),
+
+          LayoutBuilder(
+            builder: (
+              context,
+              constraints,
+            ) {
+              final width =
+                  constraints.maxWidth;
+
+              final columns =
+                  width >= 1050
+                      ? 3
+                      : width >= 650
+                          ? 2
+                          : 1;
+
+              const gap =
+                  10.0;
+
+              final cardWidth =
+                  (width -
+                          (gap *
+                              (columns -
+                                  1))) /
+                      columns;
+
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: levels.map(
+                  (level) {
+                    final label =
+                        level['bloom_label']
+                                ?.toString() ??
+                            _formatBloomLevel(
+                              level[
+                                          'bloom_level']
+                                      ?.toString() ??
+                                  '',
+                            );
+
+                    final target =
+                        _toInt(
+                          level[
+                              'target_count'],
+                        ) ??
+                        0;
+
+                    final actual =
+                        _toInt(
+                          level[
+                              'actual_count'],
+                        ) ??
+                        0;
+
+                    final remaining =
+                        _toInt(
+                          level[
+                              'remaining_count'],
+                        ) ??
+                        0;
+
+                    final complete =
+                        level[
+                                'is_complete'] ==
+                            true;
+
+                    final progress =
+                        target <= 0
+                            ? 0.0
+                            : (actual /
+                                    target)
+                                .clamp(
+                              0.0,
+                              1.0,
+                            );
+
+                    return SizedBox(
+                      width:
+                          cardWidth,
+                      child:
+                          Container(
+                        padding:
+                            const EdgeInsets
+                                .all(
+                          13,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              const Color(
+                            0xFFFAFAFB,
+                          ),
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            10,
+                          ),
+                          border:
+                              Border.all(
+                            color:
+                                complete
+                                    ? const Color(
+                                        0xFFBBE4C9,
+                                      )
+                                    : const Color(
+                                        0xFFEAECF0,
+                                      ),
                           ),
                         ),
-                        Icon(
-                          complete
-                              ? Icons.check_circle_outline
-                              : Icons.pending_outlined,
-                          size: 18,
-                          color: complete
-                              ? const Color(0xFF2E7D32)
-                              : AppColors.textGray,
+                        child:
+                            Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment
+                                  .start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child:
+                                      Text(
+                                    label,
+                                    style:
+                                        const TextStyle(
+                                      color:
+                                          darkText,
+                                      fontSize:
+                                          11,
+                                      fontWeight:
+                                          FontWeight
+                                              .w700,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: 24,
+                                  height:
+                                      24,
+                                  decoration:
+                                      BoxDecoration(
+                                    color:
+                                        complete
+                                            ? successSoft
+                                            : softMaroon,
+                                    shape:
+                                        BoxShape.circle,
+                                  ),
+                                  child:
+                                      Icon(
+                                    complete
+                                        ? Icons
+                                            .check_rounded
+                                        : Icons
+                                            .schedule_rounded,
+                                    color:
+                                        complete
+                                            ? success
+                                            : primaryMaroon,
+                                    size:
+                                        14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(
+                              height: 10,
+                            ),
+                            Text(
+                              '$actual / $target questions',
+                              style:
+                                  const TextStyle(
+                                color:
+                                    primaryMaroon,
+                                fontSize:
+                                    14,
+                                fontWeight:
+                                    FontWeight
+                                        .w800,
+                              ),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            ClipRRect(
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                20,
+                              ),
+                              child:
+                                  LinearProgressIndicator(
+                                value:
+                                    progress,
+                                minHeight:
+                                    6,
+                                backgroundColor:
+                                    const Color(
+                                  0xFFEDEFF2,
+                                ),
+                                valueColor:
+                                    AlwaysStoppedAnimation<
+                                        Color>(
+                                  complete
+                                      ? success
+                                      : primaryMaroon,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(
+                              height: 7,
+                            ),
+                            Text(
+                              target == 0
+                                  ? 'No target set'
+                                  : remaining ==
+                                          0
+                                      ? 'Target reached'
+                                      : '$remaining remaining',
+                              style:
+                                  const TextStyle(
+                                color:
+                                    mutedText,
+                                fontSize:
+                                    9,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      '$actual / $target questions',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryStart,
+                      ),
+                    );
+                  },
+                ).toList(),
+              );
+            },
+          ),
+
+          const SizedBox(
+            height: 16,
+          ),
+
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.all(
+              14,
+            ),
+            decoration:
+                BoxDecoration(
+              color:
+                  const Color(
+                0xFFFAFAFB,
+              ),
+              borderRadius:
+                  BorderRadius.circular(
+                10,
+              ),
+              border: Border.all(
+                color:
+                    const Color(
+                  0xFFEAECF0,
+                ),
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Overall Progress  •  $totalActual / $totalTarget questions',
+                        style:
+                            const TextStyle(
+                          color:
+                              darkText,
+                          fontSize:
+                              11,
+                          fontWeight:
+                              FontWeight
+                                  .w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      target == 0
-                          ? 'No target set'
-                          : remaining == 0
-                              ? 'Target reached'
-                              : '$remaining remaining',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGray,
+                    Container(
+                      padding:
+                          const EdgeInsets
+                              .symmetric(
+                        horizontal:
+                            9,
+                        vertical:
+                            5,
+                      ),
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            isComplete
+                                ? successSoft
+                                : softMaroon,
+                        borderRadius:
+                            BorderRadius.circular(
+                          20,
+                        ),
+                      ),
+                      child: Text(
+                        totalTarget ==
+                                0
+                            ? 'SET TARGETS'
+                            : isComplete
+                                ? 'COMPLETE'
+                                : '$remainingTotal LEFT',
+                        style:
+                            TextStyle(
+                          color:
+                              isComplete
+                                  ? success
+                                  : primaryMaroon,
+                          fontSize:
+                              8,
+                          fontWeight:
+                              FontWeight
+                                  .w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F9FC),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Total: $totalActual / $totalTarget questions',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textDark,
-                    ),
-                  ),
+                const SizedBox(
+                  height: 10,
                 ),
-                Text(
-                  totalTarget == 0
-                      ? 'Set targets first'
-                      : isComplete
-                          ? 'Complete'
-                          : '$remainingTotal remaining',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: isComplete
-                        ? const Color(0xFF2E7D32)
-                        : AppColors.textGray,
+                ClipRRect(
+                  borderRadius:
+                      BorderRadius.circular(
+                    20,
+                  ),
+                  child:
+                      LinearProgressIndicator(
+                    value:
+                        overallProgress,
+                    minHeight: 7,
+                    backgroundColor:
+                        const Color(
+                      0xFFEDEFF2,
+                    ),
+                    valueColor:
+                        AlwaysStoppedAnimation<
+                            Color>(
+                      isComplete
+                          ? success
+                          : primaryMaroon,
+                    ),
                   ),
                 ),
               ],
@@ -812,6 +1567,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
       ),
     );
   }
+
 
   Future<void> _showBloomTargetsDialog(int testId) async {
     final tracker = _bloomBlueprintByTest[testId];

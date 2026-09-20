@@ -1078,9 +1078,21 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     final isNarrow =
         MediaQuery.sizeOf(context).width < 700;
 
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
     return SingleChildScrollView(
-      padding: EdgeInsets.all(
+      padding: EdgeInsets.fromLTRB(
         isNarrow ? 18 : 32,
+        isNarrow ? 20 : 28,
+        isNarrow ? 18 : 32,
+        40,
       ),
       child: Column(
         crossAxisAlignment:
@@ -1092,101 +1104,162 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'My Subjects',
+                  'INSTRUCTOR PORTAL',
                   style: TextStyle(
-                    fontSize: 25,
-                    fontWeight:
-                        FontWeight.bold,
-                    color:
-                        AppColors.textDark,
+                    color: primaryMaroon,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
                   ),
                 ),
-                const SizedBox(
-                  height: 6,
+                const SizedBox(height: 6),
+                const Text(
+                  'My Subjects',
+                  style: TextStyle(
+                    fontSize: 26,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    color: darkText,
+                  ),
                 ),
+                const SizedBox(height: 7),
                 const Text(
                   'Create and manage your own subjects.',
                   style: TextStyle(
-                    color:
-                        AppColors.textGray,
+                    color: mutedText,
+                    fontSize: 13,
                   ),
                 ),
-                const SizedBox(
-                  height: 16,
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed:
+                        _showCreateSubjectDialog,
+                    icon: const Icon(
+                      Icons.add_rounded,
+                      size: 19,
+                    ),
+                    label: const Text(
+                      'Create Subject',
+                    ),
+                    style:
+                        ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor:
+                          primaryMaroon,
+                      foregroundColor:
+                          Colors.white,
+                      padding:
+                          const EdgeInsets.symmetric(
+                        vertical: 14,
+                      ),
+                      shape:
+                          RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(
+                          10,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child:
-                          ElevatedButton.icon(
-                        onPressed:
-                            _showCreateSubjectDialog,
-                        icon:
-                            const Icon(
-                          Icons.add,
-                        ),
-                        label:
-                            const Text(
-                          'Create Subject',
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        _isRefreshingSubjects
+                            ? null
+                            : () {
+                                _loadSubjects();
+                              },
+                    icon:
+                        _isRefreshingSubjects
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color:
+                                      primaryMaroon,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.refresh_rounded,
+                                size: 18,
+                              ),
+                    label: const Text(
+                      'Refresh',
+                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                      foregroundColor:
+                          primaryMaroon,
+                      side: const BorderSide(
+                        color: border,
+                      ),
+                      padding:
+                          const EdgeInsets.symmetric(
+                        vertical: 14,
+                      ),
+                      shape:
+                          RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(
+                          10,
                         ),
                       ),
                     ),
-                    const SizedBox(
-                      width: 10,
-                    ),
-                    IconButton(
-                      tooltip:
-                          'Refresh subjects',
-                      onPressed:
-                          _isRefreshingSubjects
-                              ? null
-                              : () {
-                                  _loadSubjects();
-                                },
-                      icon:
-                          const Icon(
-                        Icons.refresh,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             )
           else
             Row(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
               children: [
                 const Expanded(
                   child: Column(
                     crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
+                        CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        'INSTRUCTOR PORTAL',
+                        style: TextStyle(
+                          color: primaryMaroon,
+                          fontSize: 10,
+                          fontWeight:
+                              FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      SizedBox(height: 6),
                       Text(
                         'My Subjects',
                         style: TextStyle(
-                          fontSize: 25,
+                          fontSize: 27,
+                          height: 1.1,
                           fontWeight:
-                              FontWeight.bold,
-                          color:
-                              AppColors.textDark,
+                              FontWeight.w800,
+                          color: darkText,
                         ),
                       ),
-                      SizedBox(
-                        height: 6,
-                      ),
+                      SizedBox(height: 7),
                       Text(
                         'Create and manage your own subjects.',
                         style: TextStyle(
-                          color:
-                              AppColors.textGray,
+                          color: mutedText,
+                          fontSize: 13,
                         ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip:
-                      'Refresh subjects',
+                const SizedBox(width: 20),
+                OutlinedButton.icon(
                   onPressed:
                       _isRefreshingSubjects
                           ? null
@@ -1194,179 +1267,595 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               _loadSubjects();
                             },
                   icon:
-                      const Icon(
-                    Icons.refresh,
+                      _isRefreshingSubjects
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child:
+                                  CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color:
+                                    primaryMaroon,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.refresh_rounded,
+                              size: 18,
+                            ),
+                  label: const Text('Refresh'),
+                  style:
+                      OutlinedButton.styleFrom(
+                    foregroundColor:
+                        primaryMaroon,
+                    backgroundColor:
+                        Colors.white,
+                    side: const BorderSide(
+                      color: border,
+                    ),
+                    padding:
+                        const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    shape:
+                        RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(
-                  width: 8,
-                ),
+                const SizedBox(width: 10),
                 ElevatedButton.icon(
                   onPressed:
                       _showCreateSubjectDialog,
-                  icon:
-                      const Icon(
-                    Icons.add,
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 19,
                   ),
-                  label:
-                      const Text(
+                  label: const Text(
                     'Create Subject',
+                  ),
+                  style:
+                      ElevatedButton.styleFrom(
+                    elevation: 0,
+                    backgroundColor:
+                        primaryMaroon,
+                    foregroundColor:
+                        Colors.white,
+                    padding:
+                        const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    shape:
+                        RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
 
-          const SizedBox(
-            height: 28,
-          ),
+          const SizedBox(height: 24),
 
-          _buildSubjects(
-            dashboardMode: false,
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(
+              isNarrow ? 16 : 20,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(14),
+              border: Border.all(
+                color: border,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration:
+                          BoxDecoration(
+                        color: const Color(
+                          0xFFF8E8EC,
+                        ),
+                        borderRadius:
+                            BorderRadius.circular(
+                          10,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.menu_book_rounded,
+                        color: primaryMaroon,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'All Subjects',
+                            style: TextStyle(
+                              color: darkText,
+                              fontSize: 17,
+                              fontWeight:
+                                  FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Open a subject to manage students, tests, questions, schedules, and results.',
+                            style: TextStyle(
+                              color: mutedText,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!_isLoadingSubjects)
+                      Container(
+                        padding:
+                            const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color: const Color(
+                            0xFFF8E8EC,
+                          ),
+                          borderRadius:
+                              BorderRadius.circular(
+                            20,
+                          ),
+                        ),
+                        child: Text(
+                          '${_subjects.length} subject${_subjects.length == 1 ? '' : 's'}',
+                          style:
+                              const TextStyle(
+                            color: primaryMaroon,
+                            fontSize: 10,
+                            fontWeight:
+                                FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _buildSubjects(
+                  dashboardMode: false,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSubjects({required bool dashboardMode}) {
+  Widget _buildSubjects({
+    required bool dashboardMode,
+  }) {
     if (_isLoadingSubjects) {
       return const Padding(
-        padding: EdgeInsets.all(30),
-
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.all(36),
+        child: Center(
+          child:
+              CircularProgressIndicator(),
+        ),
       );
     }
 
-    if (_subjectError != null && _subjects.isEmpty) {
+    if (
+      _subjectError != null &&
+      _subjects.isEmpty
+    ) {
       return _emptyState(
         icon: Icons.error_outline,
-
-        title: 'Unable to load subjects',
-
+        title:
+            'Unable to load subjects',
         subtitle: _subjectError!,
       );
     }
 
     if (_subjects.isEmpty) {
       return _emptyState(
-        icon: Icons.menu_book_outlined,
-
+        icon:
+            Icons.menu_book_outlined,
         title: 'No subjects yet',
-
-        subtitle: 'Create your first subject to get started.',
+        subtitle:
+            'Create your first subject to get started.',
       );
     }
 
-    final list = dashboardMode ? _subjects.take(4).toList() : _subjects;
+    final list =
+        dashboardMode
+            ? _subjects.take(4).toList()
+            : _subjects;
 
-    return Wrap(
-      spacing: 16,
-      runSpacing: 16,
+    if (dashboardMode) {
+      return Wrap(
+        spacing: 16,
+        runSpacing: 16,
+        children:
+            list.map(
+          (subject) {
+            return SizedBox(
+              width: 420,
+              child:
+                  _subjectCard(subject),
+            );
+          },
+        ).toList(),
+      );
+    }
 
-      children: list.map((subject) {
-        return SizedBox(width: 420, child: _subjectCard(subject));
-      }).toList(),
+    return LayoutBuilder(
+      builder: (
+        context,
+        constraints,
+      ) {
+        final width =
+            constraints.maxWidth;
+
+        final columns =
+            width >= 1180
+                ? 3
+                : width >= 760
+                    ? 2
+                    : 1;
+
+        const gap = 16.0;
+
+        final cardWidth =
+            (width -
+                    (gap *
+                        (columns - 1))) /
+                columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final subject
+                in list)
+              SizedBox(
+                width: cardWidth,
+                child:
+                    _subjectCard(subject),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _subjectCard(Map<String, dynamic> subject) {
-    final code = subject['code']?.toString() ?? '';
+  Widget _subjectCard(
+    Map<String, dynamic> subject,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
 
-    final name = subject['name']?.toString() ?? '';
+    final code =
+        subject['code']?.toString() ??
+            '';
 
-    final schedule = subject['schedule']?.toString() ?? '';
+    final name =
+        subject['name']?.toString() ??
+            '';
 
-    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
+    final schedule =
+        subject['schedule']
+                ?.toString()
+                .trim() ??
+            '';
 
-    return InkWell(
-      onTap: () {
-        _openSubject(subject);
-      },
+    final departmentCode =
+        subject['department_code']
+                ?.toString()
+                .trim() ??
+            '';
 
-      borderRadius: BorderRadius.circular(12),
+    final enrolled =
+        _toInt(
+          subject[
+              'enrolled_students'],
+        ) ??
+        0;
 
-      child: Container(
-        padding: const EdgeInsets.all(20),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius: BorderRadius.circular(12),
-
-          border: Border.all(color: const Color(0xFFE3E7EF)),
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryStart.withValues(alpha: 0.10),
-
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-
-                  child: const Icon(
-                    Icons.menu_book_outlined,
-
-                    color: AppColors.primaryStart,
-                  ),
-                ),
-
-                const SizedBox(width: 14),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      Text(
-                        code,
-
-                        style: const TextStyle(
-                          color: AppColors.primaryStart,
-
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      Text(
-                        name,
-
-                        style: const TextStyle(
-                          fontSize: 17,
-
-                          fontWeight: FontWeight.bold,
-
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const Icon(Icons.chevron_right, color: AppColors.textGray),
-              ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          _openSubject(subject);
+        },
+        borderRadius:
+            BorderRadius.circular(13),
+        child: Container(
+          constraints:
+              const BoxConstraints(
+            minHeight: 218,
+          ),
+          padding:
+              const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius:
+                BorderRadius.circular(13),
+            border: Border.all(
+              color: border,
             ),
-
-            if (schedule.isNotEmpty) ...[
-              const SizedBox(height: 15),
-
-              _infoRow(Icons.schedule_outlined, schedule),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black
+                    .withValues(
+                  alpha: 0.025,
+                ),
+                blurRadius: 12,
+                offset:
+                    const Offset(0, 4),
+              ),
             ],
-
-            const SizedBox(height: 10),
-
-            _infoRow(Icons.people_outline, '$enrolled enrolled student(s)'),
-          ],
+          ),
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration:
+                        BoxDecoration(
+                      color: softMaroon,
+                      borderRadius:
+                          BorderRadius.circular(
+                        11,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.menu_book_rounded,
+                      color: primaryMaroon,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 5,
+                          crossAxisAlignment:
+                              WrapCrossAlignment
+                                  .center,
+                          children: [
+                            Text(
+                              code,
+                              maxLines: 1,
+                              overflow:
+                                  TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(
+                                color:
+                                    primaryMaroon,
+                                fontSize: 11,
+                                fontWeight:
+                                    FontWeight.w800,
+                              ),
+                            ),
+                            if (departmentCode
+                                .isNotEmpty)
+                              Container(
+                                padding:
+                                    const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration:
+                                    BoxDecoration(
+                                  color:
+                                      const Color(
+                                    0xFFF2F4F7,
+                                  ),
+                                  borderRadius:
+                                      BorderRadius.circular(
+                                    20,
+                                  ),
+                                ),
+                                child: Text(
+                                  departmentCode,
+                                  style:
+                                      const TextStyle(
+                                    color: mutedText,
+                                    fontSize: 9,
+                                    fontWeight:
+                                        FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow:
+                              TextOverflow.ellipsis,
+                          style:
+                              const TextStyle(
+                            color: darkText,
+                            fontSize: 16,
+                            height: 1.2,
+                            fontWeight:
+                                FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(
+                      0xFF98A2B3,
+                    ),
+                    size: 21,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(
+                    0xFFFAFAFB,
+                  ),
+                  borderRadius:
+                      BorderRadius.circular(9),
+                  border: Border.all(
+                    color: const Color(
+                      0xFFEAECF0,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      schedule.isNotEmpty
+                          ? Icons.schedule_rounded
+                          : Icons.schedule_outlined,
+                      size: 16,
+                      color:
+                          schedule.isNotEmpty
+                              ? primaryMaroon
+                              : mutedText,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        schedule.isNotEmpty
+                            ? schedule
+                            : 'No schedule set',
+                        maxLines: 1,
+                        overflow:
+                            TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color:
+                              schedule.isNotEmpty
+                                  ? darkText
+                                  : mutedText,
+                          fontSize: 11,
+                          fontWeight:
+                              schedule.isNotEmpty
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.groups_2_outlined,
+                    size: 16,
+                    color: mutedText,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    '$enrolled enrolled student${enrolled == 1 ? '' : 's'}',
+                    style:
+                        const TextStyle(
+                      color: mutedText,
+                      fontSize: 11,
+                      fontWeight:
+                          FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(
+                height: 16,
+              ),
+              const Padding(
+                padding:
+                    EdgeInsets.symmetric(
+                  vertical: 12,
+                ),
+                child: Divider(
+                  height: 1,
+                  color: border,
+                ),
+              ),
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Manage subject',
+                      style: TextStyle(
+                        color: mutedText,
+                        fontSize: 10,
+                        fontWeight:
+                            FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Open Subject',
+                    style: TextStyle(
+                      color: primaryMaroon,
+                      fontSize: 11,
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 5),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 15,
+                    color: primaryMaroon,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1379,123 +1868,459 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _buildSubjectDetails() {
     final subject = _selectedSubject!;
 
-    final code = subject['code']?.toString() ?? '';
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
 
-    final name = subject['name']?.toString() ?? '';
+    final code =
+        subject['code']?.toString() ??
+            '';
+
+    final name =
+        subject['name']?.toString() ??
+            '';
+
+    final departmentCode =
+        subject['department_code']
+                ?.toString()
+                .trim() ??
+            '';
+
+    final departmentName =
+        subject['department_name']
+                ?.toString()
+                .trim() ??
+            '';
+
+    final schedule =
+        subject['schedule']
+                ?.toString()
+                .trim() ??
+            '';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-
+      padding: const EdgeInsets.fromLTRB(
+        32,
+        26,
+        32,
+        40,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
           TextButton.icon(
             onPressed: () {
               setState(() {
                 _selectedSubject = null;
-
-                _selectedSubjectTab = 'Overview';
+                _selectedSubjectTab =
+                    'Overview';
               });
             },
-
-            icon: const Icon(Icons.arrow_back),
-
-            label: const Text('Back to My Subjects'),
-          ),
-
-          const SizedBox(height: 15),
-
-          Text(
-            code,
-
-            style: const TextStyle(
-              color: AppColors.primaryStart,
-
-              fontWeight: FontWeight.w600,
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              size: 18,
+            ),
+            label: const Text(
+              'Back to My Subjects',
+            ),
+            style:
+                TextButton.styleFrom(
+              foregroundColor:
+                  primaryMaroon,
+              padding:
+                  const EdgeInsets.symmetric(
+                horizontal: 0,
+                vertical: 8,
+              ),
             ),
           ),
 
-          const SizedBox(height: 4),
+          const SizedBox(
+            height: 10,
+          ),
 
-          Text(
-            name,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(
+              22,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(
+                14,
+              ),
+              border: Border.all(
+                color: border,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration:
+                      BoxDecoration(
+                    color: softMaroon,
+                    borderRadius:
+                        BorderRadius.circular(
+                      14,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.menu_book_rounded,
+                    color:
+                        primaryMaroon,
+                    size: 27,
+                  ),
+                ),
 
-            style: const TextStyle(
-              fontSize: 27,
+                const SizedBox(
+                  width: 16,
+                ),
 
-              fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment:
+                            WrapCrossAlignment
+                                .center,
+                        children: [
+                          Text(
+                            code,
+                            style:
+                                const TextStyle(
+                              color:
+                                  primaryMaroon,
+                              fontSize: 12,
+                              fontWeight:
+                                  FontWeight
+                                      .w800,
+                              letterSpacing:
+                                  0.2,
+                            ),
+                          ),
+                          if (departmentCode
+                              .isNotEmpty)
+                            Container(
+                              padding:
+                                  const EdgeInsets
+                                      .symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration:
+                                  BoxDecoration(
+                                color:
+                                    const Color(
+                                  0xFFF2F4F7,
+                                ),
+                                borderRadius:
+                                    BorderRadius
+                                        .circular(
+                                  20,
+                                ),
+                              ),
+                              child: Text(
+                                departmentCode,
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      mutedText,
+                                  fontSize: 9,
+                                  fontWeight:
+                                      FontWeight
+                                          .w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
 
-              color: AppColors.textDark,
+                      const SizedBox(
+                        height: 5,
+                      ),
+
+                      Text(
+                        name,
+                        style:
+                            const TextStyle(
+                          color: darkText,
+                          fontSize: 28,
+                          height: 1.1,
+                          fontWeight:
+                              FontWeight.w800,
+                          letterSpacing:
+                              -0.4,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 11,
+                      ),
+
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          if (departmentName
+                              .isNotEmpty)
+                            _subjectHeaderChip(
+                              icon: Icons
+                                  .account_balance_outlined,
+                              label:
+                                  departmentName,
+                            ),
+                          if (schedule
+                              .isNotEmpty)
+                            _subjectHeaderChip(
+                              icon: Icons
+                                  .schedule_rounded,
+                              label:
+                                  schedule,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 28),
-
-          Row(
-            children: [
-              _subjectTab('Overview', Icons.dashboard_outlined),
-
-              _subjectTab('Students', Icons.people_outline),
-
-              _subjectTab('Tests', Icons.assignment_outlined),
-            ],
+          const SizedBox(
+            height: 18,
           ),
 
-          const Divider(height: 1),
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.all(
+              6,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(
+                12,
+              ),
+              border: Border.all(
+                color: border,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _subjectTab(
+                    'Overview',
+                    Icons
+                        .dashboard_outlined,
+                  ),
+                ),
+                const SizedBox(
+                  width: 6,
+                ),
+                Expanded(
+                  child: _subjectTab(
+                    'Students',
+                    Icons
+                        .people_outline,
+                  ),
+                ),
+                const SizedBox(
+                  width: 6,
+                ),
+                Expanded(
+                  child: _subjectTab(
+                    'Tests',
+                    Icons
+                        .assignment_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-          const SizedBox(height: 28),
+          const SizedBox(
+            height: 22,
+          ),
 
-          if (_selectedSubjectTab == 'Overview') _buildOverview(subject),
-
-          if (_selectedSubjectTab == 'Students') _buildStudents(subject),
-
-          if (_selectedSubjectTab == 'Tests') _buildTests(subject),
+          AnimatedSwitcher(
+            duration: const Duration(
+              milliseconds: 220,
+            ),
+            switchInCurve:
+                Curves.easeOutCubic,
+            switchOutCurve:
+                Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey<String>(
+                _selectedSubjectTab,
+              ),
+              child:
+                  _selectedSubjectTab ==
+                          'Overview'
+                      ? _buildOverview(
+                          subject,
+                        )
+                      : _selectedSubjectTab ==
+                              'Students'
+                          ? _buildStudents(
+                              subject,
+                            )
+                          : _buildTests(
+                              subject,
+                            ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _subjectTab(String label, IconData icon) {
-    final selected = _selectedSubjectTab == label;
+  Widget _subjectHeaderChip({
+    required IconData icon,
+    required String label,
+  }) {
+    return Container(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(
+          0xFFFAFAFB,
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          9,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFEAECF0,
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisSize:
+            MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 15,
+            color: const Color(
+              0xFF667085,
+            ),
+          ),
+          const SizedBox(
+            width: 6,
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(
+                0xFF667085,
+              ),
+              fontSize: 10,
+              fontWeight:
+                  FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subjectTab(
+    String label,
+    IconData icon,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+
+    final selected =
+        _selectedSubjectTab ==
+        label;
 
     return InkWell(
       onTap: () {
-        _selectSubjectTab(label);
+        _selectSubjectTab(
+          label,
+        );
       },
-
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-
+      borderRadius:
+          BorderRadius.circular(
+        9,
+      ),
+      child: AnimatedContainer(
+        duration: const Duration(
+          milliseconds: 200,
+        ),
+        curve:
+            Curves.easeOutCubic,
+        padding:
+            const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 11,
+        ),
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: 3,
-
-              color: selected ? AppColors.primaryStart : Colors.transparent,
-            ),
+          color: selected
+              ? const Color(
+                  0xFFF8E8EC,
+                )
+              : Colors.transparent,
+          borderRadius:
+              BorderRadius.circular(
+            9,
           ),
         ),
-
         child: Row(
+          mainAxisAlignment:
+              MainAxisAlignment.center,
           children: [
             Icon(
               icon,
-
               size: 18,
-
-              color: selected ? AppColors.primaryStart : AppColors.textGray,
+              color: selected
+                  ? primaryMaroon
+                  : const Color(
+                      0xFF98A2B3,
+                    ),
             ),
-
-            const SizedBox(width: 8),
-
+            const SizedBox(
+              width: 8,
+            ),
             Text(
               label,
-
               style: TextStyle(
-                color: selected ? AppColors.primaryStart : AppColors.textGray,
-
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                color: selected
+                    ? primaryMaroon
+                    : const Color(
+                        0xFF667085,
+                      ),
+                fontSize: 12,
+                fontWeight:
+                    selected
+                        ? FontWeight
+                            .w700
+                        : FontWeight
+                            .w500,
               ),
             ),
           ],
@@ -1508,64 +2333,243 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   // OVERVIEW
   // =========================================================
 
-  Widget _buildOverview(Map<String, dynamic> subject) {
-    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
+  Widget _buildOverview(
+    Map<String, dynamic> subject,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
+    final enrolled =
+        _toInt(
+          subject[
+              'enrolled_students'],
+        ) ??
+        0;
+
+    final schedule =
+        subject['schedule']
+                ?.toString()
+                .trim() ??
+            '';
 
     return Column(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                title: 'Enrolled Students',
+        LayoutBuilder(
+          builder: (
+            context,
+            constraints,
+          ) {
+            final useColumn =
+                constraints.maxWidth <
+                720;
 
-                value: '$enrolled',
+            final first =
+                _subjectOverviewStatCard(
+              title:
+                  'Enrolled Students',
+              value: '$enrolled',
+              subtitle:
+                  'Students currently enrolled',
+              icon:
+                  Icons.groups_2_rounded,
+            );
 
-                icon: Icons.people_outline,
-              ),
-            ),
+            final second =
+                _subjectOverviewStatCard(
+              title: 'Tests',
+              value:
+                  '${_tests.length}',
+              subtitle:
+                  'Academic tests in this subject',
+              icon: Icons
+                  .assignment_outlined,
+            );
 
-            const SizedBox(width: 16),
+            if (useColumn) {
+              return Column(
+                children: [
+                  first,
+                  const SizedBox(
+                    height: 12,
+                  ),
+                  second,
+                ],
+              );
+            }
 
-            Expanded(
-              child: _statCard(
-                title: 'Tests',
-
-                value: '${_tests.length}',
-
-                icon: Icons.assignment_outlined,
-              ),
-            ),
-          ],
+            return Row(
+              children: [
+                Expanded(
+                  child: first,
+                ),
+                const SizedBox(
+                  width: 16,
+                ),
+                Expanded(
+                  child: second,
+                ),
+              ],
+            );
+          },
         ),
 
-        const SizedBox(height: 25),
+        const SizedBox(
+          height: 18,
+        ),
 
-        _sectionCard(
-          title: 'Subject Information',
-
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(
+            22,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius:
+                BorderRadius.circular(
+              14,
+            ),
+            border: Border.all(
+              color: border,
+            ),
+          ),
           child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
-              _detailRow('Subject Code', subject['code']?.toString() ?? '-'),
-
-              const Divider(),
-
-              _detailRow('Subject Name', subject['name']?.toString() ?? '-'),
-
-              const Divider(),
-
-              _detailRow(
-                'Department',
-                subject['department_name']?.toString() ?? '-',
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration:
+                        BoxDecoration(
+                      color:
+                          const Color(
+                        0xFFF8E8EC,
+                      ),
+                      borderRadius:
+                          BorderRadius
+                              .circular(
+                        10,
+                      ),
+                    ),
+                    child:
+                        const Icon(
+                      Icons
+                          .info_outline_rounded,
+                      color:
+                          primaryMaroon,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(
+                    width: 12,
+                  ),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment
+                              .start,
+                      children: [
+                        Text(
+                          'Subject Information',
+                          style:
+                              TextStyle(
+                            color:
+                                darkText,
+                            fontSize: 17,
+                            fontWeight:
+                                FontWeight
+                                    .w800,
+                          ),
+                        ),
+                        SizedBox(
+                          height: 3,
+                        ),
+                        Text(
+                          'Basic information and class schedule',
+                          style:
+                              TextStyle(
+                            color:
+                                mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
 
-              const Divider(),
+              const SizedBox(
+                height: 18,
+              ),
 
-              _detailRow(
-                'Schedule',
-                subject['schedule']?.toString().isNotEmpty == true
-                    ? subject['schedule'].toString()
-                    : '-',
+              _subjectInfoRow(
+                icon:
+                    Icons.tag_rounded,
+                label:
+                    'Subject Code',
+                value:
+                    subject['code']
+                            ?.toString() ??
+                        '-',
+              ),
+
+              const Divider(
+                height: 1,
+                color: border,
+              ),
+
+              _subjectInfoRow(
+                icon: Icons
+                    .menu_book_outlined,
+                label:
+                    'Subject Name',
+                value:
+                    subject['name']
+                            ?.toString() ??
+                        '-',
+              ),
+
+              const Divider(
+                height: 1,
+                color: border,
+              ),
+
+              _subjectInfoRow(
+                icon: Icons
+                    .account_balance_outlined,
+                label:
+                    'Department',
+                value:
+                    subject[
+                                'department_name']
+                            ?.toString() ??
+                        '-',
+              ),
+
+              const Divider(
+                height: 1,
+                color: border,
+              ),
+
+              _subjectInfoRow(
+                icon:
+                    Icons.schedule_rounded,
+                label: 'Schedule',
+                value:
+                    schedule.isNotEmpty
+                        ? schedule
+                        : 'No schedule set',
               ),
             ],
           ),
@@ -1573,248 +2577,984 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       ],
     );
   }
+
+  Widget _subjectOverviewStatCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+
+    return Container(
+      constraints: const BoxConstraints(
+        minHeight: 118,
+      ),
+      padding: const EdgeInsets.all(
+        18,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          14,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFE5E7EB,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration:
+                BoxDecoration(
+              color: const Color(
+                0xFFF8E8EC,
+              ),
+              borderRadius:
+                  BorderRadius.circular(
+                12,
+              ),
+            ),
+            child: Icon(
+              icon,
+              color:
+                  primaryMaroon,
+              size: 22,
+            ),
+          ),
+          const SizedBox(
+            width: 14,
+          ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment:
+                  MainAxisAlignment.center,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style:
+                      const TextStyle(
+                    color: Color(
+                      0xFF667085,
+                    ),
+                    fontSize: 11,
+                    fontWeight:
+                        FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(
+                  height: 4,
+                ),
+                Text(
+                  value,
+                  style:
+                      const TextStyle(
+                    color: Color(
+                      0xFF1F2937,
+                    ),
+                    fontSize: 25,
+                    height: 1,
+                    fontWeight:
+                        FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(
+                  height: 6,
+                ),
+                Text(
+                  subtitle,
+                  style:
+                      const TextStyle(
+                    color: Color(
+                      0xFF98A2B3,
+                    ),
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subjectInfoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Padding(
+      padding:
+          const EdgeInsets.symmetric(
+        vertical: 14,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration:
+                BoxDecoration(
+              color: const Color(
+                0xFFFAFAFB,
+              ),
+              borderRadius:
+                  BorderRadius.circular(
+                8,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: 17,
+              color: const Color(
+                0xFF667085,
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 12,
+          ),
+          SizedBox(
+            width: 150,
+            child: Text(
+              label,
+              style:
+                  const TextStyle(
+                color: Color(
+                  0xFF667085,
+                ),
+                fontSize: 11,
+                fontWeight:
+                    FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 12,
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style:
+                  const TextStyle(
+                color: Color(
+                  0xFF1F2937,
+                ),
+                fontSize: 12,
+                fontWeight:
+                    FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 
   // =========================================================
   // STUDENTS
   // =========================================================
 
-  Widget _buildStudents(Map<String, dynamic> subject) {
-    final subjectId = _toInt(subject['id']);
+  Widget _buildStudents(
+    Map<String, dynamic> subject,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+    const success =
+        Color(0xFF15803D);
+    const successSoft =
+        Color(0xFFECFDF3);
 
-    final code = subject['invitation_code']?.toString();
+    final subjectId =
+        _toInt(subject['id']);
 
-    final expiration = subject['invitation_code_expires_at']?.toString();
+    final code =
+        subject['invitation_code']
+            ?.toString();
 
-    final valid = subject['invitation_code_valid'] == true;
+    final expiration =
+        subject[
+                'invitation_code_expires_at']
+            ?.toString();
+
+    final valid =
+        subject[
+                'invitation_code_valid'] ==
+            true;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
           children: [
             const Expanded(
-              child: Text(
-                'Students',
-
-                style: TextStyle(
-                  fontSize: 21,
-
-                  fontWeight: FontWeight.bold,
-
-                  color: AppColors.textDark,
-                ),
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Students',
+                    style: TextStyle(
+                      color: darkText,
+                      fontSize: 21,
+                      fontWeight:
+                          FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Manage enrollment, invitation codes, and direct subject invitations.',
+                    style: TextStyle(
+                      color: mutedText,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
-
+            const SizedBox(width: 16),
             ElevatedButton.icon(
               onPressed: subjectId == null
                   ? null
                   : () {
-                      _showInviteStudentsDialog(subjectId);
+                      _showInviteStudentsDialog(
+                        subjectId,
+                      );
                     },
-
-              icon: const Icon(Icons.person_add_outlined),
-
-              label: const Text('Invite Students'),
+              icon: const Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 18,
+              ),
+              label: const Text(
+                'Invite Students',
+              ),
+              style:
+                  ElevatedButton.styleFrom(
+                elevation: 0,
+                backgroundColor:
+                    primaryMaroon,
+                foregroundColor:
+                    Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(
+                  horizontal: 17,
+                  vertical: 14,
+                ),
+                shape:
+                    RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
 
         Container(
           width: double.infinity,
-
-          padding: const EdgeInsets.all(22),
-
+          padding: const EdgeInsets.all(
+            20,
+          ),
           decoration: BoxDecoration(
             color: Colors.white,
-
-            borderRadius: BorderRadius.circular(10),
-
-            border: Border.all(color: const Color(0xFFE3E7EF)),
+            borderRadius:
+                BorderRadius.circular(
+              14,
+            ),
+            border: Border.all(
+              color: border,
+            ),
           ),
-
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Subject Invitation Code',
-
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 15),
-
-              if (code != null && code.isNotEmpty) ...[
-                Text(
-                  code,
-
-                  style: const TextStyle(
-                    fontSize: 25,
-
-                    letterSpacing: 4,
-
-                    fontWeight: FontWeight.bold,
-
-                    color: AppColors.primaryStart,
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration:
+                        BoxDecoration(
+                      color: softMaroon,
+                      borderRadius:
+                          BorderRadius.circular(
+                        11,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.key_rounded,
+                      color:
+                          primaryMaroon,
+                      size: 21,
+                    ),
                   ),
-                ),
-
-                const SizedBox(height: 7),
-
-                Text(
-                  valid ? 'ACTIVE' : 'EXPIRED',
-
-                  style: TextStyle(
-                    color: valid ? Colors.green : AppColors.error,
-
-                    fontWeight: FontWeight.bold,
-
-                    fontSize: 11,
-                  ),
-                ),
-
-                if (expiration != null && expiration.isNotEmpty) ...[
-                  const SizedBox(height: 7),
-
-                  Text(
-                    'Expires: '
-                    '${_formatDateTime(expiration)}',
-
-                    style: const TextStyle(color: AppColors.textGray),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Subject Invitation Code',
+                          style: TextStyle(
+                            color: darkText,
+                            fontSize: 16,
+                            fontWeight:
+                                FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Students can enter this code to join the subject directly.',
+                          style: TextStyle(
+                            color: mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ] else
-                const Text('No invitation code generated yet.'),
+              ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 18),
 
-              ElevatedButton.icon(
-                onPressed: subjectId == null || _isGeneratingCode
-                    ? null
-                    : () {
-                        _generateCode(subjectId);
-                      },
+              if (
+                code != null &&
+                code.isNotEmpty
+              )
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.all(
+                    16,
+                  ),
+                  decoration:
+                      BoxDecoration(
+                    color:
+                        const Color(
+                      0xFFFAFAFB,
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(
+                      11,
+                    ),
+                    border: Border.all(
+                      color:
+                          const Color(
+                        0xFFEAECF0,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'ACTIVE CODE',
+                              style: TextStyle(
+                                color: mutedText,
+                                fontSize: 9,
+                                fontWeight:
+                                    FontWeight.w700,
+                                letterSpacing:
+                                    0.8,
+                              ),
+                            ),
+                            const SizedBox(
+                              height: 6,
+                            ),
+                            SelectableText(
+                              code,
+                              style:
+                                  const TextStyle(
+                                color:
+                                    primaryMaroon,
+                                fontSize: 24,
+                                fontWeight:
+                                    FontWeight.w800,
+                                letterSpacing:
+                                    3,
+                              ),
+                            ),
+                            if (
+                              expiration !=
+                                  null &&
+                              expiration
+                                  .isNotEmpty
+                            ) ...[
+                              const SizedBox(
+                                height: 7,
+                              ),
+                              Text(
+                                'Expires: ${_formatDateTime(expiration)}',
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      mutedText,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding:
+                            const EdgeInsets
+                                .symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color: valid
+                              ? successSoft
+                              : const Color(
+                                  0xFFFEF2F2,
+                                ),
+                          borderRadius:
+                              BorderRadius.circular(
+                            20,
+                          ),
+                        ),
+                        child: Text(
+                          valid
+                              ? 'ACTIVE'
+                              : 'EXPIRED',
+                          style: TextStyle(
+                            color: valid
+                                ? success
+                                : const Color(
+                                    0xFFDC2626,
+                                  ),
+                            fontSize: 9,
+                            fontWeight:
+                                FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.all(
+                    16,
+                  ),
+                  decoration:
+                      BoxDecoration(
+                    color:
+                        const Color(
+                      0xFFFAFAFB,
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(
+                      11,
+                    ),
+                    border: Border.all(
+                      color:
+                          const Color(
+                        0xFFEAECF0,
+                      ),
+                    ),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons
+                            .info_outline_rounded,
+                        size: 18,
+                        color: mutedText,
+                      ),
+                      SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'No invitation code generated yet.',
+                          style:
+                              TextStyle(
+                            color:
+                                mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
-                icon: const Icon(Icons.key_outlined),
+              const SizedBox(height: 14),
 
-                label: Text(
-                  _isGeneratingCode ? 'Generating...' : 'Generate New Code',
+              Align(
+                alignment:
+                    Alignment.centerLeft,
+                child:
+                    OutlinedButton.icon(
+                  onPressed:
+                      subjectId == null ||
+                              _isGeneratingCode
+                          ? null
+                          : () {
+                              _generateCode(
+                                subjectId,
+                              );
+                            },
+                  icon:
+                      _isGeneratingCode
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child:
+                                  CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color:
+                                    primaryMaroon,
+                              ),
+                            )
+                          : const Icon(
+                              Icons
+                                  .key_rounded,
+                              size: 17,
+                            ),
+                  label: Text(
+                    _isGeneratingCode
+                        ? 'Generating...'
+                        : code != null &&
+                                code.isNotEmpty
+                            ? 'Generate New Code'
+                            : 'Generate Code',
+                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                    foregroundColor:
+                        primaryMaroon,
+                    side:
+                        const BorderSide(
+                      color:
+                          primaryMaroon,
+                    ),
+                    padding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 15,
+                      vertical: 12,
+                    ),
+                    shape:
+                        RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        9,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 25),
+        const SizedBox(height: 18),
 
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Enrolled Students',
-
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(
+            20,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius:
+                BorderRadius.circular(
+              14,
+            ),
+            border: Border.all(
+              color: border,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration:
+                        BoxDecoration(
+                      color: softMaroon,
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons
+                          .groups_2_rounded,
+                      color:
+                          primaryMaroon,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Enrolled Students',
+                          style: TextStyle(
+                            color: darkText,
+                            fontSize: 16,
+                            fontWeight:
+                                FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Students currently enrolled in this subject.',
+                          style: TextStyle(
+                            color: mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration:
+                        BoxDecoration(
+                      color: softMaroon,
+                      borderRadius:
+                          BorderRadius.circular(
+                        20,
+                      ),
+                    ),
+                    child: Text(
+                      '${_enrolledStudents.length}',
+                      style:
+                          const TextStyle(
+                        color:
+                            primaryMaroon,
+                        fontSize: 10,
+                        fontWeight:
+                            FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip:
+                        'Refresh students',
+                    onPressed:
+                        subjectId == null
+                            ? null
+                            : () {
+                                _loadEnrolledStudents(
+                                  subjectId,
+                                );
+                              },
+                    style:
+                        IconButton.styleFrom(
+                      foregroundColor:
+                          primaryMaroon,
+                      backgroundColor:
+                          const Color(
+                        0xFFFAFAFB,
+                      ),
+                      side:
+                          const BorderSide(
+                        color: border,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      size: 19,
+                    ),
+                  ),
+                ],
               ),
-            ),
 
-            IconButton(
-              onPressed: subjectId == null
-                  ? null
-                  : () {
-                      _loadEnrolledStudents(subjectId);
-                    },
+              const SizedBox(height: 16),
 
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
+              if (_isLoadingEnrolledStudents)
+                const Padding(
+                  padding:
+                      EdgeInsets.all(
+                    28,
+                  ),
+                  child: Center(
+                    child:
+                        CircularProgressIndicator(
+                      color:
+                          primaryMaroon,
+                    ),
+                  ),
+                )
+              else if (
+                _enrolledStudents
+                    .isEmpty
+              )
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    vertical: 32,
+                    horizontal: 18,
+                  ),
+                  decoration:
+                      BoxDecoration(
+                    color:
+                        const Color(
+                      0xFFFAFAFB,
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(
+                      11,
+                    ),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(
+                        Icons
+                            .person_search_outlined,
+                        color:
+                            Color(
+                          0xFF98A2B3,
+                        ),
+                        size: 30,
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'No enrolled students',
+                        style:
+                            TextStyle(
+                          color:
+                              darkText,
+                          fontSize: 13,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Students will appear here after enrollment or after accepting an invitation.',
+                        textAlign:
+                            TextAlign.center,
+                        style:
+                            TextStyle(
+                          color:
+                              mutedText,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ..._enrolledStudents.map(
+                  (student) =>
+                      _studentCard(
+                    student,
+                  ),
+                ),
+            ],
+          ),
         ),
-
-        const SizedBox(height: 12),
-
-        if (_isLoadingEnrolledStudents)
-          const Center(child: CircularProgressIndicator())
-        else if (_enrolledStudents.isEmpty)
-          _emptyState(
-            icon: Icons.people_outline,
-
-            title: 'No enrolled students',
-
-            subtitle: 'Students will appear here after enrollment.',
-          )
-        else
-          ..._enrolledStudents.map((student) => _studentCard(student)),
       ],
     );
   }
 
-  Widget _studentCard(Map<String, dynamic> student) {
+  Widget _studentCard(
+    Map<String, dynamic> student,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
     final first =
-        student['first_name']?.toString() ??
-        student['student_first_name']?.toString() ??
-        '';
+        student['first_name']
+                ?.toString() ??
+            student[
+                    'student_first_name']
+                ?.toString() ??
+            '';
 
     final last =
-        student['last_name']?.toString() ??
-        student['student_last_name']?.toString() ??
-        '';
+        student['last_name']
+                ?.toString() ??
+            student[
+                    'student_last_name']
+                ?.toString() ??
+            '';
 
     final username =
-        student['username']?.toString() ??
-        student['student_username']?.toString() ??
-        '';
+        student['username']
+                ?.toString() ??
+            student[
+                    'student_username']
+                ?.toString() ??
+            '';
 
     final email =
-        student['email']?.toString() ??
-        student['student_email']?.toString() ??
-        '';
+        student['email']
+                ?.toString() ??
+            student[
+                    'student_email']
+                ?.toString() ??
+            '';
 
-    final name = '$first $last'.trim().isNotEmpty
-        ? '$first $last'.trim()
-        : username;
+    final name =
+        '$first $last'.trim().isNotEmpty
+            ? '$first $last'.trim()
+            : username;
+
+    final initial =
+        name.isEmpty
+            ? '?'
+            : name[0].toUpperCase();
 
     return Container(
       width: double.infinity,
-
-      margin: const EdgeInsets.only(bottom: 8),
-
-      padding: const EdgeInsets.all(16),
-
-      decoration: BoxDecoration(
-        color: Colors.white,
-
-        borderRadius: BorderRadius.circular(8),
-
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+      margin:
+          const EdgeInsets.only(
+        bottom: 9,
       ),
-
+      padding:
+          const EdgeInsets.all(
+        14,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(
+          0xFFFAFAFB,
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+        border: Border.all(
+          color: border,
+        ),
+      ),
       child: Row(
         children: [
-          CircleAvatar(child: Text(name.isEmpty ? '?' : name[0].toUpperCase())),
-
+          CircleAvatar(
+            radius: 20,
+            backgroundColor:
+                const Color(
+              0xFFF8E8EC,
+            ),
+            child: Text(
+              initial,
+              style:
+                  const TextStyle(
+                color:
+                    primaryMaroon,
+                fontWeight:
+                    FontWeight.w800,
+              ),
+            ),
+          ),
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-
-                if (email.isNotEmpty)
+                Text(
+                  name,
+                  style:
+                      const TextStyle(
+                    color: darkText,
+                    fontSize: 12,
+                    fontWeight:
+                        FontWeight.w700,
+                  ),
+                ),
+                if (email.isNotEmpty) ...[
+                  const SizedBox(height: 3),
                   Text(
                     email,
-
-                    style: const TextStyle(
-                      fontSize: 12,
-
-                      color: AppColors.textGray,
+                    style:
+                        const TextStyle(
+                      color: mutedText,
+                      fontSize: 10,
                     ),
                   ),
+                ],
               ],
+            ),
+          ),
+          Container(
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 9,
+              vertical: 5,
+            ),
+            decoration:
+                BoxDecoration(
+              color: const Color(
+                0xFFECFDF3,
+              ),
+              borderRadius:
+                  BorderRadius.circular(
+                20,
+              ),
+            ),
+            child: const Text(
+              'Enrolled',
+              style: TextStyle(
+                color: Color(
+                  0xFF15803D,
+                ),
+                fontSize: 9,
+                fontWeight:
+                    FontWeight.w700,
+              ),
             ),
           ),
         ],

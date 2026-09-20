@@ -1,45 +1,214 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorSchedulesActions on _InstructorDashboardState {
-  Widget _buildExpandedSchedules(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
+  Widget _buildExpandedSchedules(
+    Map<String, dynamic> test,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
 
-    if (testId == null) return const SizedBox();
+    final testId =
+        _toInt(test['id']);
 
-    final schedules = _schedulesByTest[testId] ?? [];
+    if (testId == null) {
+      return const SizedBox();
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Schedules / Batches',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+    final schedules =
+        _schedulesByTest[testId] ??
+        [];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(
+        18,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          12,
+        ),
+        border: Border.all(
+          color: border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons
+                      .event_note_rounded,
+                  color:
+                      primaryMaroon,
+                  size: 20,
                 ),
               ),
+              const SizedBox(
+                width: 11,
+              ),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Schedules / Batches',
+                      style: TextStyle(
+                        color: darkText,
+                        fontSize: 16,
+                        fontWeight:
+                            FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 3,
+                    ),
+                    Text(
+                      'Create test schedules and manage batch capacity.',
+                      style: TextStyle(
+                        color: mutedText,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  _showCreateScheduleDialog(
+                    testId,
+                  );
+                },
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 17,
+                ),
+                label:
+                    const Text(
+                  'Add Batch',
+                ),
+                style:
+                    ElevatedButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor:
+                      primaryMaroon,
+                  foregroundColor:
+                      Colors.white,
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape:
+                      RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(
+                      9,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(
+            height: 16,
+          ),
+
+          if (schedules.isEmpty)
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets
+                      .symmetric(
+                horizontal: 16,
+                vertical: 30,
+              ),
+              decoration:
+                  BoxDecoration(
+                color:
+                    const Color(
+                  0xFFFAFAFB,
+                ),
+                borderRadius:
+                    BorderRadius.circular(
+                  10,
+                ),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons
+                        .event_busy_outlined,
+                    color:
+                        Color(
+                      0xFF98A2B3,
+                    ),
+                    size: 30,
+                  ),
+                  SizedBox(
+                    height: 8,
+                  ),
+                  Text(
+                    'No batches yet',
+                    style: TextStyle(
+                      color:
+                          darkText,
+                      fontSize: 12,
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 3,
+                  ),
+                  Text(
+                    'Create a schedule or batch for this test.',
+                    textAlign:
+                        TextAlign.center,
+                    style: TextStyle(
+                      color:
+                          mutedText,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...schedules.map(
+              (schedule) =>
+                  _scheduleCard(
+                test,
+                schedule,
+              ),
             ),
-            ElevatedButton.icon(
-              onPressed: () => _showCreateScheduleDialog(testId),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Batch'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (schedules.isEmpty)
-          _emptyState(
-            icon: Icons.schedule_outlined,
-            title: 'No batches yet',
-            subtitle: 'Create a schedule/batch for this test.',
-          )
-        else
-          ...schedules.map((schedule) => _scheduleCard(test, schedule)),
-      ],
+        ],
+      ),
     );
   }
 
@@ -47,77 +216,294 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
     Map<String, dynamic> test,
     Map<String, dynamic> schedule,
   ) {
-    final testId = _toInt(test['id']);
-    final scheduleId = _toInt(schedule['id']);
-    final participantCount = _toInt(schedule['participant_count']) ?? 0;
-    final capacity = _toInt(schedule['capacity']) ?? 0;
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+    const success =
+        Color(0xFF15803D);
+    const successSoft =
+        Color(0xFFECFDF3);
+
+    final testId =
+        _toInt(test['id']);
+
+    final scheduleId =
+        _toInt(schedule['id']);
+
+    final participantCount =
+        _toInt(
+          schedule[
+              'participant_count'],
+        ) ??
+        0;
+
+    final capacity =
+        _toInt(
+          schedule['capacity'],
+        ) ??
+        0;
+
+    final isActive =
+        schedule['is_active'] !=
+        false;
+
+    final percentage =
+        capacity <= 0
+            ? 0.0
+            : (participantCount /
+                    capacity)
+                .clamp(
+              0.0,
+              1.0,
+            );
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
+      margin:
+          const EdgeInsets.only(
+        bottom: 9,
+      ),
+      padding: const EdgeInsets.all(
+        14,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        color: const Color(
+          0xFFFAFAFB,
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFEAECF0,
+          ),
+        ),
       ),
       child: Row(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
           Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.primaryStart.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(8),
+            width: 40,
+            height: 40,
+            decoration:
+                BoxDecoration(
+              color: softMaroon,
+              borderRadius:
+                  BorderRadius.circular(
+                10,
+              ),
             ),
             child: const Icon(
-              Icons.groups_outlined,
-              color: AppColors.primaryStart,
+              Icons.groups_2_outlined,
+              color:
+                  primaryMaroon,
+              size: 20,
             ),
           ),
-          const SizedBox(width: 13),
+          const SizedBox(
+            width: 12,
+          ),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${schedule['schedule_date'] ?? ''}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment:
+                      WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${schedule['schedule_date'] ?? ''}',
+                      style:
+                          const TextStyle(
+                        color: darkText,
+                        fontSize: 12,
+                        fontWeight:
+                            FontWeight.w700,
+                      ),
+                    ),
+                    Container(
+                      padding:
+                          const EdgeInsets
+                              .symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            isActive
+                                ? successSoft
+                                : const Color(
+                                    0xFFF2F4F7,
+                                  ),
+                        borderRadius:
+                            BorderRadius.circular(
+                          20,
+                        ),
+                      ),
+                      child: Text(
+                        isActive
+                            ? 'ACTIVE'
+                            : 'INACTIVE',
+                        style:
+                            TextStyle(
+                          color:
+                              isActive
+                                  ? success
+                                  : mutedText,
+                          fontSize: 8,
+                          fontWeight:
+                              FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_friendlyTime(schedule['start_time'])} - ${_friendlyTime(schedule['end_time'])}',
-                  style: const TextStyle(
-                    color: AppColors.textGray,
-                    fontSize: 12,
-                  ),
+
+                const SizedBox(
+                  height: 7,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$participantCount / $capacity students',
-                  style: const TextStyle(
-                    color: AppColors.textGray,
-                    fontSize: 12,
+
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    _scheduleMetaChip(
+                      icon: Icons
+                          .schedule_rounded,
+                      label:
+                          '${_friendlyTime(schedule['start_time'])} - ${_friendlyTime(schedule['end_time'])}',
+                    ),
+                    _scheduleMetaChip(
+                      icon: Icons
+                          .groups_outlined,
+                      label:
+                          '$participantCount / $capacity students',
+                    ),
+                  ],
+                ),
+
+                const SizedBox(
+                  height: 10,
+                ),
+
+                ClipRRect(
+                  borderRadius:
+                      BorderRadius.circular(
+                    20,
+                  ),
+                  child:
+                      LinearProgressIndicator(
+                    value:
+                        percentage,
+                    minHeight: 5,
+                    backgroundColor:
+                        const Color(
+                      0xFFEDEFF2,
+                    ),
+                    valueColor:
+                        const AlwaysStoppedAnimation<
+                            Color>(
+                      primaryMaroon,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          if (testId != null && scheduleId != null) ...[
+          if (
+            testId != null &&
+            scheduleId != null
+          ) ...[
+            const SizedBox(
+              width: 8,
+            ),
             PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'edit') {
-                  _showEditScheduleDialog(testId, schedule);
-                } else if (value == 'delete') {
-                  _deleteSchedule(testId, scheduleId);
+              tooltip:
+                  'Batch Actions',
+              color:
+                  Colors.white,
+              onSelected:
+                  (value) {
+                if (value ==
+                    'edit') {
+                  _showEditScheduleDialog(
+                    testId,
+                    schedule,
+                  );
+                } else if (
+                  value ==
+                      'delete'
+                ) {
+                  _deleteSchedule(
+                    testId,
+                    scheduleId,
+                  );
                 }
               },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit Batch')),
-                PopupMenuItem(value: 'delete', child: Text('Delete Batch')),
+              itemBuilder:
+                  (context) =>
+                      const [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons
+                            .edit_outlined,
+                        size: 18,
+                      ),
+                      SizedBox(
+                        width: 10,
+                      ),
+                      Text(
+                        'Edit Batch',
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value:
+                      'delete',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons
+                            .delete_outline,
+                        size: 18,
+                        color:
+                            Color(
+                          0xFFDC2626,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 10,
+                      ),
+                      Text(
+                        'Delete Batch',
+                        style:
+                            TextStyle(
+                          color:
+                              Color(
+                            0xFFDC2626,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ],
@@ -125,6 +511,59 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
       ),
     );
   }
+
+  Widget _scheduleMetaChip({
+    required IconData icon,
+    required String label,
+  }) {
+    return Container(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          20,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFE5E7EB,
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisSize:
+            MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 13,
+            color: const Color(
+              0xFF667085,
+            ),
+          ),
+          const SizedBox(
+            width: 5,
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(
+                0xFF667085,
+              ),
+              fontSize: 9,
+              fontWeight:
+                  FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 
   // =========================================================
   // ADD TEST

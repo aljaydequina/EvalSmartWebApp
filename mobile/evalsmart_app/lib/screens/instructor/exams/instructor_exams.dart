@@ -41,68 +41,256 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   // BUILD
   // =========================================================
 
-  Widget _buildTests(Map<String, dynamic> subject) {
-    final subjectId = _toInt(subject['id']);
+  Widget _buildTests(
+    Map<String, dynamic> subject,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
+    final subjectId =
+        _toInt(subject['id']);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
           children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration:
+                  BoxDecoration(
+                color: softMaroon,
+                borderRadius:
+                    BorderRadius.circular(
+                  11,
+                ),
+              ),
+              child: const Icon(
+                Icons
+                    .assignment_outlined,
+                color:
+                    primaryMaroon,
+                size: 21,
+              ),
+            ),
+            const SizedBox(
+              width: 12,
+            ),
             const Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Tests',
                     style: TextStyle(
+                      color: darkText,
                       fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
+                      fontWeight:
+                          FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 5),
+                  SizedBox(
+                    height: 4,
+                  ),
                   Text(
-                    'Create tests, manage questions, batches, and generate OMR papers.',
-                    style: TextStyle(color: AppColors.textGray),
+                    'Create tests, manage questions, sections, Bloom targets, batches, and OMR papers.',
+                    style: TextStyle(
+                      color: mutedText,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              tooltip: 'Refresh Tests',
-              onPressed: subjectId == null
-                  ? null
-                  : () async {
-                      _questionsByTest.clear();
-                      _sectionsByTest.clear();
-                      _schedulesByTest.clear();
-                      await _loadTests(subjectId);
-                    },
-              icon: const Icon(Icons.refresh),
+            const SizedBox(
+              width: 16,
             ),
-            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed:
+                  subjectId == null
+                      ? null
+                      : () async {
+                          _questionsByTest
+                              .clear();
+                          _sectionsByTest
+                              .clear();
+                          _schedulesByTest
+                              .clear();
+                          _bloomBlueprintByTest
+                              .clear();
+
+                          await _loadTests(
+                            subjectId,
+                          );
+                        },
+              icon: const Icon(
+                Icons.refresh_rounded,
+                size: 18,
+              ),
+              label: const Text(
+                'Refresh',
+              ),
+              style:
+                  OutlinedButton.styleFrom(
+                foregroundColor:
+                    primaryMaroon,
+                backgroundColor:
+                    Colors.white,
+                side: const BorderSide(
+                  color: border,
+                ),
+                padding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 15,
+                  vertical: 13,
+                ),
+                shape:
+                    RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(
+              width: 10,
+            ),
             ElevatedButton.icon(
-              onPressed: () => _showAddTestDialog(subject),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Test'),
+              onPressed: () {
+                _showAddTestDialog(
+                  subject,
+                );
+              },
+              icon: const Icon(
+                Icons.add_rounded,
+                size: 18,
+              ),
+              label: const Text(
+                'Add Test',
+              ),
+              style:
+                  ElevatedButton.styleFrom(
+                elevation: 0,
+                backgroundColor:
+                    primaryMaroon,
+                foregroundColor:
+                    Colors.white,
+                padding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 17,
+                  vertical: 13,
+                ),
+                shape:
+                    RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 25),
+
+        const SizedBox(
+          height: 20,
+        ),
+
         if (_isLoadingTests)
-          const Center(child: CircularProgressIndicator())
+          const Padding(
+            padding:
+                EdgeInsets.all(
+              36,
+            ),
+            child: Center(
+              child:
+                  CircularProgressIndicator(
+                color:
+                    primaryMaroon,
+              ),
+            ),
+          )
         else if (_tests.isEmpty)
-          _emptyState(
-            icon: Icons.assignment_outlined,
-            title: 'No tests yet',
-            subtitle: 'Click Add Test to create your first test.',
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 20,
+              vertical: 38,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(
+                14,
+              ),
+              border: Border.all(
+                color: border,
+              ),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons
+                      .assignment_outlined,
+                  color:
+                      Color(
+                    0xFF98A2B3,
+                  ),
+                  size: 34,
+                ),
+                SizedBox(
+                  height: 9,
+                ),
+                Text(
+                  'No tests yet',
+                  style: TextStyle(
+                    color: darkText,
+                    fontSize: 14,
+                    fontWeight:
+                        FontWeight.w700,
+                  ),
+                ),
+                SizedBox(
+                  height: 4,
+                ),
+                Text(
+                  'Click Add Test to create your first academic test.',
+                  textAlign:
+                      TextAlign.center,
+                  style: TextStyle(
+                    color: mutedText,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
           )
         else
-          ..._tests.map(_testCard),
+          ..._tests.map(
+            _testCard,
+          ),
       ],
     );
   }
+
 
   // =========================================================
   // LOAD TEST QUESTIONS + SCHEDULES
@@ -179,15 +367,54 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   // TEST CARD / DROPDOWN
   // =========================================================
 
-  Widget _testCard(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
-    final title = test['title']?.toString() ?? 'Untitled Test';
-    final description = test['description']?.toString() ?? '';
-    final score = test['qualifying_score']?.toString() ?? '0';
-    final questionCount = test['question_count']?.toString() ?? '0';
-    final scheduleCount = test['schedule_count']?.toString() ?? '0';
-    final startDate = test['start_date']?.toString();
-    final endDate = test['end_date']?.toString();
+  Widget _testCard(
+    Map<String, dynamic> test,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
+    final testId =
+        _toInt(test['id']);
+
+    final title =
+        test['title']?.toString() ??
+            'Untitled Test';
+
+    final description =
+        test['description']
+                ?.toString() ??
+            '';
+
+    final score =
+        test['qualifying_score']
+                ?.toString() ??
+            '0';
+
+    final questionCount =
+        test['question_count']
+                ?.toString() ??
+            '0';
+
+    final scheduleCount =
+        test['schedule_count']
+                ?.toString() ??
+            '0';
+
+    final startDate =
+        test['start_date']
+            ?.toString();
+
+    final endDate =
+        test['end_date']
+            ?.toString();
 
     if (testId == null) {
       return const SizedBox();
@@ -195,70 +422,136 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 14),
+      margin:
+          const EdgeInsets.only(
+        bottom: 16,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        borderRadius:
+            BorderRadius.circular(
+          14,
+        ),
+        border: Border.all(
+          color: border,
+        ),
       ),
+      clipBehavior:
+          Clip.antiAlias,
       child: ExpansionTile(
-        onExpansionChanged: (expanded) {
+        onExpansionChanged:
+            (expanded) {
           if (expanded) {
-            _loadTestDetails(testId);
+            _loadTestDetails(
+              testId,
+            );
           }
         },
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        tilePadding:
+            const EdgeInsets.fromLTRB(
+          18,
+          12,
+          12,
+          12,
+        ),
+        childrenPadding:
+            const EdgeInsets.fromLTRB(
+          18,
+          0,
+          18,
+          18,
+        ),
+        shape:
+            const Border(),
+        collapsedShape:
+            const Border(),
+        iconColor:
+            primaryMaroon,
+        collapsedIconColor:
+            mutedText,
         leading: Container(
           width: 48,
           height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.primaryStart.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(10),
+          decoration:
+              BoxDecoration(
+            color: softMaroon,
+            borderRadius:
+                BorderRadius.circular(
+              11,
+            ),
           ),
           child: const Icon(
-            Icons.assignment_outlined,
-            color: AppColors.primaryStart,
+            Icons
+                .assignment_rounded,
+            color:
+                primaryMaroon,
+            size: 22,
           ),
         ),
         title: Text(
           title,
           style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: darkText,
+            fontSize: 16,
+            fontWeight:
+                FontWeight.w800,
           ),
         ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding:
+              const EdgeInsets.only(
+            top: 5,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
               if (description.isNotEmpty) ...[
                 Text(
                   description,
-                  style: const TextStyle(color: AppColors.textGray),
+                  maxLines: 2,
+                  overflow:
+                      TextOverflow.ellipsis,
+                  style:
+                      const TextStyle(
+                    color:
+                        mutedText,
+                    fontSize: 11,
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(
+                  height: 9,
+                ),
               ],
               Wrap(
-                spacing: 14,
+                spacing: 7,
                 runSpacing: 7,
                 children: [
                   _miniInfo(
-                    Icons.check_circle_outline,
-                    'Qualifying Score: $score',
+                    Icons
+                        .check_circle_outline_rounded,
+                    'Score: $score',
                   ),
-                  _miniInfo(Icons.quiz_outlined, '$questionCount Questions'),
-                  _miniInfo(Icons.schedule_outlined, '$scheduleCount Batches'),
+                  _miniInfo(
+                    Icons
+                        .quiz_outlined,
+                    '$questionCount Questions',
+                  ),
+                  _miniInfo(
+                    Icons
+                        .event_note_outlined,
+                    '$scheduleCount Batches',
+                  ),
                   if (startDate != null)
                     _miniInfo(
-                      Icons.calendar_today_outlined,
+                      Icons
+                          .calendar_today_outlined,
                       'Start: ${_formatDateOnly(startDate)}',
                     ),
                   if (endDate != null)
                     _miniInfo(
-                      Icons.event_outlined,
+                      Icons
+                          .event_outlined,
                       'End: ${_formatDateOnly(endDate)}',
                     ),
                 ],
@@ -266,25 +559,56 @@ extension _InstructorExamsActions on _InstructorDashboardState {
             ],
           ),
         ),
-        trailing: PopupMenuButton<String>(
-          tooltip: 'Test Actions',
-          onSelected: (value) {
-            if (value == 'edit') {
-              _showEditTestDialog(test);
-            } else if (value == 'replace') {
-              _replaceQuestionnaire(testId);
-            } else if (value == 'delete') {
-              _deleteTest(testId, title);
+        trailing:
+            PopupMenuButton<String>(
+          tooltip:
+              'Test Actions',
+          color:
+              Colors.white,
+          onSelected:
+              (value) {
+            if (value ==
+                'edit') {
+              _showEditTestDialog(
+                test,
+              );
+            } else if (
+              value ==
+                  'replace'
+            ) {
+              _replaceQuestionnaire(
+                testId,
+              );
+            } else if (
+              value ==
+                  'delete'
+            ) {
+              _deleteTest(
+                testId,
+                title,
+              );
             }
           },
-          itemBuilder: (context) => const [
+          itemBuilder:
+              (context) =>
+                  const [
             PopupMenuItem(
               value: 'edit',
               child: Row(
                 children: [
-                  Icon(Icons.edit_outlined, size: 18),
-                  SizedBox(width: 10),
-                  Text('Edit Test'),
+                  Icon(
+                    Icons
+                        .edit_outlined,
+                    size: 18,
+                    color:
+                        darkText,
+                  ),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                    'Edit Test',
+                  ),
                 ],
               ),
             ),
@@ -292,9 +616,19 @@ extension _InstructorExamsActions on _InstructorDashboardState {
               value: 'replace',
               child: Row(
                 children: [
-                  Icon(Icons.upload_file_outlined, size: 18),
-                  SizedBox(width: 10),
-                  Text('Replace Questionnaire'),
+                  Icon(
+                    Icons
+                        .upload_file_outlined,
+                    size: 18,
+                    color:
+                        darkText,
+                  ),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                    'Replace Questionnaire',
+                  ),
                 ],
               ),
             ),
@@ -302,82 +636,261 @@ extension _InstructorExamsActions on _InstructorDashboardState {
               value: 'delete',
               child: Row(
                 children: [
-                  Icon(Icons.delete_outline, size: 18),
-                  SizedBox(width: 10),
-                  Text('Delete Test'),
+                  Icon(
+                    Icons
+                        .delete_outline,
+                    size: 18,
+                    color:
+                        Color(
+                      0xFFDC2626,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                    'Delete Test',
+                    style:
+                        TextStyle(
+                      color:
+                          Color(
+                        0xFFDC2626,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ],
         ),
         children: [
-          const Divider(),
+          const Divider(
+            height: 1,
+            color: border,
+          ),
 
-          if (_loadingTestDetails.contains(testId))
+          const SizedBox(
+            height: 16,
+          ),
+
+          if (
+            _loadingTestDetails
+                .contains(
+              testId,
+            )
+          )
             const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
+              padding:
+                  EdgeInsets.all(
+                28,
+              ),
+              child: Center(
+                child:
+                    CircularProgressIndicator(
+                  color:
+                      primaryMaroon,
+                ),
+              ),
             )
           else ...[
-            Align(
-              alignment: Alignment.centerLeft,
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.all(
+                14,
+              ),
+              decoration:
+                  BoxDecoration(
+                color:
+                    const Color(
+                  0xFFFAFAFB,
+                ),
+                borderRadius:
+                    BorderRadius.circular(
+                  10,
+                ),
+                border: Border.all(
+                  color:
+                      const Color(
+                    0xFFEAECF0,
+                  ),
+                ),
+              ),
               child: Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
                   ElevatedButton.icon(
                     onPressed: () {
-                      _generateTestPaper(testId);
+                      _generateTestPaper(
+                        testId,
+                      );
                     },
-                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                    label: const Text('Generate Paper'),
+                    icon:
+                        const Icon(
+                      Icons
+                          .picture_as_pdf_outlined,
+                      size: 18,
+                    ),
+                    label:
+                        const Text(
+                      'Generate Paper',
+                    ),
+                    style:
+                        ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor:
+                          primaryMaroon,
+                      foregroundColor:
+                          Colors.white,
+                      padding:
+                          const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 12,
+                      ),
+                      shape:
+                          RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(
+                          9,
+                        ),
+                      ),
+                    ),
                   ),
-
                   OutlinedButton.icon(
                     onPressed: () {
-                      _printTestPaper(testId);
+                      _printTestPaper(
+                        testId,
+                      );
                     },
-                    icon: const Icon(Icons.print_outlined, size: 18),
-                    label: const Text('Print Directly'),
+                    icon:
+                        const Icon(
+                      Icons
+                          .print_outlined,
+                      size: 18,
+                    ),
+                    label:
+                        const Text(
+                      'Print Directly',
+                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                      foregroundColor:
+                          primaryMaroon,
+                      side:
+                          const BorderSide(
+                        color:
+                            primaryMaroon,
+                      ),
+                      padding:
+                          const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 12,
+                      ),
+                      shape:
+                          RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(
+                          9,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(
+              height: 18,
+            ),
 
-            _buildExpandedSections(test),
+            _buildExpandedSections(
+              test,
+            ),
 
-            const SizedBox(height: 22),
+            const SizedBox(
+              height: 18,
+            ),
 
-            _buildBloomTracker(test),
+            _buildBloomTracker(
+              test,
+            ),
 
-            const SizedBox(height: 22),
+            const SizedBox(
+              height: 18,
+            ),
 
-            _buildExpandedQuestions(test),
+            _buildExpandedQuestions(
+              test,
+            ),
 
-            const SizedBox(height: 22),
+            const SizedBox(
+              height: 18,
+            ),
 
-            _buildExpandedSchedules(test),
+            _buildExpandedSchedules(
+              test,
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _miniInfo(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: AppColors.textGray),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, color: AppColors.textGray),
+  Widget _miniInfo(
+    IconData icon,
+    String text,
+  ) {
+    return Container(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(
+          0xFFFAFAFB,
         ),
-      ],
+        borderRadius:
+            BorderRadius.circular(
+          20,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFEAECF0,
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisSize:
+            MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 13,
+            color: const Color(
+              0xFF667085,
+            ),
+          ),
+          const SizedBox(
+            width: 5,
+          ),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Color(
+                0xFF667085,
+              ),
+              fontSize: 9,
+              fontWeight:
+                  FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
+
 
   Future<void> _showAddTestDialog(Map<String, dynamic> subject) async {
     final subjectId = _toInt(subject['id']);

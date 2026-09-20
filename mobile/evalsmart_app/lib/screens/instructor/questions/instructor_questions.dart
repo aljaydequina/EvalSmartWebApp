@@ -1,135 +1,726 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorQuestionsActions on _InstructorDashboardState {
-  Widget _buildExpandedQuestions(Map<String, dynamic> test) {
-    final testId = _toInt(test['id']);
+  Widget _buildExpandedQuestions(
+    Map<String, dynamic> test,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
 
-    if (testId == null) return const SizedBox();
+    final testId =
+        _toInt(test['id']);
 
-    final questions = _questionsByTest[testId] ?? [];
+    if (testId == null) {
+      return const SizedBox();
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Questions',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
-                ),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _replaceQuestionnaire(testId),
-              icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: const Text('Replace .txt'),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: () => _showAddQuestionDialog(testId),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Question'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (questions.isEmpty)
-          _emptyState(
-            icon: Icons.quiz_outlined,
-            title: 'No questions',
-            subtitle: 'Upload a .txt questionnaire or add a question manually.',
-          )
-        else
-          ...questions.map(
-            (question) => _academicQuestionCard(testId, question),
-          ),
-      ],
-    );
-  }
-
-  Widget _academicQuestionCard(int testId, Map<String, dynamic> question) {
-    final questionId = _toInt(question['id']);
-    final order = question['order']?.toString() ?? '';
-    final text = question['question_text']?.toString() ?? '';
-    final answer = question['correct_answer']?.toString() ?? '';
-    final bloomLevel =
-        question['bloom_level']?.toString().trim().toUpperCase() ?? 'REMEMBER';
+    final questions =
+        _questionsByTest[testId] ??
+        [];
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(
+        18,
+      ),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FC),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(
+          12,
+        ),
+        border: Border.all(
+          color: border,
+        ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  '$order. $text',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.quiz_rounded,
+                  color:
+                      primaryMaroon,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(
+                width: 11,
+              ),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Questions',
+                      style: TextStyle(
+                        color: darkText,
+                        fontSize: 16,
+                        fontWeight:
+                            FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 3,
+                    ),
+                    Text(
+                      'Review, replace, add, edit, and remove questions in this test.',
+                      style: TextStyle(
+                        color: mutedText,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  _replaceQuestionnaire(
+                    testId,
+                  );
+                },
+                icon: const Icon(
+                  Icons
+                      .upload_file_outlined,
+                  size: 17,
+                ),
+                label:
+                    const Text(
+                  'Replace .txt',
+                ),
+                style:
+                    OutlinedButton.styleFrom(
+                  foregroundColor:
+                      primaryMaroon,
+                  side:
+                      const BorderSide(
+                    color:
+                        primaryMaroon,
+                  ),
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 13,
+                    vertical: 11,
+                  ),
+                  shape:
+                      RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(
+                      9,
+                    ),
                   ),
                 ),
               ),
-              if (questionId != null) ...[
-                IconButton(
-                  tooltip: 'Edit Question',
-                  onPressed: () => _showEditQuestionDialog(testId, question),
-                  icon: const Icon(Icons.edit_outlined, size: 19),
+              const SizedBox(
+                width: 8,
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  _showAddQuestionDialog(
+                    testId,
+                  );
+                },
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 17,
+                ),
+                label:
+                    const Text(
+                  'Add Question',
+                ),
+                style:
+                    ElevatedButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor:
+                      primaryMaroon,
+                  foregroundColor:
+                      Colors.white,
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape:
+                      RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(
+                      9,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(
+            height: 16,
+          ),
+
+          if (questions.isEmpty)
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets
+                      .symmetric(
+                horizontal: 16,
+                vertical: 30,
+              ),
+              decoration:
+                  BoxDecoration(
+                color:
+                    const Color(
+                  0xFFFAFAFB,
+                ),
+                borderRadius:
+                    BorderRadius.circular(
+                  10,
+                ),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons
+                        .quiz_outlined,
+                    color:
+                        Color(
+                      0xFF98A2B3,
+                    ),
+                    size: 30,
+                  ),
+                  SizedBox(
+                    height: 8,
+                  ),
+                  Text(
+                    'No questions',
+                    style: TextStyle(
+                      color:
+                          darkText,
+                      fontSize: 12,
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 3,
+                  ),
+                  Text(
+                    'Upload a .txt questionnaire or add a question manually.',
+                    textAlign:
+                        TextAlign.center,
+                    style: TextStyle(
+                      color:
+                          mutedText,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...questions.map(
+              (question) =>
+                  _academicQuestionCard(
+                testId,
+                question,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _academicQuestionCard(
+    int testId,
+    Map<String, dynamic> question,
+  ) {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+    const success =
+        Color(0xFF15803D);
+    const successSoft =
+        Color(0xFFECFDF3);
+
+    final questionId =
+        _toInt(question['id']);
+
+    final order =
+        question['order']
+                ?.toString() ??
+            '';
+
+    final text =
+        question[
+                    'question_text']
+                ?.toString() ??
+            '';
+
+    final answer =
+        question[
+                    'correct_answer']
+                ?.toString()
+                .trim()
+                .toUpperCase() ??
+            '';
+
+    final bloomLevel =
+        question['bloom_level']
+                ?.toString()
+                .trim()
+                .toUpperCase() ??
+            'REMEMBER';
+
+    final confidence =
+        _toInt(
+      question[
+          'bloom_confidence'],
+    );
+
+    final choices = [
+      (
+        'A',
+        question['choice_a']
+                ?.toString() ??
+            '',
+      ),
+      (
+        'B',
+        question['choice_b']
+                ?.toString() ??
+            '',
+      ),
+      (
+        'C',
+        question['choice_c']
+                ?.toString() ??
+            '',
+      ),
+      (
+        'D',
+        question['choice_d']
+                ?.toString() ??
+            '',
+      ),
+    ];
+
+    return Container(
+      width: double.infinity,
+      margin:
+          const EdgeInsets.only(
+        bottom: 10,
+      ),
+      padding: const EdgeInsets.all(
+        15,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(
+          0xFFFAFAFB,
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          10,
+        ),
+        border: Border.all(
+          color: const Color(
+            0xFFEAECF0,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment:
+                    Alignment.center,
+                decoration:
+                    BoxDecoration(
+                  color: softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    8,
+                  ),
+                ),
+                child: Text(
+                  order.isEmpty
+                      ? '?'
+                      : order,
+                  style:
+                      const TextStyle(
+                    color:
+                        primaryMaroon,
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(
+                width: 10,
+              ),
+              Expanded(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.only(
+                    top: 5,
+                  ),
+                  child: Text(
+                    text,
+                    style:
+                        const TextStyle(
+                      color: darkText,
+                      fontSize: 12,
+                      height: 1.4,
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              if (questionId !=
+                  null) ...[
+                const SizedBox(
+                  width: 8,
                 ),
                 IconButton(
-                  tooltip: 'Delete Question',
-                  onPressed: () => _deleteQuestion(testId, questionId),
+                  tooltip:
+                      'Edit Question',
+                  onPressed: () {
+                    _showEditQuestionDialog(
+                      testId,
+                      question,
+                    );
+                  },
+                  style:
+                      IconButton.styleFrom(
+                    foregroundColor:
+                        primaryMaroon,
+                    backgroundColor:
+                        Colors.white,
+                    side:
+                        const BorderSide(
+                      color: border,
+                    ),
+                  ),
                   icon: const Icon(
-                    Icons.delete_outline,
-                    color: AppColors.error,
-                    size: 19,
+                    Icons.edit_outlined,
+                    size: 17,
+                  ),
+                ),
+                const SizedBox(
+                  width: 6,
+                ),
+                IconButton(
+                  tooltip:
+                      'Delete Question',
+                  onPressed: () {
+                    _deleteQuestion(
+                      testId,
+                      questionId,
+                    );
+                  },
+                  style:
+                      IconButton.styleFrom(
+                    foregroundColor:
+                        const Color(
+                      0xFFDC2626,
+                    ),
+                    backgroundColor:
+                        const Color(
+                      0xFFFEF2F2,
+                    ),
+                    side:
+                        const BorderSide(
+                      color: Color(
+                        0xFFFECACA,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons
+                        .delete_outline,
+                    size: 17,
                   ),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 8),
-          Text('A. ${question['choice_a'] ?? ''}'),
-          const SizedBox(height: 4),
-          Text('B. ${question['choice_b'] ?? ''}'),
-          const SizedBox(height: 4),
-          Text('C. ${question['choice_c'] ?? ''}'),
-          const SizedBox(height: 4),
-          Text('D. ${question['choice_d'] ?? ''}'),
-          const SizedBox(height: 8),
-          Text(
-            'Correct Answer: $answer',
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryStart,
-            ),
+
+          const SizedBox(
+            height: 14,
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Bloom Level: ${_formatBloomLevel(bloomLevel)}'
-            '${_toInt(question['bloom_confidence']) != null ? ' • ${_toInt(question['bloom_confidence'])}% confidence' : ''}',
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textGray,
-            ),
+
+          LayoutBuilder(
+            builder: (
+              context,
+              constraints,
+            ) {
+              final useTwoColumns =
+                  constraints.maxWidth >=
+                  760;
+
+              final itemWidth =
+                  useTwoColumns
+                      ? (constraints
+                                  .maxWidth -
+                              10) /
+                          2
+                      : constraints
+                          .maxWidth;
+
+              return Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: choices.map(
+                  (choice) {
+                    final isCorrect =
+                        choice.$1 ==
+                        answer;
+
+                    return SizedBox(
+                      width:
+                          itemWidth,
+                      child:
+                          Container(
+                        padding:
+                            const EdgeInsets
+                                .all(
+                          10,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              isCorrect
+                                  ? successSoft
+                                  : Colors
+                                      .white,
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            9,
+                          ),
+                          border:
+                              Border.all(
+                            color:
+                                isCorrect
+                                    ? const Color(
+                                        0xFFBBE4C9,
+                                      )
+                                    : border,
+                          ),
+                        ),
+                        child:
+                            Row(
+                          crossAxisAlignment:
+                              CrossAxisAlignment
+                                  .start,
+                          children: [
+                            Container(
+                              width:
+                                  24,
+                              height:
+                                  24,
+                              alignment:
+                                  Alignment
+                                      .center,
+                              decoration:
+                                  BoxDecoration(
+                                color:
+                                    isCorrect
+                                        ? success
+                                        : softMaroon,
+                                shape:
+                                    BoxShape
+                                        .circle,
+                              ),
+                              child:
+                                  Text(
+                                choice.$1,
+                                style:
+                                    TextStyle(
+                                  color:
+                                      isCorrect
+                                          ? Colors.white
+                                          : primaryMaroon,
+                                  fontSize:
+                                      9,
+                                  fontWeight:
+                                      FontWeight
+                                          .w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(
+                              width:
+                                  8,
+                            ),
+                            Expanded(
+                              child:
+                                  Text(
+                                choice.$2,
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      darkText,
+                                  fontSize:
+                                      10,
+                                  height:
+                                      1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ).toList(),
+              );
+            },
+          ),
+
+          const SizedBox(
+            height: 13,
+          ),
+
+          Wrap(
+            spacing: 8,
+            runSpacing: 7,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 9,
+                  vertical: 6,
+                ),
+                decoration:
+                    BoxDecoration(
+                  color:
+                      successSoft,
+                  borderRadius:
+                      BorderRadius.circular(
+                    20,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize:
+                      MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons
+                          .check_circle_rounded,
+                      color:
+                          success,
+                      size: 14,
+                    ),
+                    const SizedBox(
+                      width: 5,
+                    ),
+                    Text(
+                      'Correct: $answer',
+                      style:
+                          const TextStyle(
+                        color:
+                            success,
+                        fontSize: 9,
+                        fontWeight:
+                            FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 9,
+                  vertical: 6,
+                ),
+                decoration:
+                    BoxDecoration(
+                  color:
+                      softMaroon,
+                  borderRadius:
+                      BorderRadius.circular(
+                    20,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize:
+                      MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons
+                          .account_tree_outlined,
+                      color:
+                          primaryMaroon,
+                      size: 14,
+                    ),
+                    const SizedBox(
+                      width: 5,
+                    ),
+                    Text(
+                      '${_formatBloomLevel(bloomLevel)}${confidence != null ? ' • $confidence%' : ''}',
+                      style:
+                          const TextStyle(
+                        color:
+                            primaryMaroon,
+                        fontSize: 9,
+                        fontWeight:
+                            FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+
 
   // =========================================================
   // EXPANDED SCHEDULES / BATCHES
