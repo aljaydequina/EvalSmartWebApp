@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:evalsmart_app/screens/admission/admission_exams.dart';
 import 'package:evalsmart_app/screens/admission/admission_intakes.dart';
 import 'package:evalsmart_app/screens/admission/admission_programs.dart';
-import 'package:evalsmart_app/screens/admission/admission_scanner.dart';
+import 'package:evalsmart_app/screens/admission/standardized_admission_scanner.dart';
+import 'package:evalsmart_app/screens/admission/standardized_webcam_scanner.dart';
 import 'package:evalsmart_app/screens/admission/applicant_results.dart';
 import 'package:evalsmart_app/screens/admission/applicant_verification.dart';
 import 'package:evalsmart_app/screens/admission/osas_settings.dart';
@@ -220,13 +221,19 @@ class _OsasDashboardState extends State<OsasDashboard> {
         );
 
       case 'OMR Scanner':
-        if (!_isMobilePlatform) {
-          return _buildDashboardHome();
+        if (kIsWeb) {
+          return StandardizedWebcamScannerScreen(
+            token: widget.token,
+          );
         }
 
-        return AdmissionScannerScreen(
-          token: widget.token,
-        );
+        if (_isMobilePlatform) {
+          return StandardizedAdmissionScannerScreen(
+            token: widget.token,
+          );
+        }
+
+        return _buildDashboardHome();
 
       case 'Settings':
         return OsasSettingsScreen(
@@ -368,7 +375,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             Icons.fact_check_outlined,
             'Applicant Results',
           ),
-          if (_isMobilePlatform)
+          if (kIsWeb || _isMobilePlatform)
             _sidebarItem(
               Icons.document_scanner_outlined,
               'OMR Scanner',

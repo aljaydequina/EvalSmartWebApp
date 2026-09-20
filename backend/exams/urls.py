@@ -12,6 +12,8 @@ from .views import (
     AdmissionProgramDetailView,
     AdmissionProgramQualificationCriterionListCreateView,
     AdmissionProgramQualificationCriterionDetailView,
+    DepartmentProgramStanineListView,
+    DepartmentProgramStanineDetailView,
 
     AdmissionExamListCreateView,
     AdmissionExamDetailView,
@@ -20,6 +22,8 @@ from .views import (
     QuestionListView,
     QuestionCreateView,
     QuestionDetailView,
+    AdmissionAnswerKeyView,
+    AdmissionAnswerKeyUploadView,
 
     AdmissionResultListCreateView,
     AdmissionResultDetailView,
@@ -27,6 +31,8 @@ from .views import (
     AdmissionExamScheduleListCreateView,
     AdmissionExamScheduleDetailView,
     ProcessAdmissionResultView,
+    AdmissionStandardizedScorePreviewView,
+    AdmissionStandardizedResultSaveView,
 
     AdmissionExamBookingListView,
     AdmissionExamBookScheduleView,
@@ -82,6 +88,7 @@ from .student_views import (
 from .scanner_views import (
     AdmissionScannerContextView,
     AdmissionOMRScanView,
+    AdmissionStandardizedOMRScanView,
 )
 
 
@@ -162,6 +169,18 @@ urlpatterns = [
     ),
 
     path(
+        'department/program-stanines/',
+        DepartmentProgramStanineListView.as_view(),
+        name='department-program-stanine-list',
+    ),
+
+    path(
+        'department/program-stanines/<int:program_id>/',
+        DepartmentProgramStanineDetailView.as_view(),
+        name='department-program-stanine-detail',
+    ),
+
+    path(
         'admission/',
         AdmissionExamListCreateView.as_view(),
         name='admission-exam-list',
@@ -179,6 +198,18 @@ urlpatterns = [
         'upload-questions/',
         UploadQuestionsView.as_view(),
         name='upload-questions',
+    ),
+
+    path(
+        'admission/<int:exam_id>/answer-key/',
+        AdmissionAnswerKeyView.as_view(),
+        name='admission-answer-key',
+    ),
+
+    path(
+        'admission/<int:exam_id>/answer-key/upload/',
+        AdmissionAnswerKeyUploadView.as_view(),
+        name='admission-answer-key-upload',
     ),
 
     path(
@@ -304,6 +335,18 @@ urlpatterns = [
     ),
 
     path(
+        'admission/<int:exam_id>/standardized-score/preview/',
+        AdmissionStandardizedScorePreviewView.as_view(),
+        name='preview-standardized-admission-score',
+    ),
+
+    path(
+        'admission/<int:exam_id>/standardized-score/save/',
+        AdmissionStandardizedResultSaveView.as_view(),
+        name='save-standardized-admission-result',
+    ),
+
+    path(
         'admission/<int:exam_id>/schedules/<int:schedule_id>/scanner-context/',
         AdmissionScannerContextView.as_view(),
         name='admission-scanner-context',
@@ -313,6 +356,12 @@ urlpatterns = [
         'admission/<int:exam_id>/schedules/<int:schedule_id>/scan-omr/',
         AdmissionOMRScanView.as_view(),
         name='admission-scan-omr',
+    ),
+
+    path(
+        'admission/<int:exam_id>/schedules/<int:schedule_id>/scan-standardized-omr/',
+        AdmissionStandardizedOMRScanView.as_view(),
+        name='admission-scan-standardized-omr',
     ),
 
     path(

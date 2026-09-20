@@ -230,6 +230,23 @@ class AdmissionProgram(models.Model):
         blank=True
     )
 
+    # Department Head sets the minimum overall stanine required for
+    # applicants to qualify for this program. A null value means the
+    # program has not been configured yet.
+    required_stanine = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        choices=[(value, str(value)) for value in range(1, 10)],
+    )
+
+    # Standardized aptitude sections required for applicants to this program.
+    # Department Heads configure this list because not every program answers
+    # every section on the purchased standardized answer sheet.
+    required_standardized_sections = models.JSONField(
+        default=list,
+        blank=True,
+    )
+
     is_active = models.BooleanField(
         default=True
     )
@@ -375,6 +392,23 @@ class AdmissionExam(models.Model):
 
     is_active = models.BooleanField(
         default=True
+    )
+
+    # Flexible admission answer key. Questions are not required for standardized
+    # admission exams; OSAS can upload only the official answer key.
+    answer_key = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    answer_key_source_name = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    answer_key_updated_at = models.DateTimeField(
+        null=True,
+        blank=True,
     )
 
     def __str__(self):
@@ -588,6 +622,29 @@ class AdmissionResult(models.Model):
         default=0
     )
 
+    # Standardized admission scoring summary. Each entry contains the
+    # section raw score, total items, percentile rank, and stanine.
+    section_scores = models.JSONField(
+        default=list,
+        blank=True,
+    )
+
+    # Average of the program-required section stanines before rounding.
+    stanine_average = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # Final stanine used for program qualification. This is the average of
+    # only the program-required section stanines, rounded half-up.
+    overall_stanine = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        choices=[(value, str(value)) for value in range(1, 10)],
+    )
+
     processed_at = models.DateTimeField(
         auto_now=True
     )
@@ -641,6 +698,14 @@ class AdmissionResult(models.Model):
                 if self.total_items
                 else 0.0
             ),
+            'stanine_average': (
+                float(self.stanine_average)
+                if self.stanine_average is not None
+                else None
+            ),
+            'overall_stanine': self.overall_stanine,
+            'required_stanine': None,
+            'required_sections': [],
             'strongest_section': None,
             'weakest_section': None,
             'unassigned_question_count': 0,
@@ -683,6 +748,81 @@ class AdmissionResult(models.Model):
         base['program_code'] = program.code
         base['program_name'] = program.name
 
+        # Standardized purchased-paper workflow. Only the aptitude sections
+        # selected by the Department Head for this program participate in raw
+        # scoring, percentile/stanine entry, and the overall stanine average.
+        if self.section_scores:
+            base['method'] = 'OVERALL_STANINE'
+            base['sections'] = self.section_scores
+            base['required_stanine'] = program.required_stanine
+            base['required_sections'] = program.required_standardized_sections or []
+
+            if not base['required_sections']:
+                base['status'] = 'PENDING_CRITERIA'
+                base['reason'] = (
+                    'The Department Head has not selected the standardized '
+                    'sections required for this program.'
+                )
+                return base
+
+            scored_sections = [
+                item for item in self.section_scores
+                if int(item.get('total_items') or 0) > 0
+            ]
+
+            if scored_sections:
+                strongest = max(
+                    scored_sections,
+                    key=lambda item: float(item.get('percentage') or 0),
+                )
+                weakest = min(
+                    scored_sections,
+                    key=lambda item: float(item.get('percentage') or 0),
+                )
+                base['strongest_section'] = {
+                    'section_id': strongest.get('section_id'),
+                    'section_title': strongest.get('section_title'),
+                    'percentage': strongest.get('percentage'),
+                }
+                base['weakest_section'] = {
+                    'section_id': weakest.get('section_id'),
+                    'section_title': weakest.get('section_title'),
+                    'percentage': weakest.get('percentage'),
+                }
+
+            if self.overall_stanine is None:
+                base['status'] = 'PENDING_STANINE'
+                base['reason'] = (
+                    'Percentile and stanine values have not been completed '
+                    'for all program-required standardized admission sections.'
+                )
+                return base
+
+            if program.required_stanine is None:
+                base['status'] = 'PENDING_CRITERIA'
+                base['reason'] = (
+                    'The Department Head has not configured the required '
+                    'stanine for this program.'
+                )
+                return base
+
+            if self.overall_stanine >= program.required_stanine:
+                base['status'] = 'QUALIFIED'
+                base['reason'] = (
+                    'Applicant met the program required overall stanine.'
+                )
+            else:
+                base['status'] = 'NOT_QUALIFIED'
+                base['reason'] = (
+                    'Applicant did not meet the program required overall '
+                    'stanine.'
+                )
+
+            return base
+
+        # Legacy/custom EvalSmart paper fallback. Keep the previous
+        # percentage-based section criteria for schools that use generated
+        # custom exams instead of the standardized purchased paper.
         criteria = list(
             program.qualification_criteria
             .filter(

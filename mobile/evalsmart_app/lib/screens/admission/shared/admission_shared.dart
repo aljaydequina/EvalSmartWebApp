@@ -6,13 +6,17 @@ extension _AdmissionSharedActions on _AdmissionExamsScreenState {
       setState(() {
         _expandedExamId = null;
         _questionsForExpanded = [];
+        _answerKeyForExpanded = {};
       });
 
       return;
     }
 
     try {
-      final questions = await AuthService.getQuestions(widget.token, examId);
+      final answerKey = await AuthService.getAdmissionAnswerKey(
+        widget.token,
+        examId,
+      );
 
       final schedules = await AuthService.getExamSchedules(
         widget.token,
@@ -28,7 +32,8 @@ extension _AdmissionSharedActions on _AdmissionExamsScreenState {
 
       setState(() {
         _expandedExamId = examId;
-        _questionsForExpanded = questions;
+        _questionsForExpanded = [];
+        _answerKeyForExpanded = answerKey;
         _schedulesByExam[examId] = schedules;
         _sectionsByExam[examId] = sections;
       });

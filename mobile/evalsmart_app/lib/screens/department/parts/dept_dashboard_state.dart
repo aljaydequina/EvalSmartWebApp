@@ -8,6 +8,9 @@ class _DeptDashboardState
   List<dynamic> _instructors = [];
   List<dynamic> _students = [];
   List<dynamic> _subjects = [];
+  List<dynamic> _programStanines = [];
+
+  bool _isLoadingProgramStanines = false;
 
   bool _isLoadingInstructors =
       false;
@@ -35,6 +38,7 @@ class _DeptDashboardState
       _loadSubjects(),
       _loadInstructors(),
       _loadStudents(),
+      this._loadProgramStanines(),
     ]);
   }
 

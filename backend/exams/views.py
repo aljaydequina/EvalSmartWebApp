@@ -1,11 +1,12 @@
 from io import BytesIO
 
-from accounts.permissions import IsOSASOrAdmin, IsApplicant
+from accounts.permissions import IsOSASOrAdmin, IsApplicant, IsDepartmentHead
 
 from django.db import models
 from django.db.models import Count
 from django.db import transaction
 from django.http import HttpResponse
+from django.utils import timezone
 
 from rest_framework import (
     generics,
@@ -98,6 +99,43 @@ from .serializers import (
 from .bloom_classifier import classify_bloom_question
 
 from .omr import draw_admission_omr_pages
+from .answer_key_parser import (
+    STANDARDIZED_ADMISSION_PROFILE,
+    parse_flexible_answer_key,
+)
+
+
+
+from .standardized_scoring import (
+    StandardizedScoringError,
+    score_standardized_pages,
+    attach_percentile_and_stanine,
+    STANDARDIZED_SECTION_TITLES,
+)
+
+
+def _ensure_standardized_admission_sections(exam):
+    """Create the built-in standardized section map when an exam has none.
+
+    The purchased standardized answer document already defines its sections, so
+    OSAS should not manually encode them in the normal admission workflow.
+    Existing custom sections are left untouched for the backup/custom OMR flow.
+    """
+    existing = list(exam.sections.all().order_by('order'))
+    if existing:
+        return existing
+
+    AdmissionExamSection.objects.bulk_create([
+        AdmissionExamSection(
+            exam=exam,
+            title=item['title'],
+            instructions='',
+            order=item['order'],
+        )
+        for item in STANDARDIZED_ADMISSION_PROFILE
+    ])
+
+    return list(exam.sections.all().order_by('order'))
 
 
 # =========================================================
@@ -1025,6 +1063,145 @@ class AdmissionProgramQualificationCriterionDetailView(
     )
 
 
+
+# =========================================================
+# DEPARTMENT HEAD - PROGRAM REQUIRED STANINE
+# =========================================================
+
+class DepartmentProgramStanineListView(APIView):
+    permission_classes = [IsDepartmentHead]
+
+    def get(self, request):
+        if request.user.department_id is None:
+            return Response(
+                {'error': 'Department Head account has no department assigned.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        programs = (
+            AdmissionProgram.objects
+            .filter(
+                department_id=request.user.department_id,
+                is_active=True,
+            )
+            .select_related('department')
+            .order_by('code', 'name')
+        )
+
+        return Response([
+            {
+                'id': program.id,
+                'code': program.code,
+                'name': program.name,
+                'department_id': program.department_id,
+                'department_code': program.department.code,
+                'department_name': program.department.name,
+                'required_stanine': program.required_stanine,
+                'required_sections': program.required_standardized_sections or [],
+                'available_sections': STANDARDIZED_SECTION_TITLES,
+            }
+            for program in programs
+        ])
+
+
+class DepartmentProgramStanineDetailView(APIView):
+    permission_classes = [IsDepartmentHead]
+
+    def patch(self, request, program_id):
+        if request.user.department_id is None:
+            return Response(
+                {'error': 'Department Head account has no department assigned.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            program = AdmissionProgram.objects.select_related('department').get(
+                id=program_id,
+                department_id=request.user.department_id,
+            )
+        except AdmissionProgram.DoesNotExist:
+            return Response(
+                {'error': 'Program not found in your department.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if 'required_sections' in request.data:
+            raw_sections = request.data.get('required_sections')
+            if not isinstance(raw_sections, list):
+                return Response(
+                    {'error': 'Required sections must be a list.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            normalized_allowed = {
+                ' '.join(title.upper().split()): title
+                for title in STANDARDIZED_SECTION_TITLES
+            }
+            cleaned_sections = []
+            invalid_sections = []
+            for value in raw_sections:
+                normalized = ' '.join(str(value or '').upper().split())
+                canonical = normalized_allowed.get(normalized)
+                if canonical is None:
+                    invalid_sections.append(str(value))
+                elif canonical not in cleaned_sections:
+                    cleaned_sections.append(canonical)
+
+            if invalid_sections:
+                return Response(
+                    {
+                        'error': (
+                            'Unknown standardized section(s): ' +
+                            ', '.join(invalid_sections)
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            program.required_standardized_sections = cleaned_sections
+
+        if 'required_stanine' in request.data:
+            raw_value = request.data.get('required_stanine')
+
+            if raw_value in (None, ''):
+                program.required_stanine = None
+            else:
+                try:
+                    required_stanine = int(str(raw_value).strip())
+                except (TypeError, ValueError):
+                    return Response(
+                        {'error': 'Required stanine must be a whole number from 1 to 9.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                if required_stanine < 1 or required_stanine > 9:
+                    return Response(
+                        {'error': 'Required stanine must be from 1 to 9.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                program.required_stanine = required_stanine
+
+        program.save(
+            update_fields=[
+                'required_stanine',
+                'required_standardized_sections',
+            ]
+        )
+
+        return Response({
+            'id': program.id,
+            'code': program.code,
+            'name': program.name,
+            'department_id': program.department_id,
+            'department_code': program.department.code,
+            'department_name': program.department.name,
+            'required_stanine': program.required_stanine,
+            'required_sections': program.required_standardized_sections or [],
+            'available_sections': STANDARDIZED_SECTION_TITLES,
+        })
+
+
 # =========================================================
 # ADMISSION EXAM LIST / CREATE
 # =========================================================
@@ -1067,10 +1244,14 @@ class AdmissionExamListCreateView(
         self,
         serializer,
     ):
-        serializer.save(
+        exam = serializer.save(
             created_by=
                 self.request.user
         )
+
+        # Standardized admission sheets already have a fixed section layout.
+        # Create it automatically; OSAS does not need to encode sections.
+        _ensure_standardized_admission_sections(exam)
 
 
 # =========================================================
@@ -1247,6 +1428,194 @@ class UploadQuestionsView(
                 .HTTP_201_CREATED
             ),
         )
+
+
+# =========================================================
+# ADMISSION FLEXIBLE ANSWER KEY
+# =========================================================
+
+
+def _admission_answer_key_payload(exam):
+    data = exam.answer_key or {}
+
+    return {
+        'exam_id': exam.id,
+        'exam_title': exam.title,
+        'has_answer_key': bool(data.get('total_answers')),
+        'source_name': exam.answer_key_source_name or '',
+        'updated_at': (
+            exam.answer_key_updated_at.isoformat()
+            if exam.answer_key_updated_at
+            else None
+        ),
+        'total_answers': int(data.get('total_answers') or 0),
+        'sections': data.get('sections') or [],
+        'warnings': data.get('warnings') or [],
+    }
+
+
+class AdmissionAnswerKeyView(APIView):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    def get(self, request, exam_id):
+        try:
+            exam = AdmissionExam.objects.get(id=exam_id)
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            _admission_answer_key_payload(exam),
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request, exam_id):
+        try:
+            exam = AdmissionExam.objects.get(id=exam_id)
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        exam.answer_key = {}
+        exam.answer_key_source_name = ''
+        exam.answer_key_updated_at = None
+        exam.save(
+            update_fields=[
+                'answer_key',
+                'answer_key_source_name',
+                'answer_key_updated_at',
+            ]
+        )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdmissionAnswerKeyUploadView(APIView):
+    permission_classes = [
+        IsOSASOrAdmin,
+    ]
+
+    parser_classes = [
+        MultiPartParser,
+        FormParser,
+    ]
+
+    def post(self, request, exam_id):
+        try:
+            exam = (
+                AdmissionExam.objects
+                .prefetch_related('sections')
+                .get(id=exam_id)
+            )
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        uploaded_file = request.FILES.get('file')
+
+        if uploaded_file is None:
+            return Response(
+                {'error': 'Please attach a TXT answer key file.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        file_name = uploaded_file.name or 'answer_key.txt'
+
+        if not file_name.lower().endswith('.txt'):
+            return Response(
+                {'error': 'Answer key file must be a .txt file.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_bytes = uploaded_file.read()
+
+        try:
+            content = raw_bytes.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            try:
+                content = raw_bytes.decode('latin-1')
+            except UnicodeDecodeError:
+                return Response(
+                    {'error': 'The TXT file encoding could not be read.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        sections = _ensure_standardized_admission_sections(exam)
+
+        configured_sections = [
+            {
+                'id': section.id,
+                'title': section.title,
+                'order': section.order,
+            }
+            for section in sections
+        ]
+
+        parsed = parse_flexible_answer_key(
+            content,
+            configured_sections,
+        )
+
+        commit_value = str(
+            request.data.get('commit', 'false')
+        ).strip().lower()
+
+        should_commit = commit_value in {
+            '1',
+            'true',
+            'yes',
+            'save',
+            'commit',
+        }
+
+        response_data = {
+            'exam_id': exam.id,
+            'exam_title': exam.title,
+            'source_name': file_name,
+            **parsed,
+        }
+
+        if not should_commit:
+            return Response(
+                response_data,
+                status=status.HTTP_200_OK,
+            )
+
+        if not parsed.get('can_save'):
+            return Response(
+                response_data,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        exam.answer_key = {
+            'version': 1,
+            'total_answers': parsed['total_answers'],
+            'sections': parsed['sections'],
+            'warnings': parsed.get('warnings') or [],
+        }
+        exam.answer_key_source_name = file_name
+        exam.answer_key_updated_at = timezone.now()
+        exam.save(
+            update_fields=[
+                'answer_key',
+                'answer_key_source_name',
+                'answer_key_updated_at',
+            ]
+        )
+
+        return Response(
+            _admission_answer_key_payload(exam),
+            status=status.HTTP_201_CREATED,
+        )
+
 
 class AdmissionExamSectionListCreateView(
     generics.ListCreateAPIView
@@ -1687,6 +2056,246 @@ class ProcessAdmissionResultView(APIView):
                     if created
                     else
                     'Admission result rescanned and updated successfully.'
+                ),
+                'result': serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
+def _standardized_program_for_applicant(exam, applicant):
+    if exam.intake_id is None:
+        raise StandardizedScoringError(
+            'Admission exam is not linked to an admission intake.',
+            code='ADMISSION_INTAKE_NOT_CONFIGURED',
+        )
+
+    application = (
+        ApplicantApplication.objects
+        .select_related('program')
+        .filter(
+            applicant=applicant,
+            intake=exam.intake,
+        )
+        .first()
+    )
+
+    if application is None:
+        raise StandardizedScoringError(
+            'Applicant has no application for this admission intake.',
+            code='APPLICANT_APPLICATION_NOT_FOUND',
+        )
+
+    if application.program is None:
+        raise StandardizedScoringError(
+            'Applicant has not selected an admission program.',
+            code='APPLICANT_PROGRAM_NOT_SELECTED',
+        )
+
+    program = application.program
+    required_sections = program.required_standardized_sections or []
+    if not required_sections:
+        raise StandardizedScoringError(
+            'The Department Head has not selected the standardized sections required for this program.',
+            code='PROGRAM_SECTIONS_NOT_CONFIGURED',
+        )
+
+    return program, required_sections
+
+
+class AdmissionStandardizedScorePreviewView(APIView):
+    permission_classes = [IsOSASOrAdmin]
+
+    def post(self, request, exam_id):
+        try:
+            exam = AdmissionExam.objects.get(id=exam_id)
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Admission exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        applicant_id = request.data.get('applicant')
+        schedule_id = request.data.get('schedule')
+        pages = request.data.get('pages') or []
+
+        if not applicant_id or not schedule_id:
+            return Response(
+                {'error': 'Applicant and exam schedule are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            schedule = AdmissionExamSchedule.objects.get(
+                id=schedule_id,
+                exam=exam,
+            )
+        except AdmissionExamSchedule.DoesNotExist:
+            return Response(
+                {'error': 'Selected exam schedule was not found.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        booking = (
+            schedule.bookings
+            .select_related('applicant')
+            .filter(applicant_id=applicant_id)
+            .first()
+        )
+        if booking is None:
+            return Response(
+                {'error': 'Applicant is not booked for the selected exam schedule.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            program, required_sections = _standardized_program_for_applicant(
+                exam,
+                booking.applicant,
+            )
+            scoring = score_standardized_pages(
+                exam,
+                pages,
+                required_sections=required_sections,
+            )
+        except StandardizedScoringError as exc:
+            return Response(
+                {'error': exc.message, 'code': exc.code},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        existing = AdmissionResult.objects.filter(
+            exam=exam,
+            applicant=booking.applicant,
+        ).first()
+
+        existing_metrics = []
+        if existing and existing.section_scores:
+            existing_metrics = [
+                {
+                    'section_title': item.get('section_title'),
+                    'percentile': item.get('percentile'),
+                    'stanine': item.get('stanine'),
+                }
+                for item in existing.section_scores
+            ]
+
+        scoring['applicant'] = {
+            'id': booking.applicant.id,
+            'username': booking.applicant.username,
+            'name': _get_full_name(booking.applicant),
+            'email': booking.applicant.email,
+        }
+        scoring['program'] = {
+            'id': program.id,
+            'code': program.code,
+            'name': program.name,
+            'required_stanine': program.required_stanine,
+            'required_sections': required_sections,
+        }
+        scoring['existing_metrics'] = existing_metrics
+        return Response(scoring, status=status.HTTP_200_OK)
+
+
+class AdmissionStandardizedResultSaveView(APIView):
+    permission_classes = [IsOSASOrAdmin]
+
+    @transaction.atomic
+    def post(self, request, exam_id):
+        try:
+            exam = AdmissionExam.objects.get(id=exam_id)
+        except AdmissionExam.DoesNotExist:
+            return Response(
+                {'error': 'Admission exam not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        applicant_id = request.data.get('applicant')
+        schedule_id = request.data.get('schedule')
+        pages = request.data.get('pages') or []
+        metrics = request.data.get('metrics') or []
+
+        if not applicant_id or not schedule_id:
+            return Response(
+                {'error': 'Applicant and exam schedule are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            schedule = AdmissionExamSchedule.objects.get(
+                id=schedule_id,
+                exam=exam,
+            )
+        except AdmissionExamSchedule.DoesNotExist:
+            return Response(
+                {'error': 'Selected exam schedule was not found.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        booking = (
+            schedule.bookings
+            .select_related('applicant')
+            .filter(applicant_id=applicant_id)
+            .first()
+        )
+        if booking is None:
+            return Response(
+                {'error': 'Applicant is not booked for the selected exam schedule.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            program, required_sections = _standardized_program_for_applicant(
+                exam,
+                booking.applicant,
+            )
+            scoring = score_standardized_pages(
+                exam,
+                pages,
+                required_sections=required_sections,
+            )
+
+            if scoring['review_count'] > 0:
+                raise StandardizedScoringError(
+                    'Resolve or rescan all UNCLEAR/MULTIPLE marks before saving the final result.',
+                    code='STANDARDIZED_SCAN_REVIEW_REQUIRED',
+                )
+
+            completed_sections, stanine_average, overall_stanine = (
+                attach_percentile_and_stanine(
+                    scoring['section_scores'],
+                    metrics,
+                )
+            )
+        except StandardizedScoringError as exc:
+            return Response(
+                {'error': exc.message, 'code': exc.code},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        result, created = AdmissionResult.objects.update_or_create(
+            exam=exam,
+            applicant=booking.applicant,
+            defaults={
+                'score': scoring['score'],
+                'total_items': scoring['total_items'],
+                'section_scores': completed_sections,
+                'stanine_average': stanine_average,
+                'overall_stanine': overall_stanine,
+            },
+        )
+
+        # A standardized result does not use legacy Question rows.
+        result.answers.all().delete()
+
+        serializer = AdmissionResultSerializer(result)
+        return Response(
+            {
+                'message': (
+                    'Standardized admission result saved successfully.'
+                    if created
+                    else 'Standardized admission result updated successfully.'
                 ),
                 'result': serializer.data,
             },

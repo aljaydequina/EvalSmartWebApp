@@ -347,6 +347,8 @@ class AdmissionProgramSerializer(
             'department_code',
             'description',
             'is_active',
+            'required_stanine',
+            'required_standardized_sections',
             'criteria_count',
             'created_at',
             'updated_at',
@@ -360,6 +362,8 @@ class AdmissionProgramSerializer(
             'department',
             'department_name',
             'department_code',
+            'required_stanine',
+            'required_standardized_sections',
             'criteria_count',
             'created_at',
             'updated_at',
@@ -604,6 +608,10 @@ class AdmissionExamSerializer(
         serializers.SerializerMethodField()
     )
 
+    answer_key_count = serializers.SerializerMethodField()
+    answer_key_section_count = serializers.SerializerMethodField()
+    has_answer_key = serializers.SerializerMethodField()
+
     class Meta:
         model = AdmissionExam
 
@@ -623,6 +631,11 @@ class AdmissionExamSerializer(
             'created_by_username',
 
             'question_count',
+            'answer_key_count',
+            'answer_key_section_count',
+            'has_answer_key',
+            'answer_key_source_name',
+            'answer_key_updated_at',
 
             'created_at',
             'is_active',
@@ -633,6 +646,11 @@ class AdmissionExamSerializer(
             'created_by',
             'created_by_username',
             'question_count',
+            'answer_key_count',
+            'answer_key_section_count',
+            'has_answer_key',
+            'answer_key_source_name',
+            'answer_key_updated_at',
             'created_at',
         ]
 
@@ -641,6 +659,18 @@ class AdmissionExamSerializer(
         obj,
     ):
         return obj.questions.count()
+
+    def get_answer_key_count(self, obj):
+        data = obj.answer_key or {}
+        return int(data.get('total_answers') or 0)
+
+    def get_answer_key_section_count(self, obj):
+        data = obj.answer_key or {}
+        sections = data.get('sections') or []
+        return len([section for section in sections if section.get('answer_count', 0)])
+
+    def get_has_answer_key(self, obj):
+        return self.get_answer_key_count(obj) > 0
 
     def validate_qualifying_score(
         self,
@@ -891,6 +921,9 @@ class AdmissionResultSerializer(
             'answers',
             'score',
             'total_items',
+            'section_scores',
+            'stanine_average',
+            'overall_stanine',
 
             'qualifying_score',
             'qualification_status',
@@ -1009,6 +1042,9 @@ class ApplicantAdmissionResultSerializer(
             'exam_title',
             'score',
             'total_items',
+            'section_scores',
+            'stanine_average',
+            'overall_stanine',
             'qualifying_score',
             'qualification_status',
             'qualification_details',

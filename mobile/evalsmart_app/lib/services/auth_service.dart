@@ -1346,6 +1346,146 @@ class AuthService {
     throw Exception(_extractError(data, 'Failed to assign questions.'));
   }
   // =========================================================
+  // ADMISSION ANSWER KEY
+  // =========================================================
+
+  static Future<Map<String, dynamic>> previewAdmissionAnswerKey(
+    String token,
+    int examId,
+    List<int> fileBytes,
+    String fileName,
+  ) async {
+    return _uploadAdmissionAnswerKey(
+      token,
+      examId,
+      fileBytes,
+      fileName,
+      commit: false,
+    );
+  }
+
+  static Future<Map<String, dynamic>> saveAdmissionAnswerKey(
+    String token,
+    int examId,
+    List<int> fileBytes,
+    String fileName,
+  ) async {
+    return _uploadAdmissionAnswerKey(
+      token,
+      examId,
+      fileBytes,
+      fileName,
+      commit: true,
+    );
+  }
+
+  static Future<Map<String, dynamic>> _uploadAdmissionAnswerKey(
+    String token,
+    int examId,
+    List<int> fileBytes,
+    String fileName, {
+    required bool commit,
+  }) async {
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll('/accounts', '')}'
+      '/exams/admission/$examId/answer-key/upload/',
+    );
+
+    final request = http.MultipartRequest('POST', uri);
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields['commit'] = commit ? 'true' : 'false';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+      ),
+    );
+
+    final streamed = await request.send();
+    final body = await streamed.stream.bytesToString();
+
+    Map<String, dynamic> data = {};
+    if (body.trim().isNotEmpty) {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        data = Map<String, dynamic>.from(decoded);
+      }
+    }
+
+    final success = commit
+        ? streamed.statusCode == 201
+        : streamed.statusCode == 200;
+
+    if (success) {
+      return data;
+    }
+
+    throw Exception(
+      _extractError(
+        data,
+        commit
+            ? 'Failed to save admission answer key.'
+            : 'Failed to preview admission answer key.',
+      ),
+    );
+  }
+
+  static Future<Map<String, dynamic>> getAdmissionAnswerKey(
+    String token,
+    int examId,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/answer-key/',
+      ),
+      headers: {
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to load admission answer key.'),
+    );
+  }
+
+  static Future<void> clearAdmissionAnswerKey(
+    String token,
+    int examId,
+  ) async {
+    final response = await http.delete(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/answer-key/',
+      ),
+      headers: {
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode != 204) {
+      Map<String, dynamic> data = {};
+      if (response.body.trim().isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          data = Map<String, dynamic>.from(decoded);
+        }
+      }
+
+      throw Exception(
+        _extractError(data, 'Failed to clear admission answer key.'),
+      );
+    }
+  }
+
+  // =========================================================
   // QUESTIONS
   // =========================================================
 
@@ -2427,6 +2567,59 @@ class AuthService {
     );
   }
 
+  static Future<Map<String, dynamic>> scanAdmissionStandardizedOmrPage(
+    String token, {
+    required int examId,
+    required int scheduleId,
+    required int applicantId,
+    required int pageNumber,
+    required List<int> imageBytes,
+    required String filename,
+    String templateCode = 'DAT_L2_FORM_C',
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/schedules/$scheduleId/'
+        'scan-standardized-omr/',
+      ),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields['applicant'] = applicantId.toString();
+    request.fields['page_number'] = pageNumber.toString();
+    request.fields['template_code'] = templateCode;
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'image',
+        imageBytes,
+        filename: filename,
+      ),
+    );
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to scan standardized answer sheet.',
+    );
+  }
+
   static Future<Map<String, dynamic>> processAdmissionScannerResult(
     String token, {
     required int examId,
@@ -2465,6 +2658,166 @@ class AuthService {
       data is Map && data['error'] != null
           ? data['error'].toString()
           : 'Failed to save scanned admission result.',
+    );
+  }
+
+
+  // =========================================================
+  // STANDARDIZED ADMISSION SCORING
+  // =========================================================
+
+  static Future<Map<String, dynamic>> previewStandardizedAdmissionScore(
+    String token, {
+    required int examId,
+    required int scheduleId,
+    required int applicantId,
+    required List<Map<String, dynamic>> pages,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/standardized-score/preview/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'schedule': scheduleId,
+        'applicant': applicantId,
+        'pages': pages,
+      }),
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to calculate standardized admission score.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> saveStandardizedAdmissionResult(
+    String token, {
+    required int examId,
+    required int scheduleId,
+    required int applicantId,
+    required List<Map<String, dynamic>> pages,
+    required List<Map<String, dynamic>> metrics,
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/admission/$examId/standardized-score/save/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'schedule': scheduleId,
+        'applicant': applicantId,
+        'pages': pages,
+        'metrics': metrics,
+      }),
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = {'error': response.body};
+    }
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      data is Map && data['error'] != null
+          ? data['error'].toString()
+          : 'Failed to save standardized admission result.',
+    );
+  }
+
+  // =========================================================
+  // DEPARTMENT HEAD - PROGRAM REQUIRED STANINE
+  // =========================================================
+
+  static Future<List<dynamic>> getDepartmentProgramStanines(
+    String token,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/department/program-stanines/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return List<dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to load program stanine requirements.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> updateDepartmentProgramRequiredStanine(
+    String token, {
+    required int programId,
+    int? requiredStanine,
+    required List<String> requiredSections,
+  }) async {
+    final response = await http.patch(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/department/program-stanines/$programId/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'required_stanine': requiredStanine,
+        'required_sections': requiredSections,
+      }),
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    throw Exception(
+      _extractError(data, 'Failed to update required stanine.'),
     );
   }
 

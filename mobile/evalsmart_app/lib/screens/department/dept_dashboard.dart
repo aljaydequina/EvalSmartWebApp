@@ -9,6 +9,7 @@ part 'parts/dept_dashboard_state.dart';
 part 'shared/department_shared.dart';
 part 'navigation/department_navigation.dart';
 part 'subjects/department_subjects.dart';
+part 'programs/department_program_stanines.dart';
 
 class DeptDashboard extends StatefulWidget {
   final String username;

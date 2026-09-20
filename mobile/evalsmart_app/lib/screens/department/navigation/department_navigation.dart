@@ -350,6 +350,20 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                     height: 10,
                   ),
                   _mobileDeptAction(
+                    icon: Icons.rule_folder_outlined,
+                    title: 'Admission Stanine',
+                    subtitle: 'Set required stanine for your programs',
+                    onTap: () async {
+                      setState(() {
+                        _selectedMenu = 'Admission Stanine';
+                      });
+                      await this._loadProgramStanines();
+                    },
+                  ),
+                  const SizedBox(
+                    height: 10,
+                  ),
+                  _mobileDeptAction(
                     icon: Icons
                         .bar_chart_outlined,
                     title:
@@ -382,6 +396,9 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
 
       case 'Students':
         return _buildStudentsPage();
+
+      case 'Admission Stanine':
+        return this._buildProgramStaninesPage();
 
       case 'Reports':
         return _buildComingSoon(
@@ -503,6 +520,11 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
           _sidebarItem(
             Icons.groups_outlined,
             'Students',
+          ),
+
+          _sidebarItem(
+            Icons.rule_folder_outlined,
+            'Admission Stanine',
           ),
 
           _sidebarItem(
@@ -746,6 +768,13 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
             'Students',
             'View students in your department',
             'Students',
+          ),
+
+          _functionRow(
+            Icons.rule_folder_outlined,
+            'Admission Stanine',
+            'Set the required overall stanine for each program',
+            'Admission Stanine',
           ),
 
           _functionRow(

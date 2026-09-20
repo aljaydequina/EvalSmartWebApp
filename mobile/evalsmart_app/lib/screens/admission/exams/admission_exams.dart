@@ -20,7 +20,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
     final descController = TextEditingController();
     final scoreController = TextEditingController(text: '50');
 
-    PlatformFile? pickedFile;
     DateTime? startDate;
     DateTime? endDate;
 
@@ -129,27 +128,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      allowedExtensions: ['txt'],
-                      withData: true,
-                    );
-                    if (result != null) {
-                      setDialogState(() {
-                        pickedFile = result.files.first;
-                      });
-                    }
-                  },
-                  icon: const Icon(Icons.upload_file, size: 18),
-                  label: Text(
-                    pickedFile == null
-                        ? 'Attach Questions File (.txt)'
-                        : pickedFile!.name,
-                  ),
-                ),
               ],
             ),
           ),
@@ -190,15 +168,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     });
                   }
 
-                  if (pickedFile != null && pickedFile!.bytes != null) {
-                    await AuthService.uploadQuestions(
-                      widget.token,
-                      exam['id'],
-                      pickedFile!.bytes!,
-                      pickedFile!.name,
-                    );
-                  }
-
                   if (!mounted) return;
                   Navigator.pop(dialogContext);
                   _loadExams();
@@ -215,6 +184,535 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
         ),
       ),
     );
+  }
+
+  int _answerCountForSection(dynamic sectionId) {
+    final sections = _answerKeyForExpanded['sections'];
+    if (sections is! List) return 0;
+
+    for (final section in sections) {
+      if (section is Map &&
+          section['section_id']?.toString() == sectionId?.toString()) {
+        return int.tryParse(section['answer_count']?.toString() ?? '') ?? 0;
+      }
+    }
+
+    return 0;
+  }
+
+  Widget _buildAnswerKeyPanel(
+    dynamic exam, {
+    required bool isMobile,
+  }) {
+    final hasKey = _answerKeyForExpanded['has_answer_key'] == true;
+    final totalAnswers =
+        int.tryParse(_answerKeyForExpanded['total_answers']?.toString() ?? '') ??
+        0;
+    final sourceName =
+        _answerKeyForExpanded['source_name']?.toString().trim() ?? '';
+    final sections = _answerKeyForExpanded['sections'];
+    final sectionCount = sections is List
+        ? sections.where((item) {
+            if (item is! Map) return false;
+            final count =
+                int.tryParse(item['answer_count']?.toString() ?? '') ?? 0;
+            return count > 0;
+          }).length
+        : 0;
+
+    final buttons = <Widget>[
+      OutlinedButton.icon(
+        onPressed: () => _pickAndPreviewAnswerKey(exam),
+        icon: const Icon(Icons.upload_file_outlined, size: 16),
+        label: Text(hasKey ? 'Replace Answer Key' : 'Upload Answer Key'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.adminPrimary,
+          side: BorderSide(
+            color: AppColors.adminPrimary.withOpacity(0.45),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(7),
+          ),
+        ),
+      ),
+      if (hasKey)
+        OutlinedButton.icon(
+          onPressed: () => _showStoredAnswerKey(exam),
+          icon: const Icon(Icons.visibility_outlined, size: 16),
+          label: const Text('View Answer Key'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.adminPrimary,
+            side: const BorderSide(color: AppColors.adminBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+            ),
+          ),
+        ),
+      if (hasKey)
+        OutlinedButton.icon(
+          onPressed: () => _confirmClearAnswerKey(exam),
+          icon: const Icon(Icons.delete_outline, size: 16),
+          label: const Text('Clear'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.error,
+            side: BorderSide(color: AppColors.error.withOpacity(0.35)),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+            ),
+          ),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isMobile)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.key_outlined,
+                    size: 18,
+                    color: AppColors.adminPrimary,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Answer Key',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.adminText,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: buttons),
+            ],
+          )
+        else
+          Row(
+            children: [
+              const Icon(
+                Icons.key_outlined,
+                size: 18,
+                color: AppColors.adminPrimary,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Answer Key',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adminText,
+                ),
+              ),
+              const Spacer(),
+              ...buttons.expand((button) => [button, const SizedBox(width: 8)]),
+            ],
+          ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: hasKey
+                ? AppColors.adminPrimary.withOpacity(0.035)
+                : AppColors.adminSurface,
+            border: Border.all(color: AppColors.adminBorder),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: hasKey
+              ? Wrap(
+                  spacing: 28,
+                  runSpacing: 10,
+                  children: [
+                    _answerKeyStat('Status', 'Ready'),
+                    _answerKeyStat('Sections', '$sectionCount'),
+                    _answerKeyStat('Total Answers', '$totalAnswers'),
+                    if (sourceName.isNotEmpty)
+                      _answerKeyStat('Source File', sourceName),
+                  ],
+                )
+              : const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No answer key uploaded yet.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.adminText,
+                      ),
+                    ),
+                    SizedBox(height: 5),
+                    Text(
+                      'Upload the standardized exam answer key as a .txt file. '
+                      'The TXT does not need one strict format; EvalSmart can '
+                      'recognize common numbering, separators, section headings, '
+                      'and answer-only sequences.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.45,
+                        color: AppColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _answerKeyStat(String label, String value) {
+    return SizedBox(
+      width: 150,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              color: AppColors.adminTextMuted,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.adminText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickAndPreviewAnswerKey(dynamic exam) async {
+    final examId = int.tryParse(exam['id']?.toString() ?? '');
+    if (examId == null) return;
+
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['txt'],
+      withData: true,
+    );
+
+    if (result == null || result.files.isEmpty) return;
+
+    final file = result.files.first;
+    final bytes = file.bytes;
+
+    if (bytes == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not read the selected TXT file.')),
+      );
+      return;
+    }
+
+    try {
+      final preview = await AuthService.previewAdmissionAnswerKey(
+        widget.token,
+        examId,
+        bytes,
+        file.name,
+      );
+
+      if (!mounted) return;
+
+      final shouldSave = await _showAnswerKeyPreviewDialog(preview);
+      if (shouldSave != true) return;
+
+      final saved = await AuthService.saveAdmissionAnswerKey(
+        widget.token,
+        examId,
+        bytes,
+        file.name,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _answerKeyForExpanded = saved;
+      });
+      _loadExams();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Answer key saved successfully.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to process answer key: $e')),
+      );
+    }
+  }
+
+  Future<bool?> _showAnswerKeyPreviewDialog(Map<String, dynamic> preview) {
+    final canSave = preview['can_save'] == true;
+    final sections = preview['sections'] is List
+        ? List<dynamic>.from(preview['sections'])
+        : <dynamic>[];
+    final warnings = preview['warnings'] is List
+        ? List<dynamic>.from(preview['warnings'])
+        : <dynamic>[];
+    final errors = preview['errors'] is List
+        ? List<dynamic>.from(preview['errors'])
+        : <dynamic>[];
+
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Answer Key Preview'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${preview['total_answers'] ?? 0} answers detected',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.adminText,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...sections.map((section) {
+                  if (section is! Map) return const SizedBox.shrink();
+                  final title = section['section_title']?.toString() ?? 'Section';
+                  final count = section['answer_count'] ?? 0;
+                  final expected = section['expected_count'];
+                  final complete = section['complete'] == true;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.adminBorder),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          complete ? Icons.check_circle : Icons.info_outline,
+                          size: 17,
+                          color: complete ? Colors.green : AppColors.adminTextMuted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          expected == null ? '$count' : '$count / $expected',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                if (warnings.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Notes',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 5),
+                  ...warnings.map(
+                    (warning) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• $warning',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ),
+                ],
+                if (errors.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Needs Attention',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  ...errors.map(
+                    (error) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• $error',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: canSave
+                ? () => Navigator.pop(dialogContext, true)
+                : null,
+            child: const Text('Confirm Answer Key'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showStoredAnswerKey(dynamic exam) async {
+    final examId = int.tryParse(exam['id']?.toString() ?? '');
+    if (examId == null) return;
+
+    Map<String, dynamic> data = _answerKeyForExpanded;
+
+    if (data.isEmpty) {
+      try {
+        data = await AuthService.getAdmissionAnswerKey(widget.token, examId);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to load answer key: $e')),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
+
+    final sections = data['sections'] is List
+        ? List<dynamic>.from(data['sections'])
+        : <dynamic>[];
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Saved Answer Key'),
+        content: SizedBox(
+          width: 650,
+          height: 520,
+          child: sections.isEmpty
+              ? const Center(child: Text('No answer key saved.'))
+              : ListView.builder(
+                  itemCount: sections.length,
+                  itemBuilder: (context, index) {
+                    final section = sections[index];
+                    if (section is! Map) return const SizedBox.shrink();
+                    final answers = section['answers'] is List
+                        ? List<dynamic>.from(section['answers'])
+                        : <dynamic>[];
+                    final answerText = answers.map((entry) {
+                      if (entry is! Map) return '';
+                      return '${entry['item']}:${entry['answer']}';
+                    }).where((value) => value.isNotEmpty).join('   ');
+
+                    return ExpansionTile(
+                      initiallyExpanded: index == 0,
+                      title: Text(
+                        section['section_title']?.toString() ?? 'Section',
+                      ),
+                      subtitle: Text('${section['answer_count'] ?? 0} items'),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: SelectableText(
+                            answerText,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              height: 1.6,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmClearAnswerKey(dynamic exam) async {
+    final examId = int.tryParse(exam['id']?.toString() ?? '');
+    if (examId == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear Answer Key'),
+        content: const Text(
+          'Remove the saved answer key from this admission exam?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await AuthService.clearAdmissionAnswerKey(widget.token, examId);
+      if (!mounted) return;
+      setState(() {
+        _answerKeyForExpanded = {};
+      });
+      _loadExams();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Answer key cleared.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to clear answer key: $e')),
+      );
+    }
   }
 
   void _showAddQuestionDialog(dynamic exam) {
@@ -510,41 +1008,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
-                      type: FileType.custom,
-                      allowedExtensions: ['txt'],
-                      withData: true,
-                    );
-                    if (result != null && result.files.first.bytes != null) {
-                      try {
-                        await AuthService.uploadQuestions(
-                          widget.token,
-                          exam['id'],
-                          result.files.first.bytes!,
-                          result.files.first.name,
-                        );
-                        if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Questions replaced successfully'),
-                          ),
-                        );
-                      } catch (e) {
-                        if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Failed to replace questions'),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.upload_file, size: 18),
-                  label: const Text('Replace Questions File (.txt)'),
                 ),
               ],
             ),
@@ -1003,7 +1466,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                       SizedBox(
                         width: 110,
                         child: Text(
-                          'QUESTIONS',
+                          'KEY ITEMS',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -1012,7 +1475,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                         ),
                       ),
                       SizedBox(
-                        width: 230,
+                        width: 120,
                         child: Text(
                           'ACTIONS',
                           textAlign: TextAlign.right,
@@ -1036,7 +1499,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                   final instructions =
                       section['instructions']?.toString() ?? '';
 
-                  final questionCount = section['question_count'] ?? 0;
+                  final keyCount = _answerCountForSection(section['id']);
 
                   return Container(
                     padding: const EdgeInsets.symmetric(
@@ -1080,7 +1543,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                         SizedBox(
                           width: 110,
                           child: Text(
-                            '$questionCount',
+                            '$keyCount',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textGray,
@@ -1089,36 +1552,10 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                         ),
 
                         SizedBox(
-                          width: 230,
+                          width: 120,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              OutlinedButton(
-                                onPressed: () {
-                                  _showAssignQuestionsDialog(exam, section);
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryStart,
-                                  side: BorderSide(
-                                    color: AppColors.primaryStart.withOpacity(
-                                      0.35,
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Assign',
-                                  style: TextStyle(fontSize: 11),
-                                ),
-                              ),
-
-                              const SizedBox(width: 4),
 
                               IconButton(
                                 tooltip: 'Edit Section',
