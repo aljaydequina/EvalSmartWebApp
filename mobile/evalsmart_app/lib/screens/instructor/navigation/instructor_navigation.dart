@@ -474,6 +474,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     Icons.assignment_outlined,
                   ),
                 ),
+                Expanded(
+                  child: _mobileSubjectTab(
+                    'Question Bank',
+                    Icons.inventory_2_outlined,
+                  ),
+                ),
               ],
             ),
           ),
@@ -481,6 +487,8 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
           if (_selectedSubjectTab == 'Overview') _buildOverview(subject),
           if (_selectedSubjectTab == 'Students') _buildStudents(subject),
           if (_selectedSubjectTab == 'Tests') _buildTests(subject),
+          if (_selectedSubjectTab == 'Question Bank')
+            _buildQuestionBank(subject),
         ],
       ),
     );

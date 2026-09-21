@@ -186,6 +186,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     final score = test['qualifying_score']?.toString() ?? '0';
     final questionCount = test['question_count']?.toString() ?? '0';
     final scheduleCount = test['schedule_count']?.toString() ?? '0';
+    final examMode = test['exam_mode']?.toString() ?? 'REGULAR';
     final startDate = test['start_date']?.toString();
     final endDate = test['end_date']?.toString();
 
@@ -245,6 +246,14 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                 spacing: 14,
                 runSpacing: 7,
                 children: [
+                  _miniInfo(
+                    examMode == 'BOARD_PRACTICE'
+                        ? Icons.workspace_premium_outlined
+                        : Icons.school_outlined,
+                    examMode == 'BOARD_PRACTICE'
+                        ? 'Board Exam Practice'
+                        : 'Regular Exam',
+                  ),
                   _miniInfo(
                     Icons.check_circle_outline,
                     'Qualifying Score: $score',
@@ -350,6 +359,41 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
             const SizedBox(height: 22),
 
+            if (examMode == 'BOARD_PRACTICE') ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryStart.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.primaryStart.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: AppColors.primaryStart,
+                      size: 20,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        "Board Exam Practice uses the Bloom's Taxonomy blueprint to balance the practice set. Complete the targets before final paper generation.",
+                        style: TextStyle(
+                          color: AppColors.textDark,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+
             _buildBloomTracker(test),
 
             const SizedBox(height: 22),
@@ -393,6 +437,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
     DateTime? startDate;
     DateTime? endDate;
+    String examMode = 'REGULAR';
     PlatformFile? questionsFile;
     bool saving = false;
 
@@ -422,6 +467,50 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                           labelText: 'Description',
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: examMode,
+                        decoration: const InputDecoration(
+                          labelText: 'Exam Type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'REGULAR',
+                            child: Text('Regular Exam'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'BOARD_PRACTICE',
+                            child: Text('Board Exam Practice'),
+                          ),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    examMode = value;
+                                  });
+                                }
+                              },
+                      ),
+                      if (examMode == 'BOARD_PRACTICE') ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryStart.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            "Board Exam Practice enables Question Bank reuse and Bloom's Taxonomy blueprint tracking.",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         controller: scoreController,
@@ -575,6 +664,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                               title: title,
                               description: description,
                               qualifyingScore: score,
+                              examMode: examMode,
                               startDate: startDate,
                               endDate: endDate,
                             );
@@ -660,6 +750,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
     DateTime? startDate = _tryParseDate(test['start_date']);
     DateTime? endDate = _tryParseDate(test['end_date']);
+    String examMode = test['exam_mode']?.toString() ?? 'REGULAR';
     PlatformFile? replacementFile;
     bool saving = false;
 
@@ -687,6 +778,32 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                         decoration: const InputDecoration(
                           labelText: 'Description',
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: examMode,
+                        decoration: const InputDecoration(
+                          labelText: 'Exam Type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'REGULAR',
+                            child: Text('Regular Exam'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'BOARD_PRACTICE',
+                            child: Text('Board Exam Practice'),
+                          ),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    examMode = value;
+                                  });
+                                }
+                              },
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -833,6 +950,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                               title: title,
                               description: description,
                               qualifyingScore: score,
+                              examMode: examMode,
                               startDate: startDate,
                               endDate: endDate,
                             );

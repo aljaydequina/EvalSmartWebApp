@@ -56,6 +56,10 @@ from .views import (
     AcademicTestListCreateView,
     AcademicTestDetailView,
 
+    AcademicQuestionBankListCreateView,
+    AcademicQuestionBankDetailView,
+    AcademicQuestionBankAddToTestView,
+
     AcademicBloomBlueprintView,
 
     AcademicUploadQuestionsView,
@@ -375,6 +379,33 @@ urlpatterns = [
     # INSTRUCTOR ACADEMIC TESTS
     # =========================================================
     # =========================================================
+
+    path(
+        'academic/'
+        'subjects/'
+        '<int:subject_id>/'
+        'question-bank/',
+        AcademicQuestionBankListCreateView.as_view(),
+        name='academic-question-bank-list-create',
+    ),
+
+    path(
+        'academic/'
+        'question-bank/'
+        '<int:item_id>/',
+        AcademicQuestionBankDetailView.as_view(),
+        name='academic-question-bank-detail',
+    ),
+
+    path(
+        'academic/'
+        'tests/'
+        '<int:test_id>/'
+        'question-bank/'
+        'add/',
+        AcademicQuestionBankAddToTestView.as_view(),
+        name='academic-question-bank-add-to-test',
+    ),
 
     path(
         'academic/'

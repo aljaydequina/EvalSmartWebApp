@@ -179,6 +179,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       _enrolledStudents = [];
       _availableStudents = [];
       _tests = [];
+      _questionBank = [];
     });
   }
 
@@ -203,6 +204,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
     if (tab == 'Tests') {
       _loadTests(subjectId);
+    }
+
+    if (tab == 'Question Bank') {
+      _loadQuestionBank(subjectId);
     }
   }
 
@@ -1439,6 +1444,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               _subjectTab('Students', Icons.people_outline),
 
               _subjectTab('Tests', Icons.assignment_outlined),
+
+              _subjectTab('Question Bank', Icons.inventory_2_outlined),
             ],
           ),
 
@@ -1451,6 +1458,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           if (_selectedSubjectTab == 'Students') _buildStudents(subject),
 
           if (_selectedSubjectTab == 'Tests') _buildTests(subject),
+
+          if (_selectedSubjectTab == 'Question Bank')
+            _buildQuestionBank(subject),
         ],
       ),
     );

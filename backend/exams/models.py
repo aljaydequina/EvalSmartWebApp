@@ -1090,10 +1090,20 @@ class AdmissionResultAnswer(models.Model):
 # =========================================================
 
 class AcademicTest(models.Model):
+    class ExamMode(models.TextChoices):
+        REGULAR = 'REGULAR', 'Regular Exam'
+        BOARD_PRACTICE = 'BOARD_PRACTICE', 'Board Exam Practice'
+
     subject = models.ForeignKey(
         'subjects.Subject',
         on_delete=models.CASCADE,
         related_name='academic_tests'
+    )
+
+    exam_mode = models.CharField(
+        max_length=30,
+        choices=ExamMode.choices,
+        default=ExamMode.REGULAR,
     )
 
     title = models.CharField(
@@ -1248,6 +1258,84 @@ class AcademicBloomBlueprint(models.Model):
 
 
 # =========================================================
+# ACADEMIC QUESTION BANK
+# =========================================================
+
+class AcademicQuestionBankItem(models.Model):
+    class BloomLevel(models.TextChoices):
+        REMEMBER = 'REMEMBER', 'Remember'
+        UNDERSTAND = 'UNDERSTAND', 'Understand'
+        APPLY = 'APPLY', 'Apply'
+        ANALYZE = 'ANALYZE', 'Analyze'
+        EVALUATE = 'EVALUATE', 'Evaluate'
+        CREATE = 'CREATE', 'Create'
+
+    class Difficulty(models.TextChoices):
+        EASY = 'EASY', 'Easy'
+        MEDIUM = 'MEDIUM', 'Medium'
+        HARD = 'HARD', 'Hard'
+
+    class UsageType(models.TextChoices):
+        REGULAR = 'REGULAR', 'Regular Exam'
+        BOARD_PRACTICE = 'BOARD_PRACTICE', 'Board Exam Practice'
+        BOTH = 'BOTH', 'Both'
+
+    subject = models.ForeignKey(
+        'subjects.Subject',
+        on_delete=models.CASCADE,
+        related_name='question_bank_items',
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='academic_question_bank_items',
+        limit_choices_to={'role': User.Role.INSTRUCTOR},
+    )
+
+    question_text = models.TextField()
+    choice_a = models.CharField(max_length=255)
+    choice_b = models.CharField(max_length=255)
+    choice_c = models.CharField(max_length=255)
+    choice_d = models.CharField(max_length=255)
+    correct_answer = models.CharField(
+        max_length=1,
+        choices=[('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D')],
+    )
+
+    topic = models.CharField(max_length=150, blank=True, default='')
+    difficulty = models.CharField(
+        max_length=10,
+        choices=Difficulty.choices,
+        default=Difficulty.MEDIUM,
+    )
+    usage_type = models.CharField(
+        max_length=20,
+        choices=UsageType.choices,
+        default=UsageType.BOTH,
+    )
+    bloom_level = models.CharField(
+        max_length=20,
+        choices=BloomLevel.choices,
+        default=BloomLevel.REMEMBER,
+    )
+    bloom_confidence = models.PositiveSmallIntegerField(default=0)
+    source_reference = models.CharField(max_length=255, blank=True, default='')
+    rationale = models.TextField(blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-created_at']
+
+    def __str__(self):
+        return f'{self.subject.code} - {self.question_text[:60]}'
+
+
+# =========================================================
 # ACADEMIC QUESTION
 # =========================================================
 
@@ -1264,6 +1352,14 @@ class AcademicQuestion(models.Model):
         AcademicTest,
         on_delete=models.CASCADE,
         related_name='questions'
+    )
+
+    source_bank_item = models.ForeignKey(
+        AcademicQuestionBankItem,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='test_questions',
     )
 
     section = models.ForeignKey(
