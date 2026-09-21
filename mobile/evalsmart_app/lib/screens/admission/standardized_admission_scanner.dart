@@ -194,17 +194,67 @@ class _StandardizedAdmissionScannerScreenState
   bool get _selectedProgramHasSections =>
       _selectedProgram != null && _selectedRequiredSections.isNotEmpty;
 
-  bool get _allPagesScanned {
-    for (var page = 1; page <= _expectedPages; page++) {
-      if (!_scannedPages.containsKey(page)) return false;
+  String _normalizeSectionName(String value) {
+    return value
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  List<int> get _requiredPages {
+    if (!_selectedProgramHasSections) {
+      return List<int>.generate(_expectedPages, (index) => index + 1);
     }
-    return _expectedPages > 0;
+
+    const pageOneSections = {
+      'VERBAL REASONING',
+      'NUMERICAL REASONING',
+      'ABSTRACT REASONING',
+      'PERCEPTUAL SPEED AND ACCURACY PART 2',
+    };
+
+    const pageTwoSections = {
+      'MECHANICAL REASONING',
+      'SPACE RELATIONS',
+      'SPELLING',
+      'LANGUAGE USAGE',
+    };
+
+    final pages = <int>{};
+
+    for (final rawSection in _selectedRequiredSections) {
+      final section = _normalizeSectionName(rawSection);
+      if (pageOneSections.contains(section)) {
+        pages.add(1);
+      }
+      if (pageTwoSections.contains(section)) {
+        pages.add(2);
+      }
+    }
+
+    // If a future standardized profile introduces an unknown section name,
+    // scan every template page rather than accidentally skipping data.
+    if (pages.isEmpty) {
+      return List<int>.generate(_expectedPages, (index) => index + 1);
+    }
+
+    final sorted = pages.where((page) => page <= _expectedPages).toList()
+      ..sort();
+    return sorted;
+  }
+
+  bool get _allPagesScanned {
+    final requiredPages = _requiredPages;
+    if (requiredPages.isEmpty) return false;
+    return requiredPages.every(_scannedPages.containsKey);
   }
 
   Future<void> _scanSelectedPage() async {
     final examId = _selectedExamId;
     final scheduleId = _selectedScheduleId;
     final applicantId = _selectedApplicantId;
+    final pageToScan = _selectedPage;
 
     if (examId == null || scheduleId == null) {
       _showMessage(
@@ -230,6 +280,14 @@ class _StandardizedAdmissionScannerScreenState
       return;
     }
 
+    if (!_requiredPages.contains(pageToScan)) {
+      _showMessage(
+        'Page $pageToScan is not required for this applicant program.',
+        isError: true,
+      );
+      return;
+    }
+
     final image = await _picker.pickImage(
       source: ImageSource.camera,
       imageQuality: 95,
@@ -247,10 +305,10 @@ class _StandardizedAdmissionScannerScreenState
         examId: examId,
         scheduleId: scheduleId,
         applicantId: applicantId,
-        pageNumber: _selectedPage,
+        pageNumber: pageToScan,
         imageBytes: bytes,
         filename: image.name.isEmpty
-            ? 'standardized_page_$_selectedPage.jpg'
+            ? 'standardized_page_$pageToScan.jpg'
             : image.name,
         templateCode: _templateCode,
       );
@@ -258,8 +316,15 @@ class _StandardizedAdmissionScannerScreenState
       if (!mounted) return;
 
       setState(() {
-        _scannedPages[_selectedPage] = response;
+        _scannedPages[pageToScan] = response;
         _scanning = false;
+
+        final remaining = _requiredPages
+            .where((page) => !_scannedPages.containsKey(page))
+            .toList();
+        if (remaining.isNotEmpty) {
+          _selectedPage = remaining.first;
+        }
       });
 
       final issues = (response['issues'] as List?) ?? const [];
@@ -267,12 +332,12 @@ class _StandardizedAdmissionScannerScreenState
 
       if (issues.isEmpty) {
         _showMessage(
-          'Page $_selectedPage scanned successfully'
+          'Page $pageToScan scanned successfully'
           '${match == null ? '.' : ' (template match ${(match * 100).toStringAsFixed(0)}%).'}',
         );
       } else {
         _showMessage(
-          'Page $_selectedPage scanned with ${issues.length} item(s) to review.',
+          'Page $pageToScan scanned with ${issues.length} item(s) to review.',
           isError: true,
         );
       }
@@ -289,19 +354,27 @@ class _StandardizedAdmissionScannerScreenState
     final applicantId = _selectedApplicantId;
 
     if (examId == null || scheduleId == null || applicantId == null) {
-      _showMessage('Select the exam, schedule, and applicant first.', isError: true);
+      _showMessage(
+        'Select the exam, schedule, and applicant first.',
+        isError: true,
+      );
       return;
     }
 
     if (!_allPagesScanned) {
-      _showMessage('Scan both standardized pages first.', isError: true);
+      _showMessage(
+        'Scan all pages required by this applicant program first.',
+        isError: true,
+      );
       return;
     }
 
     final pages = <Map<String, dynamic>>[];
-    for (var page = 1; page <= _expectedPages; page++) {
+    for (final page in _requiredPages) {
       final data = _scannedPages[page];
-      if (data != null) pages.add(Map<String, dynamic>.from(data));
+      if (data != null) {
+        pages.add(Map<String, dynamic>.from(data));
+      }
     }
 
     await Navigator.of(context).push(
@@ -743,48 +816,72 @@ class _StandardizedAdmissionScannerScreenState
         setState(() {
           _selectedApplicantId = value;
           _scannedPages.clear();
+          final pages = _requiredPages;
+          _selectedPage = pages.isNotEmpty ? pages.first : 1;
         });
       },
     );
 
+    final requiredPages = _requiredPages;
+    final selectedPageValue = requiredPages.contains(_selectedPage)
+        ? _selectedPage
+        : requiredPages.isNotEmpty
+            ? requiredPages.first
+            : null;
+
     final pageField = DropdownButtonFormField<int>(
-      value: _selectedPage,
+      value: selectedPageValue,
       decoration: const InputDecoration(
         labelText: 'Page to Scan',
         border: OutlineInputBorder(),
       ),
-      items: List.generate(
-        _expectedPages,
-        (index) => DropdownMenuItem<int>(
-          value: index + 1,
-          child: Text('Page ${index + 1}'),
-        ),
-      ),
-      onChanged: (value) {
-        if (value == null) return;
-        setState(() => _selectedPage = value);
-      },
+      items: requiredPages
+          .map(
+            (page) => DropdownMenuItem<int>(
+              value: page,
+              child: Text('Page $page'),
+            ),
+          )
+          .toList(),
+      onChanged: requiredPages.isEmpty
+          ? null
+          : (value) {
+              if (value == null) return;
+              setState(() => _selectedPage = value);
+            },
     );
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: _cardDecoration(),
-      child: isMobile
-          ? Column(
-              children: [
-                applicantField,
-                const SizedBox(height: 12),
-                pageField,
-              ],
-            )
-          : Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isMobile) ...[
+            applicantField,
+            const SizedBox(height: 12),
+            pageField,
+          ] else
+            Row(
               children: [
                 Expanded(flex: 2, child: applicantField),
                 const SizedBox(width: 14),
                 Expanded(child: pageField),
               ],
             ),
+          if (_selectedApplicantId != null && _selectedProgramHasSections) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Only ${requiredPages.length == 1 ? 'Page ${requiredPages.first}' : requiredPages.map((page) => 'Page $page').join(' and ')} is required for this applicant program.',
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.textGray,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -821,6 +918,10 @@ class _StandardizedAdmissionScannerScreenState
     final name = program['name']?.toString() ?? 'Admission Program';
     final requiredStanine = program['required_stanine'];
     final configured = sections.isNotEmpty;
+    final requiredPages = _requiredPages;
+    final requiredPageLabel = requiredPages.isEmpty
+        ? 'Not available'
+        : requiredPages.map((page) => 'Page $page').join(', ');
 
     return Container(
       width: double.infinity,
@@ -926,6 +1027,27 @@ class _StandardizedAdmissionScannerScreenState
                   )
                   .toList(),
             ),
+          if (sections.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(
+                  Icons.menu_book_outlined,
+                  size: 16,
+                  color: AppColors.textGray,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Required scan pages: $requiredPageLabel',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (requiredStanine == null && sections.isNotEmpty) ...[
             const SizedBox(height: 10),
             const Text(
@@ -1024,6 +1146,11 @@ class _StandardizedAdmissionScannerScreenState
   }
 
   Widget _buildScannedPagesCard() {
+    final requiredPages = _requiredPages;
+    final scannedRequiredCount = requiredPages
+        .where(_scannedPages.containsKey)
+        .length;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -1035,7 +1162,7 @@ class _StandardizedAdmissionScannerScreenState
             children: [
               const Expanded(
                 child: Text(
-                  'Scanned Pages',
+                  'Required Scanned Pages',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -1044,7 +1171,7 @@ class _StandardizedAdmissionScannerScreenState
                 ),
               ),
               Text(
-                '${_scannedPages.length}/$_expectedPages',
+                '$scannedRequiredCount/${requiredPages.length}',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: _allPagesScanned
@@ -1054,9 +1181,16 @@ class _StandardizedAdmissionScannerScreenState
               ),
             ],
           ),
+          const SizedBox(height: 5),
+          const Text(
+            'Non-required sections and pages are skipped for this applicant program.',
+            style: TextStyle(
+              fontSize: 11,
+              color: AppColors.textGray,
+            ),
+          ),
           const SizedBox(height: 12),
-          ...List.generate(_expectedPages, (index) {
-            final page = index + 1;
+          ...requiredPages.map((page) {
             final scan = _scannedPages[page];
             final scanned = scan != null;
             final issues = scanned
@@ -1131,11 +1265,14 @@ class _StandardizedAdmissionScannerScreenState
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.check_circle_outline, color: Color(0xFF15803D)),
+                  Icon(
+                    Icons.check_circle_outline,
+                    color: Color(0xFF15803D),
+                  ),
                   SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      'Both standardized pages are captured. Continue to automatic raw scoring, percentile/stanine entry, and final qualification.',
+                      'All pages required by this applicant program are captured. Continue to raw scoring and official percentile/stanine entry.',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: Color(0xFF166534),
