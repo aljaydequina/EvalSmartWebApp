@@ -125,28 +125,48 @@ class _ApplicantResultsScreenState
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 28,
         16,
-        isMobile ? 16 : 28,
-        isMobile ? 20 : 28,
+        isMobile ? 16 : 12,
+        16,
+        isMobile ? 20 : 18,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Applicant Results',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: AppColors.adminText,
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 20,
+              vertical: isMobile ? 16 : 18,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.adminPrimary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Applicant Results',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Review admission exam scores and applicant qualification status.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Color(0xFFD9C2C8),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Review admission exam scores and applicant qualification status.',
-            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
-          ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
           if (isMobile)
             Column(
               children: [
@@ -197,7 +217,7 @@ class _ApplicantResultsScreenState
                 ),
               ],
             ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
           if (isMobile)
             Column(
               children: [

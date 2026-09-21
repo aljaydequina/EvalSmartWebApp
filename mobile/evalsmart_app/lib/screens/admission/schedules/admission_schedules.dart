@@ -47,8 +47,8 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
             icon: const Icon(Icons.add, size: 15),
             label: const Text('Add Schedule'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primaryStart,
-              side: BorderSide(color: AppColors.primaryStart.withOpacity(0.40)),
+              foregroundColor: AppColors.adminPrimary,
+              side: BorderSide(color: AppColors.adminPrimary.withOpacity(0.40)),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(7),
@@ -251,9 +251,9 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                                   _showScheduleApplicants(schedule);
                                 },
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryStart,
-                                  side: const BorderSide(
-                                    color: Color(0xFFDADDE5),
+                                  foregroundColor: AppColors.adminPrimary,
+                                  side: BorderSide(
+                                    color: AppColors.adminPrimary.withOpacity(0.28),
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 13,
@@ -269,37 +269,42 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                                 ),
                               ),
 
-                              const SizedBox(width: 6),
-
-                              OutlinedButton(
-                                onPressed: bookedCount == 0
-                                    ? null
-                                    : () {
-                                        _showBatchGenerateDialog(
-                                          exam,
-                                          schedule,
-                                        );
-                                      },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryStart,
-                                  side: BorderSide(
-                                    color: AppColors.primaryStart.withOpacity(
-                                      0.35,
+                              // Keep the batch OMR printing feature in code, but hide
+                              // the action from the schedule row for the standardized
+                              // OSAS paper workflow. Change `false` to `true` if the
+                              // print action needs to be shown again later.
+                              if (false) ...[
+                                const SizedBox(width: 6),
+                                OutlinedButton(
+                                  onPressed: bookedCount == 0
+                                      ? null
+                                      : () {
+                                          _showBatchGenerateDialog(
+                                            exam,
+                                            schedule,
+                                          );
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primaryStart,
+                                    side: BorderSide(
+                                      color: AppColors.primaryStart.withOpacity(
+                                        0.35,
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 13,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
                                     ),
                                   ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 13,
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
+                                  child: const Text(
+                                    'Print',
+                                    style: TextStyle(fontSize: 11),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Print',
-                                  style: TextStyle(fontSize: 11),
-                                ),
-                              ),
+                              ],
 
                               const SizedBox(width: 4),
 

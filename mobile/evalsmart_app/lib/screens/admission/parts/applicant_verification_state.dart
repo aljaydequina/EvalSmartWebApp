@@ -1282,6 +1282,131 @@ class _ApplicantVerificationScreenState
   // MAIN PAGE
   // =========================================================
 
+  Widget _buildPageHeader(bool isMobile) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 16 : 20,
+        vertical: isMobile ? 15 : 17,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimary,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.how_to_reg_outlined,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Applicant Verification',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Review submitted admission requirements before applicants proceed to exam scheduling.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _loadApplications,
+                    icon: const Icon(Icons.refresh_rounded, size: 17),
+                    label: const Text('Refresh'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white54,
+                      side: const BorderSide(color: Colors.white38),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.how_to_reg_outlined,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Applicant Verification',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Review submitted admission requirements before applicants proceed to exam scheduling.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _loadApplications,
+                  icon: const Icon(Icons.refresh_rounded, size: 17),
+                  label: const Text('Refresh'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white54,
+                    side: const BorderSide(color: Colors.white38),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 700;
@@ -1290,57 +1415,16 @@ class _ApplicantVerificationScreenState
       color: AppColors.adminBackground,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          isMobile ? 16 : 28,
           16,
-          isMobile ? 16 : 28,
-          isMobile ? 20 : 32,
+          isMobile ? 16 : 12,
+          16,
+          isMobile ? 20 : 18,
         ),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Applicant Verification',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight:
-                              FontWeight.w800,
-                          color:
-                              AppColors.adminText,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Review and validate admission requirements submitted by applicants.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              AppColors.adminTextMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Refresh',
-                  onPressed: _isLoading
-                      ? null
-                      : _loadApplications,
-                  icon: const Icon(
-                    Icons.refresh_rounded,
-                    color: AppColors.adminPrimary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
+            _buildPageHeader(isMobile),
+            const SizedBox(height: 12),
             Expanded(
               child: _buildBody(),
             ),
@@ -1566,11 +1650,12 @@ class _ApplicantVerificationScreenState
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: ElevatedButton(
               onPressed: () => _showReviewDialog(application),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.adminPrimary,
-                side: const BorderSide(color: AppColors.adminPrimary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.adminPrimary,
+                foregroundColor: Colors.white,
+                elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1679,7 +1764,7 @@ class _ApplicantVerificationScreenState
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 18,
-        vertical: 14,
+        vertical: 12,
       ),
       child: Row(
         children: [
@@ -1751,21 +1836,17 @@ class _ApplicantVerificationScreenState
           ),
           SizedBox(
             width: 100,
-            child: OutlinedButton(
+            child: ElevatedButton(
               onPressed: () {
                 _showReviewDialog(
                   application,
                 );
               },
-              style: OutlinedButton.styleFrom(
-                foregroundColor:
-                    AppColors.adminPrimary,
-                side: const BorderSide(
-                  color:
-                      AppColors.adminPrimary,
-                ),
-                padding:
-                    const EdgeInsets.symmetric(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.adminPrimary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
                   vertical: 9,
                 ),
                 shape: RoundedRectangleBorder(

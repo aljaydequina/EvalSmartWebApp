@@ -45,117 +45,144 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 28,
-        16,
-        isMobile ? 16 : 28,
-        isMobile ? 20 : 32,
+        isMobile ? 16 : 16,
+        isMobile ? 12 : 12,
+        isMobile ? 16 : 16,
+        isMobile ? 20 : 16,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isMobile)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Admission Applications',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.adminText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Create and manage admission application periods.',
-                  style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _showManageRequirementsDialog,
-                    icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: const Text('Manage Requirements'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.adminPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      side: const BorderSide(color: AppColors.adminPrimary),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _showCreateIntakeDialog,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.adminPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Create Application'),
-                  ),
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                const Expanded(
-                  child: Column(
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 20,
+              vertical: isMobile ? 16 : 18,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.adminPrimary,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: isMobile
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Admission Applications',
                         style: TextStyle(
-                          fontSize: 26,
+                          fontSize: 24,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.adminText,
+                          color: Colors.white,
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         'Create and manage admission application periods.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.adminTextMuted,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _showManageRequirementsDialog,
+                          icon: const Icon(Icons.folder_open_outlined, size: 18),
+                          label: const Text('Manage Requirements'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            side: const BorderSide(color: Colors.white54),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _showCreateIntakeDialog,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Create Application'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.adminPrimary,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Admission Applications',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Create and manage admission application periods.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _showManageRequirementsDialog,
+                        icon: const Icon(Icons.folder_open_outlined, size: 18),
+                        label: const Text('Manage Requirements'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          side: const BorderSide(color: Colors.white54),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: _showCreateIntakeDialog,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Create Application'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.adminPrimary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _showManageRequirementsDialog,
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: const Text('Manage Requirements'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.adminPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                    side: const BorderSide(color: AppColors.adminPrimary),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                ElevatedButton.icon(
-                  onPressed: _showCreateIntakeDialog,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.adminPrimary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                  ),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Create Application'),
-                ),
-              ],
-            ),
-          const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 12),
           Expanded(
             child: _isLoading
                 ? const Center(

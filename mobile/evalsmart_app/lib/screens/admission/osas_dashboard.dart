@@ -154,7 +154,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 child: Text(
                   _selectedMenu == 'Dashboard'
                       ? 'EvalSmart OSAS'
-                      : _selectedMenu,
+                      : _menuDisplayLabel(_selectedMenu),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 16,
@@ -193,6 +193,16 @@ class _OsasDashboardState extends State<OsasDashboard> {
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
+              layoutBuilder: (currentChild, previousChildren) {
+                return Stack(
+                  fit: StackFit.expand,
+                  alignment: Alignment.topLeft,
+                  children: [
+                    ...previousChildren,
+                    if (currentChild != null) currentChild,
+                  ],
+                );
+              },
               transitionBuilder: (child, animation) {
                 return FadeTransition(
                   opacity: animation,
@@ -281,7 +291,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
     return Container(
       width: isMobile
           ? double.infinity
-          : 270,
+          : 250,
       decoration: BoxDecoration(
         color: AppColors.adminPrimary,
         borderRadius: isMobile
@@ -290,23 +300,12 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 topRight: Radius.circular(32),
                 bottomRight: Radius.circular(32),
               ),
-        boxShadow: isMobile
-            ? const []
-            : [
-                BoxShadow(
-                  color: AppColors.adminPrimary.withValues(
-                    alpha: 0.16,
-                  ),
-                  blurRadius: 24,
-                  offset: const Offset(5, 0),
-                ),
-              ],
       ),
       padding: EdgeInsets.fromLTRB(
-        16,
-        isMobile ? 20 : 24,
+        isMobile ? 16 : 12,
+        isMobile ? 20 : 18,
         isMobile ? 16 : 0,
-        20,
+        16,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,24 +361,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               ],
             ),
           ),
-          const SizedBox(height: 38),
-          Padding(
-            padding: const EdgeInsets.only(
-              left: 17,
-              bottom: 10,
-            ),
-            child: Text(
-              'MENU',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.0,
-                color: Colors.white.withValues(
-                  alpha: 0.55,
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: 18),
           _sidebarItem(
             Icons.dashboard_outlined,
             'Dashboard',
@@ -702,12 +684,12 @@ class _OsasDashboardState extends State<OsasDashboard> {
       onRefresh: _loadDashboardStats,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildDashboardHeader(isMobile: false),
-            const SizedBox(height: 22),
+            const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, constraints) {
                 final maxWidth = constraints.maxWidth;
@@ -733,7 +715,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 );
               },
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
                 final useTwoColumns = constraints.maxWidth >= 900;
@@ -742,7 +724,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   return Column(
                     children: [
                       _buildRecentApplicantsPanel(),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       _buildApplicantStatusPanel(),
                     ],
                   );
@@ -755,7 +737,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                       flex: 6,
                       child: _buildRecentApplicantsPanel(),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 10),
                     Expanded(
                       flex: 4,
                       child: _buildApplicantStatusPanel(),
@@ -764,7 +746,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 );
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             _buildQuickActionsPanel(),
           ],
         ),
@@ -1469,77 +1451,137 @@ class _OsasDashboardState extends State<OsasDashboard> {
   Widget _buildDashboardHeader({
     required bool isMobile,
   }) {
-    return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Dashboard',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.adminText,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Overview of admissions activity, applicants, and examination processes.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color:
-                      AppColors.adminTextMuted,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(
+        minHeight: isMobile ? 112 : 124,
+      ),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.adminPrimary,
+            Color(0xFF7A001F),
+          ],
         ),
-        if (!isMobile) ...[
-          const SizedBox(width: 20),
-          Container(
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.adminSurface,
-              border: Border.all(
-                color:
-                    AppColors.adminBorder,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -26,
+            top: -42,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.055),
               ),
-              borderRadius:
-                  BorderRadius.circular(14),
+            ),
+          ),
+          Positioned(
+            right: 72,
+            bottom: -66,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.035),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 20,
+              vertical: isMobile ? 15 : 17,
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  color:
-                      AppColors.adminPrimary,
-                  size: 19,
-                ),
-                const SizedBox(width: 9),
-                Text(
-                  _formatCurrentDate(),
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color:
-                        AppColors.adminText,
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'OFFICE OF STUDENT AFFAIRS AND SERVICES',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isMobile ? 9.5 : 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: Colors.white.withValues(alpha: 0.72),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Admission Dashboard',
+                        style: TextStyle(
+                          fontSize: isMobile ? 22 : 28,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          height: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Welcome, ${widget.username}. Monitor applicants, exams, verification, and results in one place.',
+                        maxLines: isMobile ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isMobile ? 10.5 : 11.5,
+                          height: 1.35,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                if (!isMobile) ...[
+                  const SizedBox(width: 18),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatCurrentDate(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 
@@ -1548,9 +1590,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }) {
     return Container(
       constraints: const BoxConstraints(
-        minHeight: 112,
+        minHeight: 90,
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: stat.backgroundColor,
         border: Border.all(
@@ -1572,8 +1614,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               color: stat.iconBackground,
               borderRadius:
@@ -1581,7 +1623,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             ),
             child: Icon(
               stat.icon,
-              size: 23,
+              size: 21,
               color: stat.iconColor,
             ),
           ),
@@ -1646,9 +1688,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       trailing: TextButton.icon(
         onPressed: () {
           setState(() {
-            _selectedMenu = _isMobilePlatform
-                ? 'Applicant Verification'
-                : 'Admission Applications';
+            _selectedMenu = 'Applicant Verification';
           });
         },
         icon: const Text(
@@ -1894,15 +1934,15 @@ class _OsasDashboardState extends State<OsasDashboard> {
               Expanded(
                 flex: 5,
                 child: SizedBox(
-                  height: 190,
+                  height: 168,
                   child: Stack(
                     alignment:
                         Alignment.center,
                     children: [
                       CustomPaint(
                         size: const Size(
-                          170,
-                          170,
+                          150,
+                          150,
                         ),
                         painter:
                             _OsasDonutPainter(
@@ -2069,7 +2109,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             ),
             _OsasActionData(
               icon: Icons.bar_chart_outlined,
-              title: 'View Applicant Results',
+              title: 'View Results',
               subtitle:
                   'Check scores, stanines, and qualification results',
               targetMenu: 'Applicant Results',
@@ -2080,7 +2120,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
         : [
             _OsasActionData(
               icon: Icons.assignment_outlined,
-              title: 'Manage Admission Exams',
+              title: 'Manage Exams',
               subtitle:
                   'Create and manage entrance examinations',
               targetMenu: 'Admission Exams',
@@ -2107,7 +2147,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             ),
             _OsasActionData(
               icon: Icons.bar_chart_outlined,
-              title: 'View Applicant Results',
+              title: 'View Results',
               subtitle:
                   'Check applicant results and qualifications',
               targetMenu: 'Applicant Results',
@@ -2273,7 +2313,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.adminSurface,
         border: Border.all(
@@ -2355,7 +2395,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 trailing,
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 9),
           child,
         ],
       ),
@@ -2366,13 +2406,13 @@ class _OsasDashboardState extends State<OsasDashboard> {
     IconData icon,
     String label,
   ) {
-    final isSelected =
-        _selectedMenu == label;
+    final isSelected = _selectedMenu == label;
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return Padding(
-      padding:
-          const EdgeInsets.only(
-        bottom: 7,
+      padding: EdgeInsets.only(
+        left: isMobile ? 0 : 6,
+        bottom: 4,
       ),
       child: Material(
         color: Colors.transparent,
@@ -2386,89 +2426,131 @@ class _OsasDashboardState extends State<OsasDashboard> {
               _loadDashboardStats();
             }
 
-            final isMobile =
-                MediaQuery.of(context)
-                        .size
-                        .width <
-                    700;
-
-            if (isMobile &&
-                Navigator.of(context)
-                    .canPop()) {
+            if (isMobile && Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
             }
           },
-          borderRadius:
-              BorderRadius.circular(30),
-          child: AnimatedContainer(
-            duration:
-                const Duration(
-              milliseconds: 230,
-            ),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 13,
-            ),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? Colors.white
-                  : Colors.transparent,
-              borderRadius:
-                  BorderRadius.circular(30),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: Colors.black
-                            .withValues(
-                          alpha: 0.08,
-                        ),
-                        blurRadius: 14,
-                        offset:
-                            const Offset(
-                          0,
-                          5,
-                        ),
-                      ),
-                    ]
-                  : const [],
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: isSelected
-                      ? AppColors
-                          .adminPrimary
-                      : Colors.white
-                          .withValues(
-                          alpha: 0.88,
-                        ),
+          borderRadius: isMobile
+              ? BorderRadius.circular(14)
+              : const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  bottomLeft: Radius.circular(24),
                 ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight:
-                          isSelected
-                              ? FontWeight
-                                  .w800
-                              : FontWeight
-                                  .w600,
-                      color: isSelected
-                          ? AppColors
-                              .adminPrimary
-                          : Colors.white
-                              .withValues(
-                              alpha:
-                                  0.88,
+          child: SizedBox(
+            height: 44,
+            width: double.infinity,
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    end: isSelected ? 1.0 : 0.0,
+                  ),
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: value,
+                        heightFactor: 1,
+                        alignment: Alignment.centerRight,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isMobile
+                          ? Colors.white
+                          : AppColors.adminBackground,
+                      borderRadius: isMobile
+                          ? BorderRadius.circular(14)
+                          : const BorderRadius.only(
+                              topLeft: Radius.circular(24),
+                              bottomLeft: Radius.circular(24),
                             ),
                     ),
+                  ),
+                ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    top: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: isSelected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _SidebarConcaveCornerPainter(
+                            isTop: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    bottom: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: isSelected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _SidebarConcaveCornerPainter(
+                            isTop: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(
+                          end: isSelected
+                              ? AppColors.adminPrimary
+                              : Colors.white.withValues(alpha: 0.88),
+                        ),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (context, color, _) {
+                          return Icon(
+                            icon,
+                            size: 19,
+                            color: color,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.adminPrimary
+                                : Colors.white.withValues(alpha: 0.88),
+                          ),
+                          child: Text(
+                            _menuDisplayLabel(label),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -2477,6 +2559,10 @@ class _OsasDashboardState extends State<OsasDashboard> {
         ),
       ),
     );
+  }
+
+  String _menuDisplayLabel(String menuKey) {
+    return menuKey;
   }
 
   String _formatCurrentDate() {
@@ -2758,3 +2844,58 @@ class _OsasDonutPainter extends CustomPainter {
             backgroundColor;
   }
 }
+
+class _SidebarConcaveCornerPainter extends CustomPainter {
+  final bool isTop;
+
+  const _SidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.adminBackground
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    if (isTop) {
+      // White cut-out above the active tab. This makes the maroon area
+      // look like it has a rounded bottom-right corner.
+      path
+        ..moveTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          0,
+        )
+        ..close();
+    } else {
+      // White cut-out below the active tab. This makes the maroon area
+      // look like it has a rounded top-right corner.
+      path
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          0,
+          0,
+          0,
+        )
+        ..close();
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SidebarConcaveCornerPainter oldDelegate) {
+    return oldDelegate.isTop != isTop;
+  }
+}
+
