@@ -21,6 +21,7 @@ from .models import (
     # Academic
     AcademicTest,
     AcademicBloomBlueprint,
+    AcademicQuestionBankItem,
     AcademicQuestion,
     AcademicTestSchedule,
     AcademicTestParticipant,
@@ -1566,6 +1567,7 @@ class AcademicTestSerializer(
 
             'title',
             'description',
+            'exam_mode',
 
             'qualifying_score',
 
@@ -1763,6 +1765,118 @@ class AcademicBloomBlueprintSerializer(
 
 
 # =========================================================
+# ACADEMIC QUESTION BANK
+# =========================================================
+
+class AcademicQuestionBankItemSerializer(serializers.ModelSerializer):
+    subject_code = serializers.CharField(
+        source='subject.code',
+        read_only=True,
+    )
+    subject_name = serializers.CharField(
+        source='subject.name',
+        read_only=True,
+    )
+    bloom_label = serializers.CharField(
+        source='get_bloom_level_display',
+        read_only=True,
+    )
+    difficulty_label = serializers.CharField(
+        source='get_difficulty_display',
+        read_only=True,
+    )
+    usage_label = serializers.CharField(
+        source='get_usage_type_display',
+        read_only=True,
+    )
+
+    class Meta:
+        model = AcademicQuestionBankItem
+        fields = [
+            'id',
+            'subject',
+            'subject_code',
+            'subject_name',
+            'question_text',
+            'choice_a',
+            'choice_b',
+            'choice_c',
+            'choice_d',
+            'correct_answer',
+            'topic',
+            'difficulty',
+            'difficulty_label',
+            'usage_type',
+            'usage_label',
+            'bloom_level',
+            'bloom_label',
+            'bloom_confidence',
+            'source_reference',
+            'rationale',
+            'is_active',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = [
+            'id',
+            'subject',
+            'subject_code',
+            'subject_name',
+            'bloom_level',
+            'bloom_label',
+            'bloom_confidence',
+            'difficulty_label',
+            'usage_label',
+            'created_at',
+            'updated_at',
+        ]
+
+    def validate_correct_answer(self, value):
+        value = str(value or '').strip().upper()
+        if value not in {'A', 'B', 'C', 'D'}:
+            raise serializers.ValidationError(
+                'Correct answer must be A, B, C, or D.'
+            )
+        return value
+
+    def validate(self, attrs):
+        for field_name in [
+            'question_text',
+            'choice_a',
+            'choice_b',
+            'choice_c',
+            'choice_d',
+        ]:
+            value = attrs.get(
+                field_name,
+                getattr(self.instance, field_name, '') if self.instance else '',
+            )
+            if not str(value or '').strip():
+                raise serializers.ValidationError({
+                    field_name: 'This field is required.'
+                })
+        return attrs
+
+    def create(self, validated_data):
+        classification = classify_bloom_question(
+            validated_data.get('question_text', '')
+        )
+        validated_data['bloom_level'] = classification['level']
+        validated_data['bloom_confidence'] = classification['confidence']
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        question_text = validated_data.get(
+            'question_text',
+            instance.question_text,
+        )
+        classification = classify_bloom_question(question_text)
+        validated_data['bloom_level'] = classification['level']
+        validated_data['bloom_confidence'] = classification['confidence']
+        return super().update(instance, validated_data)
+
+
+# =========================================================
 # ACADEMIC QUESTION
 # =========================================================
 
@@ -1784,6 +1898,7 @@ class AcademicQuestionSerializer(
             'section',
             'test',
             'test_title',
+            'source_bank_item',
 
             'question_text',
 
@@ -1803,6 +1918,7 @@ class AcademicQuestionSerializer(
         read_only_fields = [
             'id',
             'test_title',
+            'source_bank_item',
 
             # Automatically assigned by EvalSmart.
             'bloom_level',

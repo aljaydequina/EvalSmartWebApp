@@ -17,6 +17,12 @@ MIN_MARK_MARGIN = 0.16
 # coordinates after the photographed page has been perspective corrected.
 BUBBLE_SNAP_DISTANCE = 18.0
 
+# A page must align with enough printed bubble centres before any answers are
+# accepted. This prevents a wrong DAT page, a sideways/upside-down sheet, or a
+# badly cropped/blurred capture from being treated as a valid scan.
+MIN_TEMPLATE_MATCH = 0.70
+MIN_PAGE_MATCH_MARGIN = 0.08
+
 
 class StandardizedOMRScanError(Exception):
     def __init__(self, message, code='STANDARDIZED_SCAN_ERROR'):
@@ -86,20 +92,20 @@ DAT_LEVEL_2_FORM_C = {
             _grid_block(34, 7, (1049, 1071, 1093, 1115, 1138), 214, 22.3),
         ]),
         _section('Numerical Reasoning', 1, [
-            _grid_block(1, 5, (250, 273, 296, 319, 343), 377, 23.7),
-            _grid_block(6, 7, (411, 434, 458, 480, 504), 357, 23.5),
-            _grid_block(13, 7, (571, 594, 617, 639, 663), 361, 23.5),
-            _grid_block(20, 7, (731, 754, 777, 800, 824), 365, 23.4),
-            _grid_block(27, 7, (893, 916, 939, 961, 985), 369, 23.3),
-            _grid_block(34, 7, (1050, 1072, 1095, 1116, 1139), 373, 23.2),
+            _grid_block(1, 5, (250, 273, 296, 319, 343), 425.6, 23.3),
+            _grid_block(6, 7, (411, 434, 458, 480, 504), 381.8, 23.4),
+            _grid_block(13, 7, (571, 594, 617, 639, 663), 385.1, 23.5),
+            _grid_block(20, 7, (731, 754, 777, 800, 824), 388.0, 23.4),
+            _grid_block(27, 7, (893, 916, 939, 961, 985), 391.1, 23.3),
+            _grid_block(34, 7, (1050, 1072, 1095, 1116, 1139), 395.2, 22.9),
         ]),
         _section('Abstract Reasoning', 1, [
-            _grid_block(1, 5, (246, 269, 293, 316, 340), 542, 23.6),
-            _grid_block(6, 7, (408, 432, 455, 478, 502), 498, 23.8),
-            _grid_block(13, 7, (569, 592, 615, 637, 661), 503, 23.8),
-            _grid_block(20, 7, (729, 752, 775, 797, 822), 506, 23.7),
-            _grid_block(27, 7, (890, 914, 937, 960, 984), 509, 23.6),
-            _grid_block(34, 7, (1049, 1072, 1095, 1117, 1141), 511, 23.5),
+            _grid_block(1, 5, (246, 269, 293, 316, 340), 613.3, 23.6),
+            _grid_block(6, 7, (408, 432, 455, 478, 502), 571.0, 23.4),
+            _grid_block(13, 7, (569, 592, 615, 637, 661), 573.7, 23.3),
+            _grid_block(20, 7, (729, 752, 775, 797, 822), 577.0, 23.3),
+            _grid_block(27, 7, (890, 914, 937, 960, 984), 578.9, 23.2),
+            _grid_block(34, 7, (1049, 1072, 1095, 1117, 1141), 580.9, 23.2),
         ]),
         _section('Perceptual Speed and Accuracy - Part 2', 1, [
             _grid_block(1, 15, (77, 101, 124, 147, 171), 797, 48.2, label_mode='position'),
@@ -128,18 +134,18 @@ DAT_LEVEL_2_FORM_C = {
             _grid_block(41, 10, (1056, 1079, 1103, 1125), 663, 23.7),
         ]),
         _section('Spelling', 2, [
-            _grid_block(1, 8, (237, 260, 282, 305), 879, 24.2),
-            _grid_block(9, 8, (442, 465, 488, 510), 878, 24.1),
-            _grid_block(17, 8, (645, 667, 689, 711), 879, 24.0),
-            _grid_block(25, 8, (852, 875, 899, 921), 878, 24.1),
-            _grid_block(33, 8, (1057, 1081, 1103, 1126), 877, 24.1),
+            _grid_block(1, 8, (237, 260, 282, 305), 998.3, 23.8),
+            _grid_block(9, 8, (442, 465, 488, 510), 998.3, 23.8),
+            _grid_block(17, 8, (645, 667, 689, 711), 998.3, 23.8),
+            _grid_block(25, 8, (852, 875, 899, 921), 998.3, 23.8),
+            _grid_block(33, 8, (1057, 1081, 1103, 1126), 998.3, 23.8),
         ]),
         _section('Language Usage', 2, [
-            _grid_block(1, 8, (260, 283, 306, 329, 353), 1120, 23.8),
-            _grid_block(9, 8, (466, 489, 512, 526, 549), 1117, 24.0),
-            _grid_block(17, 8, (668, 692, 712, 720, 744), 1117, 24.0),
-            _grid_block(25, 8, (854, 877, 900, 923, 946), 1117, 24.0),
-            _grid_block(33, 8, (1060, 1082, 1105, 1128, 1151), 1116, 24.0),
+            _grid_block(1, 8, (263, 285, 308, 330, 354), 1285.2, 23.8),
+            _grid_block(9, 8, (458, 480, 503, 525, 549), 1285.2, 23.8),
+            _grid_block(17, 8, (654, 676, 699, 721, 744), 1285.2, 23.8),
+            _grid_block(25, 8, (847, 870, 893, 915, 939), 1285.2, 23.8),
+            _grid_block(33, 8, (1041, 1062, 1085, 1107, 1130), 1285.2, 23.8),
         ]),
     ],
 }
@@ -232,6 +238,11 @@ def _paper_mask(image):
         0.5,
     )
 
+    # OpenCV k-means uses a random initializer. Without a fixed seed the
+    # exact same captured sheet can occasionally produce a different paper
+    # mask and therefore a different perspective warp. Keep this deterministic
+    # so repeated scans of the same image align the same way.
+    cv2.setRNGSeed(11)
     _, labels_flat, _ = cv2.kmeans(
         samples,
         5,
@@ -609,6 +620,38 @@ def _read_choice(gray, centres, item_number, xs, y, label_mode):
     }
 
 
+def _template_match_for_page(centres, template, page_number):
+    total_expected = 0
+    total_snapped = 0
+
+    for section in template['sections']:
+        if section['page_number'] != page_number:
+            continue
+
+        for block in section['blocks']:
+            for offset in range(block['count']):
+                y = block['y_start'] + (offset * block['y_step'])
+                for x in block['xs']:
+                    _, _, snapped = _snap_bubble_centre(x, y, centres)
+                    total_expected += 1
+                    total_snapped += int(snapped)
+
+    if total_expected <= 0:
+        return 0.0
+
+    return float(total_snapped / total_expected)
+
+
+def _detect_standardized_page(centres, template):
+    matches = {
+        page: _template_match_for_page(centres, template, page)
+        for page in range(1, int(template['page_count']) + 1)
+    }
+
+    detected_page = max(matches, key=matches.get)
+    return detected_page, matches
+
+
 def scan_standardized_omr_page(
     image_bytes,
     *,
@@ -642,6 +685,46 @@ def scan_standardized_omr_page(
     warped = _warp_document(image)
     gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
     centres = _detect_bubble_centres(gray)
+
+    detected_page, page_matches = _detect_standardized_page(
+        centres,
+        template,
+    )
+    detected_match = page_matches.get(detected_page, 0.0)
+    requested_match = page_matches.get(page_number, 0.0)
+
+    if detected_match < MIN_TEMPLATE_MATCH:
+        raise StandardizedOMRScanError(
+            (
+                'The answer sheet could not be matched reliably. Keep the '
+                'complete page visible, upright in portrait orientation, '
+                'and retake the image in good lighting.'
+            ),
+            code='LOW_TEMPLATE_MATCH',
+        )
+
+    if (
+        detected_page != page_number
+        and (detected_match - requested_match) >= MIN_PAGE_MATCH_MARGIN
+    ):
+        raise StandardizedOMRScanError(
+            (
+                f'This appears to be Page {detected_page}, not Page '
+                f'{page_number}. Scan the correct page upright in portrait '
+                'orientation.'
+            ),
+            code='WRONG_STANDARDIZED_PAGE',
+        )
+
+    if requested_match < MIN_TEMPLATE_MATCH:
+        raise StandardizedOMRScanError(
+            (
+                f'Page {page_number} does not match the standardized '
+                'template closely enough. Keep all four paper corners '
+                'visible and retake the image.'
+            ),
+            code='LOW_TEMPLATE_MATCH',
+        )
 
     section_results = []
     all_issues = []
@@ -702,19 +785,15 @@ def scan_standardized_omr_page(
         else 0.0
     )
 
-    # A very low snap ratio usually means the wrong page/template was selected
-    # or the photograph was too blurred/cropped for reliable reading.
-    if snap_ratio < 0.45:
-        all_issues.insert(0, {
-            'section': None,
-            'item': None,
-            'status': 'LOW_TEMPLATE_MATCH',
-        })
-
     return {
         'template_code': template['code'],
         'template_name': template['name'],
         'page_number': page_number,
+        'detected_page_number': detected_page,
+        'page_matches': {
+            str(page): round(match, 3)
+            for page, match in page_matches.items()
+        },
         'total_pages': template['page_count'],
         'item_count_on_page': total_items,
         'template_match': round(snap_ratio, 3),

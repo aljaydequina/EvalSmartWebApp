@@ -179,6 +179,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       _enrolledStudents = [];
       _availableStudents = [];
       _tests = [];
+      _questionBank = [];
     });
   }
 
@@ -203,6 +204,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
     if (tab == 'Tests') {
       _loadTests(subjectId);
+    }
+
+    if (tab == 'Question Bank') {
+      _loadQuestionBank(subjectId);
     }
   }
 
@@ -2103,8 +2108,18 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             ),
           ),
 
-          const SizedBox(
-            height: 18,
+          const SizedBox(height: 28),
+
+          Row(
+            children: [
+              _subjectTab('Overview', Icons.dashboard_outlined),
+
+              _subjectTab('Students', Icons.people_outline),
+
+              _subjectTab('Tests', Icons.assignment_outlined),
+
+              _subjectTab('Question Bank', Icons.inventory_2_outlined),
+            ],
           ),
 
           Container(
@@ -2160,34 +2175,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             height: 22,
           ),
 
-          AnimatedSwitcher(
-            duration: const Duration(
-              milliseconds: 220,
-            ),
-            switchInCurve:
-                Curves.easeOutCubic,
-            switchOutCurve:
-                Curves.easeInCubic,
-            child: KeyedSubtree(
-              key: ValueKey<String>(
-                _selectedSubjectTab,
-              ),
-              child:
-                  _selectedSubjectTab ==
-                          'Overview'
-                      ? _buildOverview(
-                          subject,
-                        )
-                      : _selectedSubjectTab ==
-                              'Students'
-                          ? _buildStudents(
-                              subject,
-                            )
-                          : _buildTests(
-                              subject,
-                            ),
-            ),
-          ),
+          if (_selectedSubjectTab == 'Overview') _buildOverview(subject),
+
+          if (_selectedSubjectTab == 'Students') _buildStudents(subject),
+
+          if (_selectedSubjectTab == 'Tests') _buildTests(subject),
+
+          if (_selectedSubjectTab == 'Question Bank')
+            _buildQuestionBank(subject),
         ],
       ),
     );

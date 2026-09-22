@@ -429,31 +429,49 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 28,
-        isMobile ? 16 : 24,
-        isMobile ? 16 : 28,
-        isMobile ? 24 : 32,
+        16,
+        isMobile ? 16 : 12,
+        16,
+        isMobile ? 24 : 18,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Account Settings',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.adminText,
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 20,
+              vertical: isMobile ? 16 : 18,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.adminPrimary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Account Settings',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Manage your profile information, security, and school branding.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Color(0xFFD9C2C8),
+                  ),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 4),
-
-          const Text(
-            'Manage your profile information and account security.',
-            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
-          ),
-
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
 
           LayoutBuilder(
             builder: (context, constraints) {
@@ -478,7 +496,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                           : _buildProfileInformation(username, email),
                     ),
 
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
 
                     _settingsCard(
                       title: 'Security',
@@ -514,7 +532,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                     ),
                   ),
 
-                  const SizedBox(width: 18),
+                  const SizedBox(width: 14),
 
                   Expanded(
                     flex: 2,
@@ -531,7 +549,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
           ),
 
           if (!_isMobilePlatform) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             _settingsCard(
               title: 'School Branding',
               subtitle:

@@ -400,6 +400,158 @@ class InstructorService {
   }
 
   // =========================================================
+  // QUESTION BANK
+  // =========================================================
+
+  static Future<List<Map<String, dynamic>>> getQuestionBank({
+    required String token,
+    required int subjectId,
+  }) async {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/exams/academic/subjects/$subjectId/question-bank/',
+      ),
+      headers: _headers(token),
+    );
+
+    if (response.statusCode == 200) {
+      return _decodeList(response);
+    }
+
+    throw Exception(
+      _getErrorMessage(response, 'Failed to load the Question Bank.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> createQuestionBankItem({
+    required String token,
+    required int subjectId,
+    required String questionText,
+    required String choiceA,
+    required String choiceB,
+    required String choiceC,
+    required String choiceD,
+    required String correctAnswer,
+    required String difficulty,
+    required String usageType,
+    String topic = '',
+    String sourceReference = '',
+    String rationale = '',
+  }) async {
+    final response = await http.post(
+      Uri.parse(
+        '$baseUrl/exams/academic/subjects/$subjectId/question-bank/',
+      ),
+      headers: _headers(token),
+      body: jsonEncode({
+        'question_text': questionText,
+        'choice_a': choiceA,
+        'choice_b': choiceB,
+        'choice_c': choiceC,
+        'choice_d': choiceD,
+        'correct_answer': correctAnswer,
+        'difficulty': difficulty,
+        'usage_type': usageType,
+        'topic': topic,
+        'source_reference': sourceReference,
+        'rationale': rationale,
+        'is_active': true,
+      }),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    throw Exception(
+      _getErrorMessage(response, 'Failed to save the question.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> updateQuestionBankItem({
+    required String token,
+    required int itemId,
+    required String questionText,
+    required String choiceA,
+    required String choiceB,
+    required String choiceC,
+    required String choiceD,
+    required String correctAnswer,
+    required String difficulty,
+    required String usageType,
+    String topic = '',
+    String sourceReference = '',
+    String rationale = '',
+  }) async {
+    final response = await http.patch(
+      Uri.parse('$baseUrl/exams/academic/question-bank/$itemId/'),
+      headers: _headers(token),
+      body: jsonEncode({
+        'question_text': questionText,
+        'choice_a': choiceA,
+        'choice_b': choiceB,
+        'choice_c': choiceC,
+        'choice_d': choiceD,
+        'correct_answer': correctAnswer,
+        'difficulty': difficulty,
+        'usage_type': usageType,
+        'topic': topic,
+        'source_reference': sourceReference,
+        'rationale': rationale,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    throw Exception(
+      _getErrorMessage(response, 'Failed to update the question.'),
+    );
+  }
+
+  static Future<void> deleteQuestionBankItem({
+    required String token,
+    required int itemId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/exams/academic/question-bank/$itemId/'),
+      headers: _headers(token),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
+    }
+
+    throw Exception(
+      _getErrorMessage(response, 'Failed to delete the question.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> addQuestionBankItemsToTest({
+    required String token,
+    required int testId,
+    required List<int> questionBankIds,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/exams/academic/tests/$testId/question-bank/add/'),
+      headers: _headers(token),
+      body: jsonEncode({'question_bank_ids': questionBankIds}),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    throw Exception(
+      _getErrorMessage(
+        response,
+        'Failed to add Question Bank items to the test.',
+      ),
+    );
+  }
+
+  // =========================================================
   // GET TESTS OF SUBJECT
   // =========================================================
 
@@ -435,6 +587,7 @@ class InstructorService {
     required String title,
     required String description,
     required int qualifyingScore,
+    required String examMode,
     DateTime? startDate,
     DateTime? endDate,
   }) async {
@@ -451,6 +604,8 @@ class InstructorService {
         'title': title,
 
         'description': description,
+
+        'exam_mode': examMode,
 
         'qualifying_score': qualifyingScore,
 
@@ -504,6 +659,7 @@ class InstructorService {
     String? title,
     String? description,
     int? qualifyingScore,
+    String? examMode,
     DateTime? startDate,
     DateTime? endDate,
     bool? isActive,
@@ -520,6 +676,10 @@ class InstructorService {
 
     if (qualifyingScore != null) {
       data['qualifying_score'] = qualifyingScore;
+    }
+
+    if (examMode != null) {
+      data['exam_mode'] = examMode;
     }
 
     if (startDate != null) {

@@ -64,6 +64,7 @@ from .models import (
     # Academic
     AcademicTest,
     AcademicBloomBlueprint,
+    AcademicQuestionBankItem,
     AcademicQuestion,
     AcademicTestSchedule,
     AcademicTestParticipant,
@@ -89,6 +90,7 @@ from .serializers import (
     # Academic
     AcademicTestSerializer,
     AcademicBloomBlueprintSerializer,
+    AcademicQuestionBankItemSerializer,
     AcademicQuestionSerializer,
     AcademicTestScheduleSerializer,
     AcademicTestParticipantSerializer,
@@ -3701,6 +3703,193 @@ def _student_already_in_test_batch(
 
 
 # =========================================================
+# QUESTION BANK
+# =========================================================
+
+class AcademicQuestionBankListCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, subject_id):
+        subject = _get_instructor_subject(request.user, subject_id)
+        if subject is None:
+            return Response(
+                {'error': 'Subject not found or not assigned to you.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        queryset = AcademicQuestionBankItem.objects.filter(
+            subject=subject,
+            created_by=request.user,
+        ).select_related('subject')
+
+        usage_type = str(request.query_params.get('usage_type') or '').strip().upper()
+        difficulty = str(request.query_params.get('difficulty') or '').strip().upper()
+        bloom_level = str(request.query_params.get('bloom_level') or '').strip().upper()
+        topic = str(request.query_params.get('topic') or '').strip()
+        search = str(request.query_params.get('search') or '').strip()
+
+        if usage_type:
+            queryset = queryset.filter(usage_type=usage_type)
+        if difficulty:
+            queryset = queryset.filter(difficulty=difficulty)
+        if bloom_level:
+            queryset = queryset.filter(bloom_level=bloom_level)
+        if topic:
+            queryset = queryset.filter(topic__icontains=topic)
+        if search:
+            queryset = queryset.filter(
+                models.Q(question_text__icontains=search)
+                | models.Q(topic__icontains=search)
+                | models.Q(source_reference__icontains=search)
+            )
+
+        return Response(
+            AcademicQuestionBankItemSerializer(queryset, many=True).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request, subject_id):
+        subject = _get_instructor_subject(request.user, subject_id)
+        if subject is None:
+            return Response(
+                {'error': 'Subject not found or not assigned to you.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = AcademicQuestionBankItemSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        item = serializer.save(subject=subject, created_by=request.user)
+        return Response(
+            AcademicQuestionBankItemSerializer(item).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AcademicQuestionBankDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _get_item(self, request, item_id):
+        if request.user.role != User.Role.INSTRUCTOR:
+            return None
+        try:
+            return AcademicQuestionBankItem.objects.select_related('subject').get(
+                id=item_id,
+                created_by=request.user,
+                subject__instructor=request.user,
+            )
+        except AcademicQuestionBankItem.DoesNotExist:
+            return None
+
+    def patch(self, request, item_id):
+        item = self._get_item(request, item_id)
+        if item is None:
+            return Response({'error': 'Question bank item not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = AcademicQuestionBankItemSerializer(
+            item,
+            data=request.data,
+            partial=True,
+        )
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, item_id):
+        item = self._get_item(request, item_id)
+        if item is None:
+            return Response({'error': 'Question bank item not found.'}, status=status.HTTP_404_NOT_FOUND)
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AcademicQuestionBankAddToTestView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, test_id):
+        test = _get_instructor_test(request.user, test_id)
+        if test is None:
+            return Response({'error': 'Test not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        raw_ids = request.data.get('question_bank_ids', [])
+        if not isinstance(raw_ids, list) or not raw_ids:
+            return Response(
+                {'error': 'Select at least one question from the Question Bank.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            item_ids = [int(value) for value in raw_ids]
+        except (TypeError, ValueError):
+            return Response({'error': 'Invalid question selection.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        allowed_usage = (
+            [AcademicQuestionBankItem.UsageType.BOARD_PRACTICE, AcademicQuestionBankItem.UsageType.BOTH]
+            if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE
+            else [AcademicQuestionBankItem.UsageType.REGULAR, AcademicQuestionBankItem.UsageType.BOTH]
+        )
+
+        items = list(
+            AcademicQuestionBankItem.objects.filter(
+                id__in=item_ids,
+                subject=test.subject,
+                created_by=request.user,
+                is_active=True,
+                usage_type__in=allowed_usage,
+            )
+        )
+
+        if len(items) != len(set(item_ids)):
+            return Response(
+                {'error': 'One or more selected questions are unavailable for this exam type.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        existing_bank_ids = set(
+            test.questions.exclude(source_bank_item=None).values_list('source_bank_item_id', flat=True)
+        )
+        items = [item for item in items if item.id not in existing_bank_ids]
+
+        if not items:
+            return Response(
+                {'error': 'The selected questions are already in this test.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        last_order = test.questions.order_by('-order').values_list('order', flat=True).first() or 0
+        new_questions = []
+        for offset, item in enumerate(items, start=1):
+            new_questions.append(
+                AcademicQuestion(
+                    test=test,
+                    source_bank_item=item,
+                    question_text=item.question_text,
+                    choice_a=item.choice_a,
+                    choice_b=item.choice_b,
+                    choice_c=item.choice_c,
+                    choice_d=item.choice_d,
+                    correct_answer=item.correct_answer,
+                    bloom_level=item.bloom_level,
+                    bloom_confidence=item.bloom_confidence,
+                    order=last_order + offset,
+                )
+            )
+
+        AcademicQuestion.objects.bulk_create(new_questions)
+        questions = test.questions.all().order_by('order')
+
+        return Response(
+            {
+                'added_count': len(new_questions),
+                'questions': AcademicQuestionSerializer(questions, many=True).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+# =========================================================
 # TEST LIST / CREATE
 # =========================================================
 
@@ -5664,10 +5853,16 @@ def _draw_academic_student_page(
         12,
     )
 
+    exam_heading = (
+        'BOARD EXAM PRACTICE'
+        if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE
+        else 'ACADEMIC EXAMINATION'
+    )
+
     pdf.drawCentredString(
         width / 2,
         height - 65,
-        'ACADEMIC EXAMINATION',
+        exam_heading,
     )
 
     pdf.setFont(
@@ -5862,6 +6057,49 @@ class GenerateAcademicPaperView(
                     .HTTP_404_NOT_FOUND
                 ),
             )
+
+        if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE:
+            blueprint_rows = list(
+                AcademicBloomBlueprint.objects.filter(test=test)
+            )
+
+            total_target = sum(row.target_count for row in blueprint_rows)
+            actual_counts = {
+                row['bloom_level']: row['total']
+                for row in (
+                    test.questions
+                    .values('bloom_level')
+                    .annotate(total=Count('id'))
+                )
+            }
+
+            incomplete_levels = [
+                row.get_bloom_level_display()
+                for row in blueprint_rows
+                if actual_counts.get(row.bloom_level, 0) < row.target_count
+            ]
+
+            if total_target <= 0:
+                return Response(
+                    {
+                        'error': (
+                            "Set the Bloom's Taxonomy blueprint before generating a board exam practice paper."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if incomplete_levels:
+                return Response(
+                    {
+                        'error': (
+                            'Board exam practice blueprint is incomplete for: '
+                            + ', '.join(incomplete_levels)
+                            + '.'
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         questions = list(
             test.questions

@@ -12,6 +12,7 @@ part 'parts/instructor_dashboard_state.dart';
 part 'subjects/instructor_subjects.dart';
 part 'exams/instructor_exams.dart';
 part 'questions/instructor_questions.dart';
+part 'question_bank/instructor_question_bank.dart';
 part 'bloom/instructor_bloom.dart';
 part 'schedules/instructor_schedules.dart';
 part 'navigation/instructor_navigation.dart';

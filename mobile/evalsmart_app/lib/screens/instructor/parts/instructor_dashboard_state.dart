@@ -15,6 +15,8 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
 
   bool _isLoadingTests = false;
   bool _isCreatingTest = false;
+  bool _isLoadingQuestionBank = false;
+
 
   // Dashboard-only test summary state.
   bool _isLoadingDashboardTests = false;
@@ -26,6 +28,7 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   List<Map<String, dynamic>> _enrolledStudents = [];
   List<Map<String, dynamic>> _availableStudents = [];
   List<Map<String, dynamic>> _tests = [];
+  List<Map<String, dynamic>> _questionBank = [];
 
   // Tests from all Instructor subjects for the
   // Upcoming Activities panel.

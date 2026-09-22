@@ -367,54 +367,15 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   // TEST CARD / DROPDOWN
   // =========================================================
 
-  Widget _testCard(
-    Map<String, dynamic> test,
-  ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
-    const darkText =
-        Color(0xFF1F2937);
-    const mutedText =
-        Color(0xFF667085);
-    const border =
-        Color(0xFFE5E7EB);
-
-    final testId =
-        _toInt(test['id']);
-
-    final title =
-        test['title']?.toString() ??
-            'Untitled Test';
-
-    final description =
-        test['description']
-                ?.toString() ??
-            '';
-
-    final score =
-        test['qualifying_score']
-                ?.toString() ??
-            '0';
-
-    final questionCount =
-        test['question_count']
-                ?.toString() ??
-            '0';
-
-    final scheduleCount =
-        test['schedule_count']
-                ?.toString() ??
-            '0';
-
-    final startDate =
-        test['start_date']
-            ?.toString();
-
-    final endDate =
-        test['end_date']
-            ?.toString();
+  Widget _testCard(Map<String, dynamic> test) {
+    final testId = _toInt(test['id']);
+    final title = test['title']?.toString() ?? 'Untitled Test';
+    final description = test['description']?.toString() ?? '';
+    final score = test['qualifying_score']?.toString() ?? '0';
+    final questionCount = test['question_count']?.toString() ?? '0';
+    final scheduleCount = test['schedule_count']?.toString() ?? '0';
+    final startDate = test['start_date']?.toString();
+    final endDate = test['end_date']?.toString();
 
     if (testId == null) {
       return const SizedBox();
@@ -527,6 +488,14 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                 spacing: 7,
                 runSpacing: 7,
                 children: [
+                  _miniInfo(
+                    examMode == 'BOARD_PRACTICE'
+                        ? Icons.workspace_premium_outlined
+                        : Icons.school_outlined,
+                    examMode == 'BOARD_PRACTICE'
+                        ? 'Board Exam Practice'
+                        : 'Regular Exam',
+                  ),
                   _miniInfo(
                     Icons
                         .check_circle_outline_rounded,
@@ -808,9 +777,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
               test,
             ),
 
-            const SizedBox(
-              height: 18,
-            ),
+            const SizedBox(height: 22),
 
             _buildBloomTracker(
               test,
@@ -906,6 +873,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
     DateTime? startDate;
     DateTime? endDate;
+    String examMode = 'REGULAR';
     PlatformFile? questionsFile;
     bool saving = false;
 
@@ -935,6 +903,50 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                           labelText: 'Description',
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: examMode,
+                        decoration: const InputDecoration(
+                          labelText: 'Exam Type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'REGULAR',
+                            child: Text('Regular Exam'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'BOARD_PRACTICE',
+                            child: Text('Board Exam Practice'),
+                          ),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    examMode = value;
+                                  });
+                                }
+                              },
+                      ),
+                      if (examMode == 'BOARD_PRACTICE') ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryStart.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            "Board Exam Practice enables Question Bank reuse and Bloom's Taxonomy blueprint tracking.",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         controller: scoreController,
@@ -1088,6 +1100,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                               title: title,
                               description: description,
                               qualifyingScore: score,
+                              examMode: examMode,
                               startDate: startDate,
                               endDate: endDate,
                             );
@@ -1173,6 +1186,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
     DateTime? startDate = _tryParseDate(test['start_date']);
     DateTime? endDate = _tryParseDate(test['end_date']);
+    String examMode = test['exam_mode']?.toString() ?? 'REGULAR';
     PlatformFile? replacementFile;
     bool saving = false;
 
@@ -1200,6 +1214,32 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                         decoration: const InputDecoration(
                           labelText: 'Description',
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: examMode,
+                        decoration: const InputDecoration(
+                          labelText: 'Exam Type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'REGULAR',
+                            child: Text('Regular Exam'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'BOARD_PRACTICE',
+                            child: Text('Board Exam Practice'),
+                          ),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    examMode = value;
+                                  });
+                                }
+                              },
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -1346,6 +1386,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                               title: title,
                               description: description,
                               qualifyingScore: score,
+                              examMode: examMode,
                               startDate: startDate,
                               endDate: endDate,
                             );

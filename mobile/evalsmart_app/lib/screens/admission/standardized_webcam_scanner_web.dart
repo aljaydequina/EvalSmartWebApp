@@ -796,62 +796,94 @@ class _StandardizedWebcamScannerScreenState
     return ColoredBox(
       color: AppColors.adminBackground,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1220),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'OMR Scanner',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.adminText,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 18,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.adminPrimary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.document_scanner_outlined,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Scan the official standardized admission answer sheet using the dedicated external USB webcam.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.adminTextMuted,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final stacked = constraints.maxWidth < 900;
-
-                    final camera = _buildCameraCard();
-                    final controls = _buildControlCard();
-
-                    if (stacked) {
-                      return Column(
-                        children: [
-                          camera,
-                          const SizedBox(height: 18),
-                          controls,
-                        ],
-                      );
-                    }
-
-                    return Row(
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 7, child: camera),
-                        const SizedBox(width: 18),
-                        Expanded(flex: 5, child: controls),
+                        const Text(
+                          'OMR Scanner',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Scan the official standardized admission answer sheet using the external camera.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                        ),
                       ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 18),
-                _buildScannedPagesCard(),
-              ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 900;
+
+                final camera = _buildCameraCard();
+                final controls = _buildControlCard();
+
+                if (stacked) {
+                  return Column(
+                    children: [
+                      camera,
+                      const SizedBox(height: 12),
+                      controls,
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: camera),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 5, child: controls),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildScannedPagesCard(),
+          ],
         ),
       ),
     );
@@ -893,20 +925,8 @@ class _StandardizedWebcamScannerScreenState
                   else
                     _cameraPlaceholder(),
                   if (_cameraReady)
-                    IgnorePointer(
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.72),
-                              width: 2,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
+                    const IgnorePointer(
+                      child: _PortraitPaperGuide(),
                     ),
                 ],
               ),
@@ -1166,7 +1186,7 @@ class _StandardizedWebcamScannerScreenState
               ),
             ),
             child: Text(
-              'Template: $_templateName\nPosition the whole official answer sheet inside the guide before capturing.',
+              'Template: $_templateName\nPlace the answer sheet in portrait orientation. Keep all four corners inside the guide before capturing.',
               style: const TextStyle(
                 fontSize: 11,
                 color: AppColors.adminTextMuted,
@@ -1350,6 +1370,17 @@ class _StandardizedWebcamScannerScreenState
 
                 return OutlinedButton.icon(
                   onPressed: () => _reviewScannedPage(entry.key),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.adminPrimary,
+                    side: const BorderSide(color: AppColors.adminPrimary),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   icon: Icon(
                     issues == 0
                         ? Icons.check_circle_outline
@@ -1392,7 +1423,11 @@ class _StandardizedWebcamScannerScreenState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.adminPrimary,
                   foregroundColor: Colors.white,
+                  elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
             ),
@@ -1486,3 +1521,128 @@ class _StandardizedWebcamScannerScreenState
     );
   }
 }
+
+class _PortraitPaperGuide extends StatelessWidget {
+  const _PortraitPaperGuide();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const paperAspectRatio = 1200 / 1650;
+        final guideHeight = constraints.maxHeight * 0.86;
+        final guideWidth = guideHeight * paperAspectRatio;
+        final left = (constraints.maxWidth - guideWidth) / 2;
+        final top = (constraints.maxHeight - guideHeight) / 2;
+
+        return Stack(
+          children: [
+            // Dim only the area outside the portrait paper guide.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: top,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.18),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: top + guideHeight,
+              bottom: 0,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.18),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: top,
+              width: left,
+              height: guideHeight,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.18),
+              ),
+            ),
+            Positioned(
+              left: left + guideWidth,
+              right: 0,
+              top: top,
+              height: guideHeight,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.18),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              width: guideWidth,
+              height: guideHeight,
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    width: 2.2,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top + 10,
+              width: guideWidth,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.58),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'PORTRAIT',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: left + 12,
+              right: constraints.maxWidth - (left + guideWidth) + 12,
+              bottom: constraints.maxHeight - (top + guideHeight) + 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.58),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Keep all 4 corners visible',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
