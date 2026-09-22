@@ -449,110 +449,151 @@ extension _StudentSubjectsActions on _StudentDashboardState {
   }
 
   Widget _buildEnrollSubject() {
+    const primaryMaroon =
+        Color(0xFF7A0019);
+    const softMaroon =
+        Color(0xFFF8E8EC);
+    const darkText =
+        Color(0xFF1F2937);
+    const mutedText =
+        Color(0xFF667085);
+    const border =
+        Color(0xFFE5E7EB);
+
     return SingleChildScrollView(
-      padding:
-          const EdgeInsets.all(
+      padding: const EdgeInsets.fromLTRB(
         32,
+        28,
+        32,
+        40,
       ),
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
           const Text(
-            'Enroll Subject',
+            'STUDENT PORTAL',
             style: TextStyle(
-              fontSize: 25,
+              color: primaryMaroon,
+              fontSize: 10,
               fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
+                  FontWeight.w800,
+              letterSpacing: 1,
             ),
           ),
-
           const SizedBox(
             height: 6,
           ),
-
           const Text(
-            'Enter the invitation code '
-            'provided by your '
-            'instructor.',
+            'Enroll Subject',
             style: TextStyle(
-              fontSize: 14,
-              color:
-                  AppColors.textGray,
+              color: darkText,
+              fontSize: 27,
+              height: 1.1,
+              fontWeight:
+                  FontWeight.w800,
+            ),
+          ),
+          const SizedBox(
+            height: 7,
+          ),
+          const Text(
+            'Join a subject using the invitation code provided by your instructor.',
+            style: TextStyle(
+              color: mutedText,
+              fontSize: 13,
             ),
           ),
 
           const SizedBox(
-            height: 28,
+            height: 24,
           ),
 
           Container(
-            width: 680,
-            padding:
-                const EdgeInsets.all(
-              24,
+            width: double.infinity,
+            constraints: const BoxConstraints(
+              maxWidth: 760,
             ),
-            decoration:
-                BoxDecoration(
+            padding: const EdgeInsets.all(
+              22,
+            ),
+            decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(
-                color: const Color(
-                  0xFFE3E7EF,
-                ),
-              ),
               borderRadius:
-                  BorderRadius
-                      .circular(12),
+                  BorderRadius.circular(
+                14,
+              ),
+              border: Border.all(
+                color: border,
+              ),
             ),
             child: Column(
               crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
+                  CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
-                      Icons.key_outlined,
-                      color: AppColors
-                          .primaryStart,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            softMaroon,
+                        borderRadius:
+                            BorderRadius.circular(
+                          11,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons
+                            .vpn_key_rounded,
+                        color:
+                            primaryMaroon,
+                        size: 22,
+                      ),
                     ),
-                    SizedBox(
-                      width: 10,
+                    const SizedBox(
+                      width: 12,
                     ),
-                    Text(
-                      'Enter Invitation Code',
-                      style:
-                          TextStyle(
-                        fontSize: 18,
-                        fontWeight:
-                            FontWeight
-                                .bold,
-                        color: AppColors
-                            .textDark,
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Enter Invitation Code',
+                            style:
+                                TextStyle(
+                              color:
+                                  darkText,
+                              fontSize:
+                                  17,
+                              fontWeight:
+                                  FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(
+                            height: 3,
+                          ),
+                          Text(
+                            'Enter the 6-character code generated by your instructor.',
+                            style:
+                                TextStyle(
+                              color:
+                                  mutedText,
+                              fontSize:
+                                  11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
 
                 const SizedBox(
-                  height: 10,
-                ),
-
-                const Text(
-                  'Enter the 6-character '
-                  'code generated for '
-                  'your subject.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors
-                        .textGray,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 18,
+                  height: 20,
                 ),
 
                 TextField(
@@ -568,30 +609,84 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                       _handleEnroll();
                     }
                   },
+                  style:
+                      const TextStyle(
+                    color: darkText,
+                    fontSize: 14,
+                    fontWeight:
+                        FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
                   decoration:
                       InputDecoration(
                     hintText:
                         'ENTER INVITATION CODE',
+                    hintStyle:
+                        const TextStyle(
+                      color:
+                          Color(
+                        0xFF98A2B3,
+                      ),
+                      fontWeight:
+                          FontWeight.w500,
+                    ),
                     prefixIcon:
                         const Icon(
-                      Icons
-                          .vpn_key_outlined,
+                      Icons.key_rounded,
+                      color:
+                          primaryMaroon,
                     ),
                     filled: true,
                     fillColor:
-                        AppColors
-                            .background,
+                        const Color(
+                      0xFFFAFAFB,
+                    ),
+                    contentPadding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 16,
+                      vertical: 17,
+                    ),
                     border:
                         OutlineInputBorder(
                       borderRadius:
-                          BorderRadius
-                              .circular(8),
+                          BorderRadius.circular(
+                        10,
+                      ),
+                      borderSide:
+                          const BorderSide(
+                        color: border,
+                      ),
+                    ),
+                    enabledBorder:
+                        OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+                      borderSide:
+                          const BorderSide(
+                        color: border,
+                      ),
+                    ),
+                    focusedBorder:
+                        OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        10,
+                      ),
+                      borderSide:
+                          const BorderSide(
+                        color:
+                            primaryMaroon,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
 
                 const SizedBox(
-                  height: 16,
+                  height: 14,
                 ),
 
                 SizedBox(
@@ -604,65 +699,208 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         _isEnrolling
                             ? null
                             : _handleEnroll,
-                    icon: _isEnrolling
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child:
-                                CircularProgressIndicator(
-                              strokeWidth:
-                                  2,
-                              color: Colors
-                                  .white,
-                            ),
-                          )
-                        : const Icon(
-                            Icons
-                                .menu_book_outlined,
-                          ),
+                    icon:
+                        _isEnrolling
+                            ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child:
+                                    CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color:
+                                      Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons
+                                    .add_circle_outline_rounded,
+                                size: 19,
+                              ),
                     label: Text(
                       _isEnrolling
                           ? 'Enrolling...'
                           : 'Enroll Now',
                     ),
                     style:
-                        ElevatedButton
-                            .styleFrom(
+                        ElevatedButton.styleFrom(
+                      elevation: 0,
                       backgroundColor:
-                          AppColors
-                              .primaryStart,
+                          primaryMaroon,
                       foregroundColor:
                           Colors.white,
+                      shape:
+                          RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(
+                          10,
+                        ),
+                      ),
                     ),
                   ),
+                ),
+
+                const SizedBox(
+                  height: 12,
+                ),
+
+                const Row(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons
+                          .info_outline_rounded,
+                      size: 15,
+                      color:
+                          mutedText,
+                    ),
+                    SizedBox(
+                      width: 7,
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Once the code is valid, you will be added to the subject automatically.',
+                        style:
+                            TextStyle(
+                          color:
+                              mutedText,
+                          fontSize: 10,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
 
           const SizedBox(
-            height: 28,
+            height: 22,
           ),
 
-          const Text(
-            'My Enrolled Subjects',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(
+              20,
             ),
-          ),
-
-          const SizedBox(
-            height: 14,
-          ),
-
-          SizedBox(
-            width: 680,
-            child:
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius:
+                  BorderRadius.circular(
+                14,
+              ),
+              border: Border.all(
+                color: border,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            softMaroon,
+                        borderRadius:
+                            BorderRadius
+                                .circular(
+                          10,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons
+                            .menu_book_rounded,
+                        color:
+                            primaryMaroon,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(
+                      width: 12,
+                    ),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment
+                                .start,
+                        children: [
+                          Text(
+                            'My Enrolled Subjects',
+                            style:
+                                TextStyle(
+                              color:
+                                  darkText,
+                              fontSize:
+                                  17,
+                              fontWeight:
+                                  FontWeight
+                                      .w800,
+                            ),
+                          ),
+                          SizedBox(
+                            height: 3,
+                          ),
+                          Text(
+                            'Subjects you have already joined.',
+                            style:
+                                TextStyle(
+                              color:
+                                  mutedText,
+                              fontSize:
+                                  11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!_isLoadingSubjects)
+                      Container(
+                        padding:
+                            const EdgeInsets
+                                .symmetric(
+                          horizontal:
+                              10,
+                          vertical:
+                              6,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              softMaroon,
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            20,
+                          ),
+                        ),
+                        child: Text(
+                          '${_mySubjects.length} enrolled',
+                          style:
+                              const TextStyle(
+                            color:
+                                primaryMaroon,
+                            fontSize:
+                                10,
+                            fontWeight:
+                                FontWeight
+                                    .w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(
+                  height: 18,
+                ),
                 _buildSubjectsContent(),
+              ],
+            ),
           ),
         ],
       ),

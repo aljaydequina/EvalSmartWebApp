@@ -12,8 +12,15 @@ part 'navigation/student_navigation.dart';
 part 'results/student_results.dart';
 part 'exams/student_exams.dart';
 
-class StudentDashboard
-    extends StatefulWidget {
+const Color _studentPrimary = Color(0xFF7A0019);
+const Color _studentPrimaryDark = Color(0xFF5E0014);
+const Color _studentSoft = Color(0xFFF8E8EC);
+const Color _studentBackground = Color(0xFFF7F8FA);
+const Color _studentBorder = Color(0xFFE5E7EB);
+const Color _studentTextDark = Color(0xFF1F2937);
+const Color _studentTextMuted = Color(0xFF667085);
+
+class StudentDashboard extends StatefulWidget {
   final String username;
   final String token;
 
@@ -24,6 +31,5 @@ class StudentDashboard
   });
 
   @override
-  State<StudentDashboard> createState() =>
-      _StudentDashboardState();
+  State<StudentDashboard> createState() => _StudentDashboardState();
 }

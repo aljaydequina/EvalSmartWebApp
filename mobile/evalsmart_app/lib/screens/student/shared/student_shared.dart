@@ -64,7 +64,7 @@ extension _StudentSharedActions on _StudentDashboardState {
 
     return Scaffold(
       backgroundColor:
-          AppColors.background,
+          _studentBackground,
       body: SafeArea(
         child: content,
       ),
@@ -661,7 +661,7 @@ extension _StudentSharedActions on _StudentDashboardState {
               Colors.white,
           elevation: 0,
           selectedItemColor:
-              AppColors.primaryStart,
+              _studentPrimary,
           unselectedItemColor:
               AppColors.textGray,
           selectedFontSize: 11,
@@ -888,14 +888,14 @@ extension _StudentSharedActions on _StudentDashboardState {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.primaryStart.withValues(alpha: 0.09),
+        color: _studentPrimary.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         _prettyStatus(status),
         style: const TextStyle(
           fontSize: 10,
-          color: AppColors.primaryStart,
+          color: _studentPrimary,
           fontWeight: FontWeight.w700,
         ),
       ),

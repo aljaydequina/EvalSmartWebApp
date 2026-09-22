@@ -319,25 +319,19 @@ class _StudentDashboardState
   Widget build(
     BuildContext context,
   ) {
-    final isMobile =
-        MediaQuery.sizeOf(context).width < 700;
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
 
-    // Keep the existing web/desktop layout unchanged.
-    // Only phones use the dedicated mobile interface below.
     if (isMobile) {
       return _buildMobileScaffold();
     }
 
     return Scaffold(
-      backgroundColor:
-          AppColors.background,
+      backgroundColor: _studentBackground,
       body: Row(
         children: [
           _buildSidebar(),
-
           Expanded(
-            child:
-                _buildContent(),
+            child: _buildContent(),
           ),
         ],
       ),
@@ -432,12 +426,12 @@ class _StudentDashboardState
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryStart.withValues(alpha: 0.10),
+                  color: _studentPrimary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.person_add_alt_1_outlined,
-                  color: AppColors.primaryStart,
+                  color: _studentPrimary,
                   size: 21,
                 ),
               ),
@@ -497,7 +491,7 @@ class _StudentDashboardState
                           );
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
+                    backgroundColor: _studentPrimary,
                     foregroundColor: Colors.white,
                   ),
                   child: responding
@@ -552,7 +546,7 @@ class _StudentDashboardState
           child: Icon(
             icon,
             color:
-                AppColors.primaryStart,
+                _studentPrimary,
             size: 22,
           ),
         ),
@@ -1495,96 +1489,159 @@ class _StudentDashboardState
     IconData icon,
     String label,
   ) {
-    final selected =
-        _selectedMenu == label;
+    final selected = _selectedMenu == label;
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
 
     return Padding(
-      padding:
-          const EdgeInsets
-              .symmetric(
-        horizontal: 16,
-        vertical: 3,
+      padding: EdgeInsets.only(
+        left: isMobile ? 0 : 6,
+        bottom: 4,
       ),
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedMenu =
-                label;
-          });
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              _selectedMenu = label;
+            });
 
-          if (label ==
-                  'Dashboard' ||
-              label ==
-                  'My Subjects' ||
-              label ==
-                  'Enroll Subject') {
-            _loadMySubjects();
-          }
+            if (label == 'Dashboard' ||
+                label == 'My Subjects' ||
+                label == 'Enroll Subject') {
+              _loadMySubjects();
+            }
 
-          if (label == 'Dashboard' ||
-              label == 'Calendar' ||
-              label == 'Results') {
-            _loadAcademicCalendar();
-          }
-        },
-        borderRadius:
-            BorderRadius.circular(
-          10,
-        ),
-        child: Container(
-          width: double.infinity,
-          padding:
-              const EdgeInsets
-                  .symmetric(
-            horizontal: 16,
-            vertical: 13,
-          ),
-          decoration:
-              BoxDecoration(
-            color: selected
-                ? AppColors
-                    .primaryStart
-                    .withValues(
-                    alpha: 0.25,
-                  )
-                : Colors
-                    .transparent,
-            borderRadius:
-                BorderRadius
-                    .circular(10),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected
-                    ? Colors.white
-                    : AppColors
-                        .sidebarText,
-              ),
-
-              const SizedBox(
-                width: 13,
-              ),
-
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected
-                      ? Colors.white
-                      : AppColors
-                          .sidebarText,
-                  fontSize: 14,
-                  fontWeight:
-                      selected
-                          ? FontWeight
-                              .w600
-                          : FontWeight
-                              .normal,
+            if (label == 'Dashboard' ||
+                label == 'Calendar' ||
+                label == 'Results') {
+              _loadAcademicCalendar();
+            }
+          },
+          borderRadius: isMobile
+              ? BorderRadius.circular(14)
+              : const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  bottomLeft: Radius.circular(24),
                 ),
-              ),
-            ],
+          child: SizedBox(
+            height: 44,
+            width: double.infinity,
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    end: selected ? 1.0 : 0.0,
+                  ),
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: value,
+                        heightFactor: 1,
+                        alignment: Alignment.centerRight,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isMobile
+                          ? Colors.white
+                          : _studentBackground,
+                      borderRadius: isMobile
+                          ? BorderRadius.circular(14)
+                          : const BorderRadius.only(
+                              topLeft: Radius.circular(24),
+                              bottomLeft: Radius.circular(24),
+                            ),
+                    ),
+                  ),
+                ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    top: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: selected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _StudentSidebarConcaveCornerPainter(
+                            isTop: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    bottom: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: selected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _StudentSidebarConcaveCornerPainter(
+                            isTop: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(
+                          end: selected
+                              ? _studentPrimary
+                              : Colors.white.withValues(alpha: 0.88),
+                        ),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (context, color, _) {
+                          return Icon(
+                            icon,
+                            size: 19,
+                            color: color,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: selected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: selected
+                                ? _studentPrimary
+                                : Colors.white.withValues(alpha: 0.88),
+                          ),
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1685,8 +1742,8 @@ class _StudentDashboardState
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppColors.primaryStart,
-                  AppColors.primaryEnd,
+                  _studentPrimary,
+                  _studentPrimaryDark,
                 ],
               ),
               borderRadius: BorderRadius.vertical(
@@ -1780,7 +1837,7 @@ class _StudentDashboardState
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: _studentBackground,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Row(
@@ -1812,7 +1869,7 @@ class _StudentDashboardState
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryStart,
+                backgroundColor: _studentPrimary,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Close'),
@@ -1854,15 +1911,15 @@ class _StudentDashboardState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primaryStart.withValues(alpha: 0.07),
+        color: _studentPrimary.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: AppColors.primaryStart.withValues(alpha: 0.16),
+          color: _studentPrimary.withValues(alpha: 0.16),
         ),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.primaryStart, size: 22),
+          Icon(icon, color: _studentPrimary, size: 22),
           const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1921,12 +1978,10 @@ class _StudentDashboardState
     if (_isLoadingSubjects) {
       return Container(
         width: double.infinity,
-        padding:
-            const EdgeInsets.all(
+        padding: const EdgeInsets.all(
           32,
         ),
-        alignment:
-            Alignment.center,
+        alignment: Alignment.center,
         child:
             const CircularProgressIndicator(),
       );
@@ -1935,16 +1990,14 @@ class _StudentDashboardState
     if (_subjectsError != null) {
       return Container(
         width: double.infinity,
-        padding:
-            const EdgeInsets.all(
+        padding: const EdgeInsets.all(
           24,
         ),
-        decoration:
-            BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
           borderRadius:
               BorderRadius.circular(
-            10,
+            12,
           ),
           border: Border.all(
             color: const Color(
@@ -1956,15 +2009,12 @@ class _StudentDashboardState
           children: [
             const Icon(
               Icons.error_outline,
-              color:
-                  AppColors.error,
+              color: AppColors.error,
               size: 34,
             ),
-
             const SizedBox(
               height: 10,
             ),
-
             Text(
               _subjectsError!,
               textAlign:
@@ -1975,11 +2025,9 @@ class _StudentDashboardState
                     AppColors.error,
               ),
             ),
-
             const SizedBox(
               height: 14,
             ),
-
             OutlinedButton.icon(
               onPressed:
                   _loadMySubjects,
@@ -2012,39 +2060,81 @@ class _StudentDashboardState
         ? _mySubjects.take(3).toList()
         : _mySubjects;
 
-    return Column(
-      children: [
-        for (final enrollment
-            in items) ...[
-          _subjectCard(
-            enrollment,
-            showUnenroll:
-                !compact,
-          ),
-
-          const SizedBox(
-            height: 12,
-          ),
-        ],
-
-        if (compact &&
-            _mySubjects.length > 3)
-          Align(
-            alignment:
-                Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () {
-                setState(() {
-                  _selectedMenu =
-                      'My Subjects';
-                });
-              },
-              child: const Text(
-                'View all subjects',
+    if (compact) {
+      return Column(
+        children: [
+          for (final enrollment
+              in items) ...[
+            _subjectCard(
+              enrollment,
+              showUnenroll: false,
+              compact: true,
+            ),
+            const SizedBox(
+              height: 12,
+            ),
+          ],
+          if (_mySubjects.length > 3)
+            Align(
+              alignment:
+                  Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedMenu =
+                        'My Subjects';
+                  });
+                },
+                child: const Text(
+                  'View all subjects',
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (
+        context,
+        constraints,
+      ) {
+        final width =
+            constraints.maxWidth;
+
+        final columns =
+            width >= 1120
+                ? 3
+                : width >= 720
+                    ? 2
+                    : 1;
+
+        const gap = 16.0;
+
+        final cardWidth =
+            (width -
+                    (gap *
+                        (columns - 1))) /
+                columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final enrollment
+                in items)
+              SizedBox(
+                width: cardWidth,
+                child:
+                    _subjectCard(
+                  enrollment,
+                  showUnenroll:
+                      true,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -2052,6 +2142,7 @@ class _StudentDashboardState
   Widget _subjectCard(
     Map<String, dynamic> enrollment, {
     bool showUnenroll = true,
+    bool compact = false,
   }) {
     final subject =
         _getSubject(enrollment);
@@ -2081,192 +2172,554 @@ class _StudentDashboardState
                 ?.toString() ??
             '';
 
+    if (compact) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(
+          16,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(
+            color: _studentBorder,
+          ),
+          borderRadius:
+              BorderRadius.circular(
+            12,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment:
+              CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration:
+                  BoxDecoration(
+                color: _studentSoft,
+                borderRadius:
+                    BorderRadius.circular(
+                  11,
+                ),
+              ),
+              child: const Icon(
+                Icons
+                    .menu_book_outlined,
+                color:
+                    _studentPrimary,
+                size: 21,
+              ),
+            ),
+            const SizedBox(
+              width: 13,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 5,
+                    crossAxisAlignment:
+                        WrapCrossAlignment
+                            .center,
+                    children: [
+                      Container(
+                        padding:
+                            const EdgeInsets
+                                .symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              _studentSoft,
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            6,
+                          ),
+                        ),
+                        child: Text(
+                          code,
+                          style:
+                              const TextStyle(
+                            fontSize:
+                                10.5,
+                            fontWeight:
+                                FontWeight
+                                    .w800,
+                            color:
+                                _studentPrimary,
+                          ),
+                        ),
+                      ),
+                      if (departmentCode
+                          .isNotEmpty)
+                        Text(
+                          departmentCode,
+                          style:
+                              const TextStyle(
+                            fontSize:
+                                10.5,
+                            color:
+                                _studentTextMuted,
+                            fontWeight:
+                                FontWeight
+                                    .w600,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(
+                    height: 7,
+                  ),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow:
+                        TextOverflow
+                            .ellipsis,
+                    style:
+                        const TextStyle(
+                      fontSize: 14,
+                      fontWeight:
+                          FontWeight.w800,
+                      color:
+                          _studentTextDark,
+                    ),
+                  ),
+                  if (instructor
+                          .isNotEmpty ||
+                      schedule
+                          .isNotEmpty) ...[
+                    const SizedBox(
+                      height: 6,
+                    ),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 5,
+                      children: [
+                        if (instructor
+                            .isNotEmpty)
+                          _studentSubjectMeta(
+                            Icons
+                                .person_outline_rounded,
+                            instructor,
+                          ),
+                        if (schedule
+                            .isNotEmpty)
+                          _studentSubjectMeta(
+                            Icons
+                                .schedule_outlined,
+                            schedule,
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
-      width: double.infinity,
-      padding:
-          const EdgeInsets.all(
-        20,
+      constraints:
+          const BoxConstraints(
+        minHeight: 235,
       ),
-      decoration:
-          BoxDecoration(
+      padding: const EdgeInsets.all(
+        18,
+      ),
+      decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
+          color: _studentBorder,
         ),
         borderRadius:
             BorderRadius.circular(
-          10,
+          14,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black
+                .withValues(
+              alpha: 0.025,
+            ),
+            blurRadius: 14,
+            offset:
+                const Offset(
+              0,
+              4,
+            ),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration:
-                BoxDecoration(
-              color: AppColors
-                  .primaryStart
-                  .withValues(
-                alpha: 0.10,
+          Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration:
+                    BoxDecoration(
+                  color:
+                      _studentSoft,
+                  borderRadius:
+                      BorderRadius.circular(
+                    12,
+                  ),
+                ),
+                child: const Icon(
+                  Icons
+                      .menu_book_rounded,
+                  color:
+                      _studentPrimary,
+                  size: 22,
+                ),
               ),
-              borderRadius:
-                  BorderRadius
-                      .circular(10),
-            ),
-            child: const Icon(
-              Icons
-                  .menu_book_outlined,
-              color: AppColors
-                  .primaryStart,
-            ),
+
+              const SizedBox(
+                width: 12,
+              ),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 5,
+                      crossAxisAlignment:
+                          WrapCrossAlignment
+                              .center,
+                      children: [
+                        Container(
+                          padding:
+                              const EdgeInsets
+                                  .symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration:
+                              BoxDecoration(
+                            color:
+                                _studentSoft,
+                            borderRadius:
+                                BorderRadius
+                                    .circular(
+                              20,
+                            ),
+                          ),
+                          child: Text(
+                            code,
+                            style:
+                                const TextStyle(
+                              fontSize:
+                                  10,
+                              fontWeight:
+                                  FontWeight
+                                      .w800,
+                              color:
+                                  _studentPrimary,
+                            ),
+                          ),
+                        ),
+
+                        if (departmentCode
+                            .isNotEmpty)
+                          Container(
+                            padding:
+                                const EdgeInsets
+                                    .symmetric(
+                              horizontal:
+                                  7,
+                              vertical:
+                                  4,
+                            ),
+                            decoration:
+                                BoxDecoration(
+                              color:
+                                  const Color(
+                                0xFFF2F4F7,
+                              ),
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                20,
+                              ),
+                            ),
+                            child: Text(
+                              departmentCode,
+                              style:
+                                  const TextStyle(
+                                fontSize:
+                                    9,
+                                color:
+                                    _studentTextMuted,
+                                fontWeight:
+                                    FontWeight
+                                        .w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+
+                    const SizedBox(
+                      height: 6,
+                    ),
+
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow:
+                          TextOverflow
+                              .ellipsis,
+                      style:
+                          const TextStyle(
+                        fontSize: 16,
+                        height: 1.2,
+                        fontWeight:
+                            FontWeight
+                                .w800,
+                        color:
+                            _studentTextDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(
-            width: 16,
+            height: 18,
           ),
 
-          Expanded(
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 11,
+              vertical: 10,
+            ),
+            decoration:
+                BoxDecoration(
+              color:
+                  const Color(
+                0xFFFAFAFB,
+              ),
+              borderRadius:
+                  BorderRadius.circular(
+                9,
+              ),
+              border: Border.all(
+                color:
+                    const Color(
+                  0xFFEAECF0,
+                ),
+              ),
+            ),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding:
-                          const EdgeInsets
-                              .symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration:
-                          BoxDecoration(
-                        color: AppColors
-                            .primaryStart
-                            .withValues(
-                          alpha: 0.10,
-                        ),
-                        borderRadius:
-                            BorderRadius
-                                .circular(
-                          6,
-                        ),
-                      ),
-                      child: Text(
-                        code,
-                        style:
-                            const TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              FontWeight
-                                  .bold,
-                          color: AppColors
-                              .primaryStart,
-                        ),
-                      ),
-                    ),
-
-                    if (departmentCode
-                        .isNotEmpty) ...[
-                      const SizedBox(
-                        width: 8,
-                      ),
-                      Text(
-                        departmentCode,
-                        style:
-                            const TextStyle(
-                          fontSize: 11,
-                          color: AppColors
-                              .textGray,
-                        ),
-                      ),
-                    ],
-                  ],
+                _studentSubjectCardInfo(
+                  icon: Icons
+                      .person_outline_rounded,
+                  label:
+                      'Instructor',
+                  value:
+                      instructor.isEmpty
+                          ? 'Not assigned'
+                          : instructor,
                 ),
 
                 const SizedBox(
-                  height: 8,
+                  height: 9,
                 ),
 
-                Text(
-                  name,
-                  style:
-                      const TextStyle(
-                    fontSize: 16,
-                    fontWeight:
-                        FontWeight
-                            .bold,
-                    color: AppColors
-                        .textDark,
-                  ),
+                _studentSubjectCardInfo(
+                  icon: Icons
+                      .schedule_outlined,
+                  label:
+                      'Schedule',
+                  value:
+                      schedule.isEmpty
+                          ? 'No schedule set'
+                          : schedule,
                 ),
-
-                if (instructor
-                    .isNotEmpty) ...[
-                  const SizedBox(
-                    height: 6,
-                  ),
-                  Text(
-                    'Instructor: '
-                    '$instructor',
-                    style:
-                        const TextStyle(
-                      fontSize: 12,
-                      color: AppColors
-                          .textGray,
-                    ),
-                  ),
-                ],
-
-                if (schedule
-                    .isNotEmpty) ...[
-                  const SizedBox(
-                    height: 4,
-                  ),
-                  Text(
-                    'Schedule: '
-                    '$schedule',
-                    style:
-                        const TextStyle(
-                      fontSize: 12,
-                      color: AppColors
-                          .textGray,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
 
-          if (showUnenroll)
-            TextButton.icon(
-              onPressed: () {
-                _confirmUnenroll(
-                  enrollment,
-                );
-              },
-              icon: const Icon(
-                Icons
-                    .logout_outlined,
-                size: 18,
-              ),
-              label: const Text(
-                'Unenroll',
-              ),
-              style:
-                  TextButton.styleFrom(
-                foregroundColor:
-                    AppColors.error,
-              ),
+          const SizedBox(
+            height: 16,
+          ),
+
+          const Divider(
+            height: 1,
+            color: Color(
+              0xFFEAECF0,
             ),
+          ),
+
+          const SizedBox(
+            height: 12,
+          ),
+
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Enrolled Subject',
+                  style: TextStyle(
+                    color:
+                        _studentTextMuted,
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.w600,
+                  ),
+                ),
+              ),
+
+              if (showUnenroll)
+                TextButton.icon(
+                  onPressed: () {
+                    _confirmUnenroll(
+                      enrollment,
+                    );
+                  },
+                  icon: const Icon(
+                    Icons
+                        .logout_outlined,
+                    size: 16,
+                  ),
+                  label:
+                      const Text(
+                    'Unenroll',
+                  ),
+                  style:
+                      TextButton.styleFrom(
+                    foregroundColor:
+                        AppColors.error,
+                    padding:
+                        const EdgeInsets
+                            .symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
+
+
+  Widget _studentSubjectCardInfo({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Row(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 15,
+          color:
+              _studentPrimary,
+        ),
+
+        const SizedBox(
+          width: 8,
+        ),
+
+        SizedBox(
+          width: 68,
+          child: Text(
+            label,
+            style:
+                const TextStyle(
+              color:
+                  _studentTextMuted,
+              fontSize: 10,
+              fontWeight:
+                  FontWeight.w600,
+            ),
+          ),
+        ),
+
+        const SizedBox(
+          width: 6,
+        ),
+
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 2,
+            overflow:
+                TextOverflow.ellipsis,
+            style:
+                const TextStyle(
+              color:
+                  _studentTextDark,
+              fontSize: 10.5,
+              fontWeight:
+                  FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+
+  Widget _studentSubjectMeta(
+    IconData icon,
+    String text,
+  ) {
+    return Row(
+      mainAxisSize:
+          MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 13,
+          color:
+              _studentTextMuted,
+        ),
+        const SizedBox(
+          width: 5,
+        ),
+        Text(
+          text,
+          style:
+              const TextStyle(
+            fontSize: 10.5,
+            color:
+                _studentTextMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
 
 
   // =========================================================
@@ -2369,83 +2822,55 @@ class _StudentDashboardState
     required IconData icon,
   }) {
     return Container(
-      height: 110,
-      padding:
-          const EdgeInsets.all(
-        20,
-      ),
-      decoration:
-          BoxDecoration(
+      height: 104,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
-        ),
-        borderRadius:
-            BorderRadius.circular(
-          10,
-        ),
+        border: Border.all(color: _studentBorder),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
-              mainAxisAlignment:
-                  MainAxisAlignment
-                      .center,
-              children: [
-                Text(
-                  title,
-                  style:
-                      const TextStyle(
-                    fontSize: 13,
-                    color: AppColors
-                        .textGray,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 7,
-                ),
-
-                Text(
-                  value,
-                  style:
-                      const TextStyle(
-                    fontSize: 24,
-                    fontWeight:
-                        FontWeight
-                            .bold,
-                    color: AppColors
-                        .textDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
           Container(
-            width: 48,
-            height: 48,
-            decoration:
-                BoxDecoration(
-              color: AppColors
-                  .primaryStart
-                  .withValues(
-                alpha: 0.10,
-              ),
-              borderRadius:
-                  BorderRadius
-                      .circular(10),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _studentSoft,
+              borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(
               icon,
-              color: AppColors
-                  .primaryStart,
+              color: _studentPrimary,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: _studentTextDark,
+                    fontSize: 24,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _studentTextMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -2460,43 +2885,24 @@ class _StudentDashboardState
   }) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(
-        22,
-      ),
-      decoration:
-          BoxDecoration(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
-        ),
-        borderRadius:
-            BorderRadius.circular(
-          10,
-        ),
+        border: Border.all(color: _studentBorder),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style:
-                const TextStyle(
-              fontSize: 18,
-              fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: _studentTextDark,
             ),
           ),
-
-          const SizedBox(
-            height: 16,
-          ),
-
+          const SizedBox(height: 14),
           child,
         ],
       ),
@@ -2511,59 +2917,50 @@ class _StudentDashboardState
   }) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(
-        28,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 24,
       ),
-      decoration:
-          BoxDecoration(
-        color:
-            AppColors.background,
-        borderRadius:
-            BorderRadius.circular(
-          8,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAFAFB),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFFEAECF0),
         ),
       ),
       child: Column(
         children: [
-          Icon(
-            icon,
-            size: 36,
-            color:
-                AppColors.textGray,
-          ),
-
-          const SizedBox(
-            height: 12,
-          ),
-
-          Text(
-            title,
-            textAlign:
-                TextAlign.center,
-            style:
-                const TextStyle(
-              fontSize: 15,
-              fontWeight:
-                  FontWeight.w600,
-              color:
-                  AppColors.textDark,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: _studentSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              icon,
+              size: 21,
+              color: _studentPrimary,
             ),
           ),
-
-          const SizedBox(
-            height: 6,
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: _studentTextDark,
+            ),
           ),
-
+          const SizedBox(height: 4),
           Text(
             subtitle,
-            textAlign:
-                TextAlign.center,
-            style:
-                const TextStyle(
-              fontSize: 12,
-              color:
-                  AppColors.textGray,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 10.5,
+              height: 1.35,
+              color: _studentTextMuted,
             ),
           ),
         ],
@@ -2644,5 +3041,57 @@ class _StudentDashboardState
       ),
       (route) => false,
     );
+  }
+}
+
+class _StudentSidebarConcaveCornerPainter extends CustomPainter {
+  final bool isTop;
+
+  const _StudentSidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _studentBackground
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    if (isTop) {
+      path
+        ..moveTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          0,
+        )
+        ..close();
+    } else {
+      path
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          0,
+          0,
+          0,
+        )
+        ..close();
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(
+    covariant _StudentSidebarConcaveCornerPainter oldDelegate,
+  ) {
+    return oldDelegate.isTop != isTop;
   }
 }

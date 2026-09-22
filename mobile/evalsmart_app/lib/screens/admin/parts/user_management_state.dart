@@ -1026,177 +1026,255 @@ class _UserManagementState extends State<UserManagement> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 700;
+    final isMobile =
+        MediaQuery.of(context).size.width < 700;
+
+    final activeCount = users
+        .where(
+          (user) =>
+              user['is_active'] == true,
+        )
+        .length;
+
+    final inactiveCount =
+        users.length - activeCount;
 
     return Scaffold(
-      backgroundColor: AppColors.adminBackground,
+      backgroundColor:
+          AppColors.adminBackground,
       body: Padding(
-        // Keep the existing desktop spacing exactly the same.
-        padding: EdgeInsets.all(isMobile ? 20 : 32),
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 14 : 16,
+          isMobile ? 16 : 12,
+          isMobile ? 14 : 16,
+          isMobile ? 20 : 18,
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
           children: [
-            // HEADER
-            if (isMobile)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'USER MANAGEMENT',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.adminTextMuted,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Manage System Users',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.adminText,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Manage system users and their roles',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.adminTextMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      ElevatedButton.icon(
-                        onPressed: showAddUserDialog,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add User'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.adminPrimary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              )
-            else
+            _buildUserManagementHeader(
+              isMobile: isMobile,
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            if (!isMobile)
               Row(
                 children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'USER MANAGEMENT',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.adminTextMuted,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Manage System Users',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.adminText,
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Manage system users and their roles',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.adminTextMuted,
-                          ),
-                        ),
-                      ],
+                  Expanded(
+                    child:
+                        _userSummaryCard(
+                      icon: Icons
+                          .groups_2_outlined,
+                      label:
+                          'Total Users',
+                      value:
+                          users.length
+                              .toString(),
+                      background:
+                          const Color(
+                        0xFFFDECEF,
+                      ),
+                      iconBackground:
+                          const Color(
+                        0xFFF8D6DE,
+                      ),
+                      iconColor:
+                          AppColors
+                              .adminPrimary,
                     ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: showAddUserDialog,
-                    icon: const Icon(Icons.add, size: 19),
-                    label: const Text('Add User'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.adminPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 15,
+                  const SizedBox(
+                    width: 10,
+                  ),
+                  Expanded(
+                    child:
+                        _userSummaryCard(
+                      icon: Icons
+                          .check_circle_outline_rounded,
+                      label: 'Active',
+                      value: activeCount
+                          .toString(),
+                      background:
+                          const Color(
+                        0xFFECFDF3,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      iconBackground:
+                          const Color(
+                        0xFFD7F7E3,
                       ),
+                      iconColor:
+                          AppColors
+                              .adminSuccess,
+                    ),
+                  ),
+                  const SizedBox(
+                    width: 10,
+                  ),
+                  Expanded(
+                    child:
+                        _userSummaryCard(
+                      icon: Icons
+                          .block_outlined,
+                      label: 'Inactive',
+                      value:
+                          inactiveCount
+                              .toString(),
+                      background:
+                          const Color(
+                        0xFFFEF2F2,
+                      ),
+                      iconBackground:
+                          const Color(
+                        0xFFFEE2E2,
+                      ),
+                      iconColor:
+                          AppColors
+                              .adminDanger,
                     ),
                   ),
                 ],
               ),
 
-            const SizedBox(height: 24),
+            if (!isMobile)
+              const SizedBox(
+                height: 12,
+              ),
 
-            // SEARCH
-            TextField(
-              controller: searchController,
-              onChanged: searchUsers,
-              decoration: InputDecoration(
-                hintText: 'Search users by name, email, or role...',
-                hintStyle: const TextStyle(
-                  color: AppColors.adminTextMuted,
-                  fontSize: 13,
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.all(
+                12,
+              ),
+              decoration:
+                  BoxDecoration(
+                color: Colors.white,
+                borderRadius:
+                    BorderRadius.circular(
+                  14,
                 ),
-                prefixIcon: const Icon(
-                  Icons.search,
-                  size: 20,
-                  color: AppColors.adminTextMuted,
+                border: Border.all(
+                  color: AppColors
+                      .adminBorder,
                 ),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.adminBorder),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.adminBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.adminPrimary),
+              ),
+              child: TextField(
+                controller:
+                    searchController,
+                onChanged: searchUsers,
+                decoration:
+                    InputDecoration(
+                  hintText:
+                      'Search users by name, email, or role...',
+                  hintStyle:
+                      const TextStyle(
+                    color: AppColors
+                        .adminTextMuted,
+                    fontSize: 12,
+                  ),
+                  prefixIcon:
+                      const Icon(
+                    Icons
+                        .search_rounded,
+                    size: 20,
+                    color: AppColors
+                        .adminTextMuted,
+                  ),
+                  suffixIcon:
+                      searchText.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip:
+                                  'Clear search',
+                              onPressed:
+                                  () {
+                                searchController
+                                    .clear();
+                                searchUsers(
+                                  '',
+                                );
+                              },
+                              icon:
+                                  const Icon(
+                                Icons
+                                    .close_rounded,
+                                size: 18,
+                              ),
+                            ),
+                  filled: true,
+                  fillColor:
+                      const Color(
+                    0xFFFAFAFB,
+                  ),
+                  contentPadding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  border:
+                      OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius
+                            .circular(
+                      10,
+                    ),
+                    borderSide:
+                        const BorderSide(
+                      color: AppColors
+                          .adminBorder,
+                    ),
+                  ),
+                  enabledBorder:
+                      OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius
+                            .circular(
+                      10,
+                    ),
+                    borderSide:
+                        const BorderSide(
+                      color: AppColors
+                          .adminBorder,
+                    ),
+                  ),
+                  focusedBorder:
+                      OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius
+                            .circular(
+                      10,
+                    ),
+                    borderSide:
+                        const BorderSide(
+                      color: AppColors
+                          .adminPrimary,
+                      width: 1.4,
+                    ),
+                  ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(
+              height: 12,
+            ),
 
             Expanded(
               child: isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.adminPrimary,
+                      child:
+                          CircularProgressIndicator(
+                        color: AppColors
+                            .adminPrimary,
                       ),
                     )
-                  : filteredUsers.isEmpty
+                  : filteredUsers
+                          .isEmpty
                       ? _buildEmptyState()
                       : isMobile
                           ? _buildMobileUserList()
@@ -1208,117 +1286,522 @@ class _UserManagementState extends State<UserManagement> {
     );
   }
 
+  Widget _buildUserManagementHeader({
+    required bool isMobile,
+  }) {
+    return Container(
+      width: double.infinity,
+      constraints:
+          BoxConstraints(
+        minHeight:
+            isMobile ? 118 : 126,
+      ),
+      clipBehavior:
+          Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient:
+            const LinearGradient(
+          begin: Alignment.topLeft,
+          end:
+              Alignment.bottomRight,
+          colors: [
+            AppColors.adminPrimary,
+            Color(0xFF7A001F),
+          ],
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          18,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -24,
+            top: -42,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration:
+                  BoxDecoration(
+                shape:
+                    BoxShape.circle,
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.055,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 76,
+            bottom: -70,
+            child: Container(
+              width: 132,
+              height: 132,
+              decoration:
+                  BoxDecoration(
+                shape:
+                    BoxShape.circle,
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.035,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding:
+                EdgeInsets.symmetric(
+              horizontal:
+                  isMobile ? 16 : 20,
+              vertical:
+                  isMobile ? 15 : 17,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment:
+                        MainAxisAlignment
+                            .center,
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      Text(
+                        'USER MANAGEMENT',
+                        style:
+                            TextStyle(
+                          color:
+                              Colors.white
+                                  .withValues(
+                            alpha: 0.72,
+                          ),
+                          fontSize:
+                              isMobile
+                                  ? 9.5
+                                  : 10.5,
+                          fontWeight:
+                              FontWeight
+                                  .w700,
+                          letterSpacing:
+                              0.8,
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 5,
+                      ),
+                      Text(
+                        'Manage System Users',
+                        style:
+                            TextStyle(
+                          color:
+                              Colors.white,
+                          fontSize:
+                              isMobile
+                                  ? 22
+                                  : 28,
+                          height: 1.05,
+                          fontWeight:
+                              FontWeight
+                                  .w900,
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 6,
+                      ),
+                      Text(
+                        'Manage EvalSmart accounts, roles, departments, and access status.',
+                        maxLines:
+                            isMobile
+                                ? 2
+                                : 1,
+                        overflow:
+                            TextOverflow
+                                .ellipsis,
+                        style:
+                            TextStyle(
+                          color:
+                              Colors.white
+                                  .withValues(
+                            alpha: 0.78,
+                          ),
+                          fontSize:
+                              isMobile
+                                  ? 10.5
+                                  : 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(
+                  width: 16,
+                ),
+                ElevatedButton.icon(
+                  onPressed:
+                      showAddUserDialog,
+                  icon: const Icon(
+                    Icons
+                        .person_add_alt_1_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isMobile
+                        ? 'Add'
+                        : 'Add User',
+                  ),
+                  style:
+                      ElevatedButton.styleFrom(
+                    elevation: 0,
+                    backgroundColor:
+                        Colors.white,
+                    foregroundColor:
+                        AppColors
+                            .adminPrimary,
+                    padding:
+                        EdgeInsets.symmetric(
+                      horizontal:
+                          isMobile
+                              ? 13
+                              : 16,
+                      vertical: 13,
+                    ),
+                    shape:
+                        RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(
+                        11,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _userSummaryCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color background,
+    required Color iconBackground,
+    required Color iconColor,
+  }) {
+    return Container(
+      constraints:
+          const BoxConstraints(
+        minHeight: 86,
+      ),
+      padding:
+          const EdgeInsets.all(
+        13,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius:
+            BorderRadius.circular(
+          16,
+        ),
+        border: Border.all(
+          color:
+              AppColors.adminBorder,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration:
+                BoxDecoration(
+              color: iconBackground,
+              borderRadius:
+                  BorderRadius.circular(
+                13,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: 21,
+              color: iconColor,
+            ),
+          ),
+          const SizedBox(
+            width: 14,
+          ),
+          Column(
+            mainAxisAlignment:
+                MainAxisAlignment.center,
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style:
+                    const TextStyle(
+                  color: AppColors
+                      .adminText,
+                  fontSize: 22,
+                  fontWeight:
+                      FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(
+                height: 6,
+              ),
+              Text(
+                label,
+                style:
+                    const TextStyle(
+                  color: AppColors
+                      .adminTextMuted,
+                  fontSize: 10.5,
+                  fontWeight:
+                      FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+
   // =========================================================
   // MOBILE USER LIST
   // =========================================================
 
   Widget _buildMobileUserList() {
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 16),
-      itemCount: filteredUsers.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final user = filteredUsers[index];
-        final firstName = (user['first_name'] ?? '').toString();
-        final lastName = (user['last_name'] ?? '').toString();
-        final email = (user['email'] ?? '').toString();
-        final role = (user['role'] ?? 'STUDENT').toString();
-        final isActive = user['is_active'] == true;
-        final fullName = '$firstName $lastName'.trim();
+      padding:
+          const EdgeInsets.only(
+        bottom: 16,
+      ),
+      itemCount:
+          filteredUsers.length,
+      separatorBuilder:
+          (context, index) =>
+              const SizedBox(
+        height: 10,
+      ),
+      itemBuilder:
+          (context, index) {
+        final user =
+            filteredUsers[index];
+
+        final firstName =
+            (user['first_name'] ??
+                    '')
+                .toString();
+
+        final lastName =
+            (user['last_name'] ??
+                    '')
+                .toString();
+
+        final email =
+            (user['email'] ?? '')
+                .toString();
+
+        final role =
+            (user['role'] ??
+                    'STUDENT')
+                .toString();
+
+        final isActive =
+            user['is_active'] ==
+            true;
+
+        final fullName =
+            '$firstName $lastName'
+                .trim();
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
+          padding:
+              const EdgeInsets.all(
+            14,
+          ),
+          decoration:
+              BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: AppColors.adminBorder),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius:
+                BorderRadius.circular(
+              14,
+            ),
+            border: Border.all(
+              color: AppColors
+                  .adminBorder,
+            ),
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor:
-                        AppColors.adminPrimary.withValues(alpha: 0.10),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment:
+                        Alignment.center,
+                    decoration:
+                        BoxDecoration(
+                      color:
+                          AppColors
+                              .adminPrimary
+                              .withValues(
+                        alpha: 0.10,
+                      ),
+                      borderRadius:
+                          BorderRadius
+                              .circular(
+                        12,
+                      ),
+                    ),
                     child: Text(
-                      _initials(firstName, lastName, email),
-                      style: const TextStyle(
-                        color: AppColors.adminPrimary,
+                      _initials(
+                        firstName,
+                        lastName,
+                        email,
+                      ),
+                      style:
+                          const TextStyle(
+                        color: AppColors
+                            .adminPrimary,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight:
+                            FontWeight
+                                .w800,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(
+                    width: 12,
+                  ),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                          CrossAxisAlignment
+                              .start,
                       children: [
                         Text(
-                          fullName.isEmpty ? 'Unnamed User' : fullName,
+                          fullName
+                                  .isEmpty
+                              ? 'Unnamed User'
+                              : fullName,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          overflow:
+                              TextOverflow
+                                  .ellipsis,
+                          style:
+                              const TextStyle(
+                            color:
+                                AppColors
+                                    .adminText,
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.adminText,
+                            fontWeight:
+                                FontWeight
+                                    .w800,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(
+                          height: 3,
+                        ),
                         Text(
                           email,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.adminTextMuted,
+                          overflow:
+                              TextOverflow
+                                  .ellipsis,
+                          style:
+                              const TextStyle(
+                            color:
+                                AppColors
+                                    .adminTextMuted,
+                            fontSize: 11,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  PopupMenuButton<String>(
-                    tooltip: 'User actions',
-                    icon: const Icon(
-                      Icons.more_vert,
-                      color: AppColors.adminTextMuted,
-                    ),
-                    onSelected: (value) {
-                      if (value == 'edit') {
-                        showEditUserDialog(user);
-                      } else if (value == 'delete') {
-                        showDeleteUserDialog(user);
+                  PopupMenuButton<
+                      String>(
+                    tooltip:
+                        'User actions',
+                    color:
+                        Colors.white,
+                    onSelected:
+                        (value) {
+                      if (value ==
+                          'edit') {
+                        showEditUserDialog(
+                          user,
+                        );
+                      } else if (
+                        value ==
+                            'delete'
+                      ) {
+                        showDeleteUserDialog(
+                          user,
+                        );
                       }
                     },
-                    itemBuilder: (context) => const [
+                    itemBuilder:
+                        (context) =>
+                            const [
                       PopupMenuItem(
-                        value: 'edit',
+                        value:
+                            'edit',
                         child: Row(
                           children: [
                             Icon(
-                              Icons.edit_outlined,
-                              size: 19,
-                              color: AppColors.adminPrimary,
+                              Icons
+                                  .edit_outlined,
+                              size: 18,
+                              color: AppColors
+                                  .adminPrimary,
                             ),
-                            SizedBox(width: 10),
-                            Text('Edit'),
+                            SizedBox(
+                              width: 10,
+                            ),
+                            Text(
+                              'Edit User',
+                            ),
                           ],
                         ),
                       ),
                       PopupMenuItem(
-                        value: 'delete',
+                        value:
+                            'delete',
                         child: Row(
                           children: [
                             Icon(
-                              Icons.delete_outline,
-                              size: 19,
-                              color: AppColors.adminDanger,
+                              Icons
+                                  .delete_outline,
+                              size: 18,
+                              color: AppColors
+                                  .adminDanger,
                             ),
-                            SizedBox(width: 10),
-                            Text('Delete'),
+                            SizedBox(
+                              width: 10,
+                            ),
+                            Text(
+                              'Delete User',
+                              style:
+                                  TextStyle(
+                                color:
+                                    AppColors
+                                        .adminDanger,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1326,13 +1809,20 @@ class _UserManagementState extends State<UserManagement> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const SizedBox(
+                height: 12,
+              ),
+              Row(
                 children: [
-                  _roleBadge(role),
-                  _statusBadge(isActive),
+                  _roleBadge(
+                    role,
+                  ),
+                  const SizedBox(
+                    width: 8,
+                  ),
+                  _statusBadge(
+                    isActive,
+                  ),
                 ],
               ),
             ],
@@ -1341,6 +1831,7 @@ class _UserManagementState extends State<UserManagement> {
       },
     );
   }
+
 
   // =========================================================
   // EMPTY STATE
@@ -1392,18 +1883,37 @@ class _UserManagementState extends State<UserManagement> {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: AppColors.adminBorder),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius:
+            BorderRadius.circular(
+          14,
+        ),
+        border: Border.all(
+          color:
+              AppColors.adminBorder,
+        ),
       ),
+      clipBehavior:
+          Clip.antiAlias,
       child: Column(
         children: [
-          // TABLE HEADER
           Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            decoration: const BoxDecoration(
-              color: AppColors.adminBackground,
-              border: Border(bottom: BorderSide(color: AppColors.adminBorder)),
+            height: 50,
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 18,
+            ),
+            decoration:
+                const BoxDecoration(
+              color: Color(
+                0xFFFAFAFB,
+              ),
+              border: Border(
+                bottom: BorderSide(
+                  color: AppColors
+                      .adminBorder,
+                ),
+              ),
             ),
             child: const Row(
               children: [
@@ -1412,57 +1922,68 @@ class _UserManagementState extends State<UserManagement> {
                   child: Text(
                     'NAME',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.adminTextMuted,
+                      fontSize: 10.5,
+                      fontWeight:
+                          FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors
+                          .adminTextMuted,
                     ),
                   ),
                 ),
-
                 Expanded(
                   flex: 4,
                   child: Text(
                     'EMAIL',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.adminTextMuted,
+                      fontSize: 10.5,
+                      fontWeight:
+                          FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors
+                          .adminTextMuted,
                     ),
                   ),
                 ),
-
                 Expanded(
                   flex: 2,
                   child: Text(
                     'ROLE',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.adminTextMuted,
+                      fontSize: 10.5,
+                      fontWeight:
+                          FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors
+                          .adminTextMuted,
                     ),
                   ),
                 ),
-
                 Expanded(
                   flex: 2,
                   child: Text(
                     'STATUS',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.adminTextMuted,
+                      fontSize: 10.5,
+                      fontWeight:
+                          FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors
+                          .adminTextMuted,
                     ),
                   ),
                 ),
-
-                Expanded(
-                  flex: 2,
+                SizedBox(
+                  width: 104,
                   child: Text(
                     'ACTIONS',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.adminTextMuted,
+                      fontSize: 10.5,
+                      fontWeight:
+                          FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors
+                          .adminTextMuted,
                     ),
                   ),
                 ),
@@ -1470,69 +1991,134 @@ class _UserManagementState extends State<UserManagement> {
             ),
           ),
 
-          // ACCOUNT LIST
           Expanded(
-            child: ListView.separated(
-              itemCount: filteredUsers.length,
-              separatorBuilder: (context, index) {
-                return const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: AppColors.adminBorder,
-                );
-              },
-              itemBuilder: (context, index) {
-                final user = filteredUsers[index];
+            child:
+                ListView.separated(
+              itemCount:
+                  filteredUsers.length,
+              separatorBuilder:
+                  (context, index) =>
+                      const Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors
+                    .adminBorder,
+              ),
+              itemBuilder:
+                  (context, index) {
+                final user =
+                    filteredUsers[
+                        index];
 
-                final firstName = (user['first_name'] ?? '').toString();
+                final firstName =
+                    (user['first_name'] ??
+                            '')
+                        .toString();
 
-                final lastName = (user['last_name'] ?? '').toString();
+                final lastName =
+                    (user['last_name'] ??
+                            '')
+                        .toString();
 
-                final email = (user['email'] ?? '').toString();
+                final email =
+                    (user['email'] ??
+                            '')
+                        .toString();
 
-                final role = (user['role'] ?? 'STUDENT').toString();
+                final role =
+                    (user['role'] ??
+                            'STUDENT')
+                        .toString();
 
-                final isActive = user['is_active'] == true;
+                final isActive =
+                    user['is_active'] ==
+                    true;
 
-                final fullName = '$firstName $lastName'.trim();
+                final fullName =
+                    '$firstName $lastName'
+                        .trim();
 
                 return Container(
-                  constraints: const BoxConstraints(minHeight: 58),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
+                  constraints:
+                      const BoxConstraints(
+                    minHeight: 64,
+                  ),
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 18,
+                    vertical: 9,
                   ),
                   child: Row(
                     children: [
-                      // NAME
                       Expanded(
                         flex: 3,
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 16,
-                              backgroundColor: AppColors.adminPrimary
-                                  .withValues(alpha: 0.10),
-                              child: Text(
-                                _initials(firstName, lastName, email),
-                                style: const TextStyle(
-                                  color: AppColors.adminPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                            Container(
+                              width: 36,
+                              height:
+                                  36,
+                              alignment:
+                                  Alignment
+                                      .center,
+                              decoration:
+                                  BoxDecoration(
+                                color: AppColors
+                                    .adminPrimary
+                                    .withValues(
+                                  alpha:
+                                      0.10,
+                                ),
+                                borderRadius:
+                                    BorderRadius
+                                        .circular(
+                                  10,
+                                ),
+                              ),
+                              child:
+                                  Text(
+                                _initials(
+                                  firstName,
+                                  lastName,
+                                  email,
+                                ),
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      AppColors
+                                          .adminPrimary,
+                                  fontSize:
+                                      10,
+                                  fontWeight:
+                                      FontWeight
+                                          .w800,
                                 ),
                               ),
                             ),
-
-                            const SizedBox(width: 10),
-
+                            const SizedBox(
+                              width: 10,
+                            ),
                             Expanded(
-                              child: Text(
-                                fullName.isEmpty ? 'Unnamed User' : fullName,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.adminText,
+                              child:
+                                  Text(
+                                fullName
+                                        .isEmpty
+                                    ? 'Unnamed User'
+                                    : fullName,
+                                overflow:
+                                    TextOverflow
+                                        .ellipsis,
+                                style:
+                                    const TextStyle(
+                                  color:
+                                      AppColors
+                                          .adminText,
+                                  fontSize:
+                                      12.5,
+                                  fontWeight:
+                                      FontWeight
+                                          .w700,
                                 ),
                               ),
                             ),
@@ -1540,64 +2126,98 @@ class _UserManagementState extends State<UserManagement> {
                         ),
                       ),
 
-                      // EMAIL
                       Expanded(
                         flex: 4,
                         child: Text(
                           email,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.adminTextMuted,
+                          overflow:
+                              TextOverflow
+                                  .ellipsis,
+                          style:
+                              const TextStyle(
+                            color:
+                                AppColors
+                                    .adminTextMuted,
+                            fontSize: 12,
                           ),
                         ),
                       ),
 
-                      // ROLE
                       Expanded(
                         flex: 2,
                         child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _roleBadge(role),
+                          alignment:
+                              Alignment
+                                  .centerLeft,
+                          child:
+                              _roleBadge(
+                            role,
+                          ),
                         ),
                       ),
 
-                      // STATUS
                       Expanded(
                         flex: 2,
                         child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _statusBadge(isActive),
+                          alignment:
+                              Alignment
+                                  .centerLeft,
+                          child:
+                              _statusBadge(
+                            isActive,
+                          ),
                         ),
                       ),
 
-                      // ACTIONS
-                      Expanded(
-                        flex: 2,
+                      SizedBox(
+                        width: 104,
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
-                              tooltip: 'Edit',
-                              icon: const Icon(
-                                Icons.edit_outlined,
-                                size: 19,
-                                color: AppColors.adminPrimary,
+                            _userActionButton(
+                              tooltip:
+                                  'Edit user',
+                              icon: Icons
+                                  .edit_outlined,
+                              foreground:
+                                  AppColors
+                                      .adminPrimary,
+                              background:
+                                  AppColors
+                                      .adminPrimary
+                                      .withValues(
+                                alpha:
+                                    0.08,
                               ),
-                              onPressed: () {
-                                showEditUserDialog(user);
+                              onPressed:
+                                  () {
+                                showEditUserDialog(
+                                  user,
+                                );
                               },
                             ),
-
-                            IconButton(
-                              tooltip: 'Delete',
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                size: 19,
-                                color: AppColors.adminDanger,
+                            const SizedBox(
+                              width: 7,
+                            ),
+                            _userActionButton(
+                              tooltip:
+                                  'Delete user',
+                              icon: Icons
+                                  .delete_outline,
+                              foreground:
+                                  AppColors
+                                      .adminDanger,
+                              background:
+                                  AppColors
+                                      .adminDanger
+                                      .withValues(
+                                alpha:
+                                    0.08,
                               ),
-                              onPressed: () {
-                                showDeleteUserDialog(user);
+                              onPressed:
+                                  () {
+                                showDeleteUserDialog(
+                                  user,
+                                );
                               },
                             ),
                           ],
@@ -1613,6 +2233,42 @@ class _UserManagementState extends State<UserManagement> {
       ),
     );
   }
+
+  Widget _userActionButton({
+    required String tooltip,
+    required IconData icon,
+    required Color foreground,
+    required Color background,
+    required VoidCallback onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        borderRadius:
+            BorderRadius.circular(
+          9,
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius:
+              BorderRadius.circular(
+            9,
+          ),
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Icon(
+              icon,
+              size: 18,
+              color: foreground,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
 
   // =========================================================
   // INITIALS

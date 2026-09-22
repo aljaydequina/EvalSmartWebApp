@@ -1159,6 +1159,6 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
         );
       },
     );
-  }
+  }                                                                                                       
 
 }

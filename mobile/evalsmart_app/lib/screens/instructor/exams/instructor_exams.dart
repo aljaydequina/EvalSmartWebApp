@@ -368,7 +368,15 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   // =========================================================
 
   Widget _testCard(Map<String, dynamic> test) {
+    const primaryMaroon = Color(0xFF7A0019);
+    const softMaroon = Color(0xFFF8E8EC);
+    const darkText = Color(0xFF1F2937);
+    const mutedText = Color(0xFF667085);
+    const border = Color(0xFFE5E7EB);
+
     final testId = _toInt(test['id']);
+    final examMode =
+        test['exam_mode']?.toString().trim().toUpperCase() ?? 'REGULAR';
     final title = test['title']?.toString() ?? 'Untitled Test';
     final description = test['description']?.toString() ?? '';
     final score = test['qualifying_score']?.toString() ?? '0';

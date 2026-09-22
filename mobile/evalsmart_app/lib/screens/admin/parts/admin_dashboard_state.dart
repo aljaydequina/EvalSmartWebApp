@@ -18,6 +18,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _isLoadingActivity = true;
   bool _openAddUserOnLoad = false;
 
+  DateTime _adminCalendarMonth = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+  );
+
   final List<_MenuItem> menuItems = const [
     _MenuItem(
       icon: Icons.dashboard_outlined,
@@ -308,10 +313,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
     required IconData icon,
     required String title,
   }) {
-    final isActive = selectedIndex == index;
+    final isSelected =
+        selectedIndex == index;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(
+        left: 6,
+        bottom: 4,
+      ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -324,51 +333,216 @@ class _AdminDashboardState extends State<AdminDashboard> {
               _loadDashboardData();
             }
           },
-          borderRadius: BorderRadius.circular(30),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 230),
-            curve: Curves.easeOutCubic,
+          borderRadius:
+              const BorderRadius.only(
+            topLeft:
+                Radius.circular(24),
+            bottomLeft:
+                Radius.circular(24),
+          ),
+          child: SizedBox(
+            height: 44,
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 13,
-            ),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? Colors.white
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ]
-                  : const [],
-            ),
-            child: Row(
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
               children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: isActive
-                      ? AppColors.adminPrimary
-                      : Colors.white.withValues(alpha: 0.88),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight:
-                          isActive ? FontWeight.w800 : FontWeight.w600,
-                      color: isActive
-                          ? AppColors.adminPrimary
-                          : Colors.white.withValues(alpha: 0.88),
+                TweenAnimationBuilder<
+                    double>(
+                  tween: Tween<double>(
+                    end: isSelected
+                        ? 1.0
+                        : 0.0,
+                  ),
+                  duration:
+                      const Duration(
+                    milliseconds: 280,
+                  ),
+                  curve:
+                      Curves.easeOutCubic,
+                  builder: (
+                    context,
+                    value,
+                    child,
+                  ) {
+                    return Align(
+                      alignment:
+                          Alignment
+                              .centerRight,
+                      child:
+                          FractionallySizedBox(
+                        widthFactor:
+                            value,
+                        heightFactor: 1,
+                        alignment:
+                            Alignment
+                                .centerRight,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child:
+                      const DecoratedBox(
+                    decoration:
+                        BoxDecoration(
+                      color: AppColors
+                          .adminBackground,
+                      borderRadius:
+                          BorderRadius.only(
+                        topLeft:
+                            Radius.circular(
+                          24,
+                        ),
+                        bottomLeft:
+                            Radius.circular(
+                          24,
+                        ),
+                      ),
                     ),
+                  ),
+                ),
+
+                Positioned(
+                  right: -1,
+                  top: -12,
+                  child:
+                      IgnorePointer(
+                    child:
+                        AnimatedOpacity(
+                      duration:
+                          const Duration(
+                        milliseconds:
+                            180,
+                      ),
+                      opacity:
+                          isSelected
+                              ? 1
+                              : 0,
+                      child:
+                          const CustomPaint(
+                        size:
+                            Size(12, 12),
+                        painter:
+                            _AdminSidebarConcaveCornerPainter(
+                          isTop: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                Positioned(
+                  right: -1,
+                  bottom: -12,
+                  child:
+                      IgnorePointer(
+                    child:
+                        AnimatedOpacity(
+                      duration:
+                          const Duration(
+                        milliseconds:
+                            180,
+                      ),
+                      opacity:
+                          isSelected
+                              ? 1
+                              : 0,
+                      child:
+                          const CustomPaint(
+                        size:
+                            Size(12, 12),
+                        painter:
+                            _AdminSidebarConcaveCornerPainter(
+                          isTop: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                Padding(
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<
+                          Color?>(
+                        tween:
+                            ColorTween(
+                          end: isSelected
+                              ? AppColors
+                                  .adminPrimary
+                              : Colors
+                                  .white
+                                  .withValues(
+                                  alpha:
+                                      0.88,
+                                ),
+                        ),
+                        duration:
+                            const Duration(
+                          milliseconds:
+                              220,
+                        ),
+                        builder: (
+                          context,
+                          color,
+                          _,
+                        ) {
+                          return Icon(
+                            icon,
+                            size: 19,
+                            color: color,
+                          );
+                        },
+                      ),
+                      const SizedBox(
+                        width: 11,
+                      ),
+                      Expanded(
+                        child:
+                            AnimatedDefaultTextStyle(
+                          duration:
+                              const Duration(
+                            milliseconds:
+                                220,
+                          ),
+                          curve:
+                              Curves.easeOut,
+                          style:
+                              TextStyle(
+                            fontSize:
+                                12.5,
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight
+                                        .w800
+                                    : FontWeight
+                                        .w600,
+                            color:
+                                isSelected
+                                    ? AppColors
+                                        .adminPrimary
+                                    : Colors
+                                        .white
+                                        .withValues(
+                                        alpha:
+                                            0.88,
+                                      ),
+                          ),
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow:
+                                TextOverflow
+                                    .ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -378,6 +552,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     );
   }
+
 
   Widget _desktopProfileCard() {
     return Container(
@@ -428,237 +603,548 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  Widget _buildAdminDashboardHeader() {
+    return Container(
+      width: double.infinity,
+      constraints:
+          const BoxConstraints(
+        minHeight: 124,
+      ),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient:
+            const LinearGradient(
+          begin: Alignment.topLeft,
+          end:
+              Alignment.bottomRight,
+          colors: [
+            AppColors.adminPrimary,
+            Color(0xFF7A001F),
+          ],
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          18,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -26,
+            top: -42,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration:
+                  BoxDecoration(
+                shape:
+                    BoxShape.circle,
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.055,
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            right: 72,
+            bottom: -66,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration:
+                  BoxDecoration(
+                shape:
+                    BoxShape.circle,
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.035,
+                ),
+              ),
+            ),
+          ),
+
+          Padding(
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 20,
+              vertical: 17,
+            ),
+            child: Row(
+              crossAxisAlignment:
+                  CrossAxisAlignment
+                      .center,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment:
+                        MainAxisAlignment
+                            .center,
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      Text(
+                        'SYSTEM ADMINISTRATION',
+                        maxLines: 1,
+                        overflow:
+                            TextOverflow
+                                .ellipsis,
+                        style:
+                            TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              FontWeight
+                                  .w700,
+                          letterSpacing:
+                              0.7,
+                          color: Colors
+                              .white
+                              .withValues(
+                            alpha: 0.72,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 5,
+                      ),
+
+                      const Text(
+                        'Admin Dashboard',
+                        style:
+                            TextStyle(
+                          fontSize: 28,
+                          fontWeight:
+                              FontWeight
+                                  .w900,
+                          color:
+                              Colors.white,
+                          height: 1.05,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 6,
+                      ),
+
+                      Text(
+                        'Welcome, ${widget.username}. Monitor system accounts, admission results, reports, and administrator activity in one place.',
+                        maxLines: 1,
+                        overflow:
+                            TextOverflow
+                                .ellipsis,
+                        style:
+                            TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: Colors
+                              .white
+                              .withValues(
+                            alpha: 0.78,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(
+                  width: 18,
+                ),
+
+                Container(
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 13,
+                    vertical: 9,
+                  ),
+                  decoration:
+                      BoxDecoration(
+                    color: Colors
+                        .white
+                        .withValues(
+                      alpha: 0.12,
+                    ),
+                    borderRadius:
+                        BorderRadius
+                            .circular(
+                      12,
+                    ),
+                    border: Border.all(
+                      color: Colors
+                          .white
+                          .withValues(
+                        alpha: 0.14,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize:
+                        MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons
+                            .calendar_month_outlined,
+                        color:
+                            Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(
+                        width: 8,
+                      ),
+                      Text(
+                        _adminHeroDateLabel(),
+                        style:
+                            const TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              FontWeight
+                                  .w700,
+                          color:
+                              Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
   Widget _buildDashboardPage({
     required Key key,
   }) {
     return Container(
       key: key,
-      color: AppColors.adminBackground,
+      color:
+          AppColors.adminBackground,
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            30,
-            20,
-            30,
-            34,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'Home',
-                    style: TextStyle(
-                      color: AppColors.adminTextMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
+        child: RefreshIndicator(
+          color:
+              AppColors.adminPrimary,
+          onRefresh:
+              _loadDashboardData,
+          child:
+              SingleChildScrollView(
+            physics:
+                const AlwaysScrollableScrollPhysics(),
+            padding:
+                const EdgeInsets
+                    .fromLTRB(
+              16,
+              12,
+              16,
+              18,
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                _buildAdminDashboardHeader(),
+
+                const SizedBox(
+                  height: 12,
+                ),
+
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'System Overview',
+                        style:
+                            TextStyle(
+                          fontSize:
+                              15.5,
+                          fontWeight:
+                              FontWeight
+                                  .w800,
+                          color:
+                              AppColors
+                                  .adminText,
+                        ),
+                      ),
                     ),
-                  ),
+                    OutlinedButton.icon(
+                      onPressed:
+                          _isLoadingDashboard
+                              ? null
+                              : _loadDashboardData,
+                      icon:
+                          _isLoadingDashboard
+                              ? const SizedBox(
+                                  width:
+                                      14,
+                                  height:
+                                      14,
+                                  child:
+                                      CircularProgressIndicator(
+                                    strokeWidth:
+                                        2,
+                                    color:
+                                        AppColors.adminPrimary,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons
+                                      .refresh_rounded,
+                                  size:
+                                      17,
+                                ),
+                      label:
+                          const Text(
+                        'Refresh',
+                      ),
+                      style:
+                          OutlinedButton
+                              .styleFrom(
+                        foregroundColor:
+                            AppColors
+                                .adminPrimary,
+                        side:
+                            const BorderSide(
+                          color:
+                              AppColors
+                                  .adminBorder,
+                        ),
+                        backgroundColor:
+                            AppColors
+                                .adminSurface,
+                        padding:
+                            const EdgeInsets
+                                .symmetric(
+                          horizontal:
+                              14,
+                          vertical:
+                              11,
+                        ),
+                        shape:
+                            RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                            10,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(
+                  height: 10,
+                ),
+
+                if (_isLoadingDashboard)
                   const Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 7,
+                    padding:
+                        EdgeInsets
+                            .symmetric(
+                      vertical: 56,
                     ),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 15,
-                      color: AppColors.adminTextMuted,
-                    ),
-                  ),
-                  const Text(
-                    'Dashboard',
-                    style: TextStyle(
-                      color: AppColors.adminPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    _todayLabel(),
-                    style: const TextStyle(
-                      color: AppColors.adminTextMuted,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.adminSurface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.adminBorder,
+                    child: Center(
+                      child:
+                          CircularProgressIndicator(
+                        color:
+                            AppColors
+                                .adminPrimary,
                       ),
                     ),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      size: 18,
-                      color: AppColors.adminTextMuted,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _desktopProfileCard(),
-                ],
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'Dashboard',
-                style: TextStyle(
-                  fontSize: 28,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.adminText,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Monitor system accounts, admission results, and recent administrator activity.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.adminTextMuted,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'System Overview',
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.adminText,
+                  )
+                else ...[
+                  if (_dashboardError !=
+                      null)
+                    Container(
+                      width:
+                          double.infinity,
+                      margin:
+                          const EdgeInsets
+                              .only(
+                        bottom: 12,
                       ),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed:
-                        _isLoadingDashboard
-                            ? null
-                            : _loadDashboardData,
-                    icon: _isLoadingDashboard
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.adminPrimary,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.refresh_rounded,
-                            size: 17,
-                          ),
-                    label: const Text(
-                      'Refresh',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor:
-                          AppColors.adminPrimary,
-                      side: const BorderSide(
-                        color: AppColors.adminBorder,
+                      padding:
+                          const EdgeInsets
+                              .all(
+                        14,
                       ),
-                      backgroundColor:
-                          AppColors.adminSurface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
+                      decoration:
+                          BoxDecoration(
+                        color:
+                            AppColors
+                                .adminDangerSoft,
                         borderRadius:
-                            BorderRadius.circular(10),
+                            BorderRadius
+                                .circular(
+                          12,
+                        ),
+                        border:
+                            Border.all(
+                          color: AppColors
+                              .adminDanger
+                              .withValues(
+                            alpha: 0.22,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons
+                                .error_outline_rounded,
+                            color:
+                                AppColors
+                                    .adminDanger,
+                          ),
+                          const SizedBox(
+                            width: 10,
+                          ),
+                          Expanded(
+                            child: Text(
+                              _dashboardError!,
+                              style:
+                                  const TextStyle(
+                                color:
+                                    AppColors.adminText,
+                                fontSize:
+                                    12,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed:
+                                _loadDashboardData,
+                            child:
+                                const Text(
+                              'Retry',
+                              style:
+                                  TextStyle(
+                                color:
+                                    AppColors.adminPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+
+                  _buildStatisticsGrid(),
+
+                  const SizedBox(
+                    height: 12,
                   ),
+
+                  _buildDesktopActivityAndActions(),
                 ],
-              ),
-              const SizedBox(height: 12),
-              if (_isLoadingDashboard)
-                const Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 56,
-                  ),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.adminPrimary,
-                    ),
-                  ),
-                )
-              else ...[
-                if (_dashboardError != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(
-                      bottom: 16,
-                    ),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.adminDangerSoft,
-                      borderRadius:
-                          BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.adminDanger
-                            .withValues(alpha: 0.22),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline_rounded,
-                          color: AppColors.adminDanger,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _dashboardError!,
-                            style: const TextStyle(
-                              color: AppColors.adminText,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed:
-                              _loadDashboardData,
-                          child: const Text(
-                            'Retry',
-                            style: TextStyle(
-                              color:
-                                  AppColors.adminPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                _buildStatisticsGrid(),
-                const SizedBox(height: 22),
-                _buildDesktopActivityAndActions(),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+
   Widget _buildStatisticCard(
     _StatisticData data,
   ) {
+    Color background =
+        const Color(0xFFFDECEF);
+    Color iconBackground =
+        const Color(0xFFF8D6DE);
+    Color iconColor =
+        AppColors.adminPrimary;
+
+    switch (data.title) {
+      case 'Total Users':
+        background =
+            const Color(0xFFFDECEF);
+        iconBackground =
+            const Color(0xFFF8D6DE);
+        iconColor =
+            AppColors.adminPrimary;
+        break;
+
+      case 'Reports Generated':
+        background =
+            const Color(0xFFEEF6FF);
+        iconBackground =
+            const Color(0xFFDCEEFF);
+        iconColor =
+            const Color(0xFF2563EB);
+        break;
+
+      case 'Total Applicants':
+        background =
+            const Color(0xFFF9EFFB);
+        iconBackground =
+            const Color(0xFFF0DDF5);
+        iconColor =
+            const Color(0xFF8B3FA8);
+        break;
+
+      case 'Qualified':
+        background =
+            const Color(0xFFECFDF3);
+        iconBackground =
+            const Color(0xFFD7F7E3);
+        iconColor =
+            const Color(0xFF15803D);
+        break;
+
+      case 'Not Qualified':
+        background =
+            const Color(0xFFFEF2F2);
+        iconBackground =
+            const Color(0xFFFEE2E2);
+        iconColor =
+            const Color(0xFFDC2626);
+        break;
+
+      case 'Pending Results':
+        background =
+            const Color(0xFFFFF7ED);
+        iconBackground =
+            const Color(0xFFFFE9C7);
+        iconColor =
+            const Color(0xFFD97706);
+        break;
+    }
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding:
+          const EdgeInsets.all(
+        16,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
-        border: Border.all(color: AppColors.adminBorder),
-        borderRadius: BorderRadius.circular(14),
+        color: background,
+        border: Border.all(
+          color:
+              AppColors.adminBorder,
+        ),
+        borderRadius:
+            BorderRadius.circular(
+          16,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.022),
+            color: Colors.black
+                .withValues(
+              alpha: 0.025,
+            ),
             blurRadius: 12,
-            offset: const Offset(0, 4),
+            offset:
+                const Offset(
+              0,
+              4,
+            ),
           ),
         ],
       ),
@@ -667,38 +1153,60 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimarySoft,
-              borderRadius: BorderRadius.circular(11),
+            decoration:
+                BoxDecoration(
+              color:
+                  iconBackground,
+              borderRadius:
+                  BorderRadius.circular(
+                13,
+              ),
             ),
             child: Icon(
               data.icon,
-              size: 20,
-              color: AppColors.adminPrimary,
+              size: 21,
+              color: iconColor,
             ),
           ),
-          const SizedBox(width: 13),
+          const SizedBox(
+            width: 14,
+          ),
           Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment:
+                  MainAxisAlignment
+                      .center,
+              crossAxisAlignment:
+                  CrossAxisAlignment
+                      .start,
               children: [
                 Text(
                   data.value,
-                  style: const TextStyle(
+                  style:
+                      const TextStyle(
                     fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.adminText,
+                    fontWeight:
+                        FontWeight.w800,
+                    color:
+                        AppColors
+                            .adminText,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(
+                  height: 2,
+                ),
                 Text(
                   data.title,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  overflow:
+                      TextOverflow
+                          .ellipsis,
+                  style:
+                      const TextStyle(
                     fontSize: 10.5,
-                    color: AppColors.adminTextMuted,
+                    color:
+                        AppColors
+                            .adminTextMuted,
                   ),
                 ),
               ],
@@ -708,6 +1216,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     );
   }
+
 
   String _activityTitle(
     Map<String, dynamic> activity,
@@ -1046,73 +1555,123 @@ class _AdminDashboardState extends State<AdminDashboard> {
     Color? foreground,
   }) {
     final cardBackground =
-        background ?? AppColors.adminPrimarySoft;
+        background ??
+            AppColors.adminPrimarySoft;
 
     final cardForeground =
-        foreground ?? AppColors.adminPrimary;
+        foreground ??
+            AppColors.adminPrimary;
 
     return Material(
-      color: cardBackground,
-      borderRadius: BorderRadius.circular(14),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius:
+            BorderRadius.circular(
+          14,
+        ),
         child: Container(
-          padding: const EdgeInsets.all(15),
+          constraints:
+              const BoxConstraints(
+            minHeight: 108,
+          ),
+          padding:
+              const EdgeInsets.all(
+            15,
+          ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            color: cardBackground,
+            borderRadius:
+                BorderRadius.circular(
+              14,
+            ),
             border: Border.all(
-              color: AppColors.adminBorder,
+              color:
+                  AppColors.adminBorder,
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.adminSurface
-                      .withValues(alpha: 0.78),
-                  borderRadius: BorderRadius.circular(11),
+                width: 42,
+                height: 42,
+                decoration:
+                    BoxDecoration(
+                  color: AppColors
+                      .adminSurface
+                      .withValues(
+                    alpha: 0.78,
+                  ),
+                  borderRadius:
+                      BorderRadius
+                          .circular(
+                    12,
+                  ),
                 ),
                 child: Icon(
                   icon,
-                  size: 19,
-                  color: cardForeground,
+                  size: 21,
+                  color:
+                      cardForeground,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(
+                width: 12,
+              ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment:
+                      MainAxisAlignment
+                          .center,
+                  crossAxisAlignment:
+                      CrossAxisAlignment
+                          .start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.adminText,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
+                      style:
+                          const TextStyle(
+                        color:
+                            AppColors
+                                .adminText,
+                        fontSize:
+                            12.5,
+                        fontWeight:
+                            FontWeight
+                                .w800,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(
+                      height: 4,
+                    ),
                     Text(
                       subtitle,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.adminTextMuted,
-                        fontSize: 9.8,
-                        height: 1.25,
+                      overflow:
+                          TextOverflow
+                              .ellipsis,
+                      style:
+                          const TextStyle(
+                        color:
+                            AppColors
+                                .adminTextMuted,
+                        fontSize:
+                            10.5,
+                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(
+                width: 8,
+              ),
               Icon(
-                Icons.arrow_forward_rounded,
-                size: 17,
-                color: cardForeground,
+                Icons
+                    .arrow_forward_ios_rounded,
+                color:
+                    cardForeground,
+                size: 14,
               ),
             ],
           ),
@@ -1121,141 +1680,788 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+
   Widget _buildQuickActionsPanel() {
+    final actions = [
+      (
+        Icons.person_add_alt_1_rounded,
+        'Add New User',
+        'Create a new system account',
+        const Color(0xFFFDECEF),
+        AppColors.adminPrimary,
+        () {
+          _openUserManagement(
+            addUser: true,
+          );
+        },
+      ),
+      (
+        Icons.people_outline_rounded,
+        'Manage Users',
+        'View, edit, or delete accounts',
+        const Color(0xFFECFDF3),
+        const Color(0xFF15803D),
+        () {
+          _openUserManagement();
+        },
+      ),
+      (
+        Icons.bar_chart_outlined,
+        'View Reports',
+        'Open the reports section',
+        const Color(0xFFFFF7ED),
+        const Color(0xFFD97706),
+        () {
+          setState(() {
+            selectedIndex = 2;
+          });
+        },
+      ),
+      (
+        Icons.refresh_rounded,
+        'Refresh Dashboard',
+        'Reload statistics and activity',
+        const Color(0xFFEEF6FF),
+        const Color(0xFF2563EB),
+        () {
+          _loadDashboardData();
+        },
+      ),
+    ];
+
     return Container(
-      padding: const EdgeInsets.all(18),
+      width: double.infinity,
+      padding:
+          const EdgeInsets.all(
+        18,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
-        borderRadius: BorderRadius.circular(16),
+        color:
+            AppColors.adminSurface,
+        borderRadius:
+            BorderRadius.circular(
+          16,
+        ),
         border: Border.all(
-          color: AppColors.adminBorder,
+          color:
+              AppColors.adminBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
+            color: Colors.black
+                .withValues(
               alpha: 0.018,
             ),
             blurRadius: 14,
-            offset: const Offset(0, 5),
+            offset:
+                const Offset(
+              0,
+              5,
+            ),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
               Icon(
                 Icons.bolt_rounded,
                 size: 19,
-                color: AppColors.adminPrimary,
+                color:
+                    AppColors
+                        .adminPrimary,
               ),
-              SizedBox(width: 8),
+              SizedBox(
+                width: 8,
+              ),
               Text(
                 'Quick Actions',
-                style: TextStyle(
+                style:
+                    TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.adminText,
+                  fontWeight:
+                      FontWeight
+                          .w800,
+                  color:
+                      AppColors
+                          .adminText,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 5),
+
+          const SizedBox(
+            height: 5,
+          ),
+
           const Text(
-            'Common administrator tasks',
+            'Go directly to the tools you use most.',
             style: TextStyle(
               fontSize: 10.5,
-              color: AppColors.adminTextMuted,
+              color:
+                  AppColors
+                      .adminTextMuted,
             ),
           ),
-          const SizedBox(height: 14),
-          _dashboardQuickAction(
-            icon: Icons.person_add_alt_1_rounded,
-            title: 'Add New User',
-            subtitle: 'Create a new system account',
-            background: AppColors.adminPrimarySoft,
-            foreground: AppColors.adminPrimary,
-            onTap: () {
-              _openUserManagement(
-                addUser: true,
+
+          const SizedBox(
+            height: 14,
+          ),
+
+          LayoutBuilder(
+            builder: (
+              context,
+              constraints,
+            ) {
+              final columns =
+                  constraints
+                              .maxWidth >=
+                          900
+                      ? 4
+                      : constraints
+                                  .maxWidth >=
+                              520
+                          ? 2
+                          : 1;
+
+              const spacing =
+                  12.0;
+
+              final width =
+                  (constraints
+                              .maxWidth -
+                          ((columns -
+                                  1) *
+                              spacing)) /
+                      columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children:
+                    actions.map(
+                  (action) {
+                    return SizedBox(
+                      width: width,
+                      child:
+                          _dashboardQuickAction(
+                        icon:
+                            action.$1,
+                        title:
+                            action.$2,
+                        subtitle:
+                            action.$3,
+                        background:
+                            action.$4,
+                        foreground:
+                            action.$5,
+                        onTap:
+                            action.$6,
+                      ),
+                    );
+                  },
+                ).toList(),
               );
             },
-          ),
-          const SizedBox(height: 10),
-          _dashboardQuickAction(
-            icon: Icons.people_outline_rounded,
-            title: 'Manage Users',
-            subtitle: 'View, edit, or delete accounts',
-            background: AppColors.adminSuccessSoft,
-            foreground: AppColors.adminSuccess,
-            onTap: () {
-              _openUserManagement();
-            },
-          ),
-          const SizedBox(height: 10),
-          _dashboardQuickAction(
-            icon: Icons.bar_chart_outlined,
-            title: 'View Reports',
-            subtitle: 'Open the reports section',
-            background: AppColors.adminWarningSoft,
-            foreground: AppColors.adminWarning,
-            onTap: () {
-              setState(() {
-                selectedIndex = 2;
-              });
-            },
-          ),
-          const SizedBox(height: 10),
-          _dashboardQuickAction(
-            icon: Icons.refresh_rounded,
-            title: 'Refresh Dashboard',
-            subtitle: 'Reload statistics and activity',
-            background: AppColors.adminSurfaceMuted,
-            foreground: AppColors.adminPrimary,
-            onTap: _loadDashboardData,
           ),
         ],
       ),
     );
   }
 
+
+  Widget _buildAdminCalendarPanel() {
+    final month =
+        _adminCalendarMonth;
+
+    final firstDay =
+        DateTime(
+      month.year,
+      month.month,
+      1,
+    );
+
+    final daysInMonth =
+        DateTime(
+      month.year,
+      month.month + 1,
+      0,
+    ).day;
+
+    final leadingBlankCount =
+        firstDay.weekday % 7;
+
+    final now =
+        DateTime.now();
+
+    const weekdayLabels = [
+      'SUN',
+      'MON',
+      'TUE',
+      'WED',
+      'THU',
+      'FRI',
+      'SAT',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding:
+          const EdgeInsets.all(
+        18,
+      ),
+      decoration: BoxDecoration(
+        color:
+            AppColors.adminSurface,
+        borderRadius:
+            BorderRadius.circular(
+          16,
+        ),
+        border: Border.all(
+          color:
+              AppColors.adminBorder,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black
+                .withValues(
+              alpha: 0.018,
+            ),
+            blurRadius: 14,
+            offset:
+                const Offset(
+              0,
+              5,
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration:
+                    BoxDecoration(
+                  color: AppColors
+                      .adminPrimarySoft,
+                  borderRadius:
+                      BorderRadius
+                          .circular(
+                    10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons
+                      .calendar_month_outlined,
+                  size: 19,
+                  color:
+                      AppColors
+                          .adminPrimary,
+                ),
+              ),
+              const SizedBox(
+                width: 10,
+              ),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment
+                          .start,
+                  children: [
+                    Text(
+                      'Calendar',
+                      style:
+                          TextStyle(
+                        fontSize:
+                            15,
+                        fontWeight:
+                            FontWeight
+                                .w800,
+                        color:
+                            AppColors
+                                .adminText,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 3,
+                    ),
+                    Text(
+                      'Monthly system calendar',
+                      style:
+                          TextStyle(
+                        fontSize:
+                            10.5,
+                        color:
+                            AppColors
+                                .adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                _adminMonthLabel(
+                  month,
+                ),
+                style:
+                    const TextStyle(
+                  fontSize: 11,
+                  fontWeight:
+                      FontWeight.w700,
+                  color:
+                      AppColors
+                          .adminText,
+                ),
+              ),
+              const SizedBox(
+                width: 8,
+              ),
+              _adminCalendarNavButton(
+                icon: Icons
+                    .chevron_left_rounded,
+                onTap: () {
+                  setState(() {
+                    _adminCalendarMonth =
+                        DateTime(
+                      month.year,
+                      month.month -
+                          1,
+                    );
+                  });
+                },
+              ),
+              const SizedBox(
+                width: 6,
+              ),
+              _adminCalendarNavButton(
+                icon: Icons
+                    .chevron_right_rounded,
+                onTap: () {
+                  setState(() {
+                    _adminCalendarMonth =
+                        DateTime(
+                      month.year,
+                      month.month +
+                          1,
+                    );
+                  });
+                },
+              ),
+            ],
+          ),
+
+          const SizedBox(
+            height: 16,
+          ),
+
+          Row(
+            children:
+                weekdayLabels.map(
+              (label) {
+                return Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      style:
+                          const TextStyle(
+                        fontSize:
+                            8.5,
+                        fontWeight:
+                            FontWeight
+                                .w700,
+                        color:
+                            AppColors
+                                .adminTextMuted,
+                        letterSpacing:
+                            0.4,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ).toList(),
+          ),
+
+          const SizedBox(
+            height: 8,
+          ),
+
+          LayoutBuilder(
+            builder: (
+              context,
+              constraints,
+            ) {
+              const spacing =
+                  4.0;
+
+              final cellWidth =
+                  (constraints
+                              .maxWidth -
+                          (spacing *
+                              6)) /
+                      7;
+
+              final cells =
+                  <Widget>[];
+
+              for (
+                int i = 0;
+                i <
+                    leadingBlankCount;
+                i++
+              ) {
+                cells.add(
+                  SizedBox(
+                    width:
+                        cellWidth,
+                    height: 34,
+                  ),
+                );
+              }
+
+              for (
+                int day = 1;
+                day <=
+                    daysInMonth;
+                day++
+              ) {
+                final isToday =
+                    day ==
+                            now.day &&
+                        month.month ==
+                            now.month &&
+                        month.year ==
+                            now.year;
+
+                cells.add(
+                  SizedBox(
+                    width:
+                        cellWidth,
+                    height: 34,
+                    child: Center(
+                      child:
+                          AnimatedContainer(
+                        duration:
+                            const Duration(
+                          milliseconds:
+                              180,
+                        ),
+                        width: 30,
+                        height: 30,
+                        alignment:
+                            Alignment
+                                .center,
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              isToday
+                                  ? AppColors
+                                      .adminPrimary
+                                  : Colors
+                                      .transparent,
+                          shape:
+                              BoxShape
+                                  .circle,
+                        ),
+                        child: Text(
+                          '$day',
+                          style:
+                              TextStyle(
+                            fontSize:
+                                10,
+                            fontWeight:
+                                isToday
+                                    ? FontWeight
+                                        .w800
+                                    : FontWeight
+                                        .w500,
+                            color:
+                                isToday
+                                    ? Colors
+                                        .white
+                                    : AppColors
+                                        .adminText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: 4,
+                children: cells,
+              );
+            },
+          ),
+
+          const SizedBox(
+            height: 12,
+          ),
+
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets
+                    .symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            decoration:
+                BoxDecoration(
+              color: AppColors
+                  .adminSurfaceMuted,
+              borderRadius:
+                  BorderRadius.circular(
+                10,
+              ),
+              border: Border.all(
+                color:
+                    AppColors
+                        .adminBorder,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration:
+                      const BoxDecoration(
+                    color:
+                        AppColors
+                            .adminPrimary,
+                    shape:
+                        BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                Expanded(
+                  child: Text(
+                    'Today • ${_adminHeroDateLabel()}',
+                    style:
+                        const TextStyle(
+                      fontSize: 10,
+                      fontWeight:
+                          FontWeight
+                              .w600,
+                      color:
+                          AppColors
+                              .adminTextMuted,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final today =
+                        DateTime.now();
+
+                    setState(() {
+                      _adminCalendarMonth =
+                          DateTime(
+                        today.year,
+                        today.month,
+                      );
+                    });
+                  },
+                  child:
+                      const Text(
+                    'Today',
+                    style:
+                        TextStyle(
+                      fontSize: 10,
+                      color:
+                          AppColors
+                              .adminPrimary,
+                      fontWeight:
+                          FontWeight
+                              .w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _adminCalendarNavButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color:
+          AppColors.adminSurface,
+      borderRadius:
+          BorderRadius.circular(
+        9,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius:
+            BorderRadius.circular(
+          9,
+        ),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            borderRadius:
+                BorderRadius.circular(
+              9,
+            ),
+            border: Border.all(
+              color:
+                  AppColors
+                      .adminBorder,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color:
+                AppColors
+                    .adminTextMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
+
+  String _adminMonthLabel(
+    DateTime date,
+  ) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
+
+  String _adminHeroDateLabel() {
+    const weekdays = [
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ];
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    final now =
+        DateTime.now();
+
+    return '${weekdays[now.weekday - 1]}, '
+        '${months[now.month - 1]} '
+        '${now.day}, ${now.year}';
+  }
+
+
   Widget _buildDesktopActivityAndActions() {
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final stacked = constraints.maxWidth < 960;
+      builder: (
+        context,
+        constraints,
+      ) {
+        final stacked =
+            constraints.maxWidth <
+                960;
 
-        final recent = _buildRecentActivities();
+        final recent =
+            _buildRecentActivities();
 
-        final actions = _buildQuickActionsPanel();
+        final calendar =
+            _buildAdminCalendarPanel();
 
         if (stacked) {
           return Column(
             children: [
               recent,
-              const SizedBox(height: 18),
-              actions,
+              const SizedBox(
+                height: 12,
+              ),
+              calendar,
+              const SizedBox(
+                height: 12,
+              ),
+              _buildQuickActionsPanel(),
             ],
           );
         }
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return Column(
           children: [
-            Expanded(
-              flex: 5,
-              child: recent,
+            Row(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: recent,
+                ),
+                const SizedBox(
+                  width: 12,
+                ),
+                Expanded(
+                  flex: 4,
+                  child: calendar,
+                ),
+              ],
             ),
-            const SizedBox(width: 18),
-            Expanded(
-              flex: 3,
-              child: actions,
+            const SizedBox(
+              height: 12,
             ),
+            _buildQuickActionsPanel(),
           ],
         );
       },
     );
   }
+
 
   Widget _buildComingSoonPage({
     required Key key,
@@ -1338,6 +2544,90 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 }
+
+
+class _AdminSidebarConcaveCornerPainter
+    extends CustomPainter {
+  final bool isTop;
+
+  const _AdminSidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
+    final paint = Paint()
+      ..color =
+          AppColors.adminBackground
+      ..style =
+          PaintingStyle.fill;
+
+    final path =
+        Path();
+
+    if (isTop) {
+      path
+        ..moveTo(
+          size.width,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          size.height,
+        )
+        ..lineTo(
+          0,
+          size.height,
+        )
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          0,
+        )
+        ..close();
+    } else {
+      path
+        ..moveTo(
+          0,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          size.height,
+        )
+        ..quadraticBezierTo(
+          size.width,
+          0,
+          0,
+          0,
+        )
+        ..close();
+    }
+
+    canvas.drawPath(
+      path,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(
+    covariant _AdminSidebarConcaveCornerPainter
+        oldDelegate,
+  ) {
+    return oldDelegate.isTop !=
+        isTop;
+  }
+}
+
 
 class _MenuItem {
   final IconData icon;

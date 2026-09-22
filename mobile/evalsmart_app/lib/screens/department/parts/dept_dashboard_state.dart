@@ -21,6 +21,12 @@ class _DeptDashboardState
   bool _isLoadingSubjects =
       false;
 
+  DateTime _dashboardCalendarMonth =
+      DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+  );
+
   // =========================================================
   // INIT
   // =========================================================
@@ -194,22 +200,59 @@ class _DeptDashboardState
     final isMobile =
         MediaQuery.sizeOf(context).width < 700;
 
-    // Keep the existing web/desktop interface unchanged.
-    // Only phones use the dedicated mobile layout.
     if (isMobile) {
       return _buildMobileScaffold();
     }
 
     return Scaffold(
       backgroundColor:
-          AppColors.background,
+          AppColors.adminBackground,
       body: Row(
+        crossAxisAlignment:
+            CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
 
           Expanded(
-            child:
-                _buildContent(),
+            child: AnimatedSwitcher(
+              duration:
+                  const Duration(
+                milliseconds: 220,
+              ),
+              layoutBuilder: (
+                currentChild,
+                previousChildren,
+              ) {
+                return Stack(
+                  fit: StackFit.expand,
+                  alignment:
+                      Alignment.topLeft,
+                  children: [
+                    ...previousChildren,
+                    if (currentChild !=
+                        null)
+                      currentChild,
+                  ],
+                );
+              },
+              transitionBuilder: (
+                child,
+                animation,
+              ) {
+                return FadeTransition(
+                  opacity:
+                      animation,
+                  child: child,
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(
+                  _selectedMenu,
+                ),
+                child:
+                    _buildContent(),
+              ),
+            ),
           ),
         ],
       ),
@@ -1116,113 +1159,265 @@ class _DeptDashboardState
     IconData icon,
     String label,
   ) {
-    final selected =
+    final isSelected =
         _selectedMenu == label;
 
     return Padding(
       padding:
           const EdgeInsets.only(
-        bottom: 6,
+        left: 6,
+        bottom: 4,
       ),
-      child: InkWell(
-        onTap: () async {
-          setState(() {
-            _selectedMenu =
-                label;
-          });
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () async {
+            setState(() {
+              _selectedMenu =
+                  label;
+            });
 
-          if (
-              label ==
-              'Dashboard') {
-            await _loadDashboardData();
-          }
+            if (label ==
+                'Dashboard') {
+              await _loadDashboardData();
+            }
 
-          if (
-              label ==
-              'Instructors') {
-            await _loadInstructors();
-          }
+            if (label ==
+                'Instructors') {
+              await _loadInstructors();
+            }
 
-          if (
-              label ==
-              'Students') {
-            await _loadStudents();
-          }
+            if (label ==
+                'Students') {
+              await _loadStudents();
+            }
 
-          if (
-              label ==
-              'Subject Management') {
-            await _loadSubjects();
-          }
-        },
-        borderRadius:
-            BorderRadius.circular(
-          8,
-        ),
-        child: Container(
-          width:
-              double.infinity,
-          padding:
-              const EdgeInsets
-                  .symmetric(
-            horizontal: 12,
-            vertical: 11,
+            if (label ==
+                'Admission Stanine') {
+              await this
+                  ._loadProgramStanines();
+            }
+          },
+          borderRadius:
+              const BorderRadius.only(
+            topLeft:
+                Radius.circular(24),
+            bottomLeft:
+                Radius.circular(24),
           ),
-          decoration:
-              BoxDecoration(
-            color: selected
-                ? Colors.white
-                    .withValues(
-                    alpha: 0.10,
-                  )
-                : Colors
-                    .transparent,
-            borderRadius:
-                BorderRadius
-                    .circular(
-              8,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected
-                    ? Colors.white
-                    : AppColors
-                        .sidebarText,
-              ),
-
-              const SizedBox(
-                width: 12,
-              ),
-
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                        selected
-                            ? FontWeight
-                                .w600
-                            : FontWeight
-                                .normal,
-                    color: selected
-                        ? Colors.white
-                        : AppColors
-                            .sidebarText,
+          child: SizedBox(
+            height: 44,
+            width: double.infinity,
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<
+                    double>(
+                  tween:
+                      Tween<double>(
+                    end: isSelected
+                        ? 1.0
+                        : 0.0,
+                  ),
+                  duration:
+                      const Duration(
+                    milliseconds: 280,
+                  ),
+                  curve:
+                      Curves.easeOutCubic,
+                  builder: (
+                    context,
+                    value,
+                    child,
+                  ) {
+                    return Align(
+                      alignment:
+                          Alignment
+                              .centerRight,
+                      child:
+                          FractionallySizedBox(
+                        widthFactor:
+                            value,
+                        heightFactor: 1,
+                        alignment:
+                            Alignment
+                                .centerRight,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child:
+                      const DecoratedBox(
+                    decoration:
+                        BoxDecoration(
+                      color: AppColors
+                          .adminBackground,
+                      borderRadius:
+                          BorderRadius.only(
+                        topLeft:
+                            Radius.circular(
+                          24,
+                        ),
+                        bottomLeft:
+                            Radius.circular(
+                          24,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+
+                Positioned(
+                  right: -1,
+                  top: -12,
+                  child:
+                      IgnorePointer(
+                    child:
+                        AnimatedOpacity(
+                      duration:
+                          const Duration(
+                        milliseconds: 180,
+                      ),
+                      opacity:
+                          isSelected
+                              ? 1
+                              : 0,
+                      child:
+                          const CustomPaint(
+                        size: Size(
+                          12,
+                          12,
+                        ),
+                        painter:
+                            _DeptSidebarConcaveCornerPainter(
+                          isTop: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                Positioned(
+                  right: -1,
+                  bottom: -12,
+                  child:
+                      IgnorePointer(
+                    child:
+                        AnimatedOpacity(
+                      duration:
+                          const Duration(
+                        milliseconds: 180,
+                      ),
+                      opacity:
+                          isSelected
+                              ? 1
+                              : 0,
+                      child:
+                          const CustomPaint(
+                        size: Size(
+                          12,
+                          12,
+                        ),
+                        painter:
+                            _DeptSidebarConcaveCornerPainter(
+                          isTop: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                Padding(
+                  padding:
+                      const EdgeInsets
+                          .symmetric(
+                    horizontal: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<
+                          Color?>(
+                        tween:
+                            ColorTween(
+                          end: isSelected
+                              ? AppColors
+                                  .adminPrimary
+                              : Colors.white
+                                  .withValues(
+                                  alpha:
+                                      0.88,
+                                ),
+                        ),
+                        duration:
+                            const Duration(
+                          milliseconds: 220,
+                        ),
+                        builder: (
+                          context,
+                          color,
+                          _,
+                        ) {
+                          return Icon(
+                            icon,
+                            size: 19,
+                            color: color,
+                          );
+                        },
+                      ),
+
+                      const SizedBox(
+                        width: 11,
+                      ),
+
+                      Expanded(
+                        child:
+                            AnimatedDefaultTextStyle(
+                          duration:
+                              const Duration(
+                            milliseconds: 220,
+                          ),
+                          curve:
+                              Curves.easeOut,
+                          style:
+                              TextStyle(
+                            fontSize: 12.5,
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight
+                                        .w800
+                                    : FontWeight
+                                        .w600,
+                            color:
+                                isSelected
+                                    ? AppColors
+                                        .adminPrimary
+                                    : Colors
+                                        .white
+                                        .withValues(
+                                        alpha:
+                                            0.88,
+                                      ),
+                          ),
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow:
+                                TextOverflow
+                                    .ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-
 
 
 
@@ -1348,11 +1543,6 @@ class _DeptDashboardState
           await _loadStudents();
         }
 
-        if (
-            targetMenu ==
-            'Subject Management') {
-          await _loadSubjects();
-        }
       },
       child: Container(
         margin:
@@ -2369,5 +2559,87 @@ class _DeptDashboardState
             false,
       );
     }
+  }
+}
+
+class _DeptSidebarConcaveCornerPainter
+    extends CustomPainter {
+  final bool isTop;
+
+  const _DeptSidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
+    final paint = Paint()
+      ..color =
+          AppColors.adminBackground
+      ..style =
+          PaintingStyle.fill;
+
+    final path = Path();
+
+    if (isTop) {
+      path
+        ..moveTo(
+          size.width,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          size.height,
+        )
+        ..lineTo(
+          0,
+          size.height,
+        )
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          0,
+        )
+        ..close();
+    } else {
+      path
+        ..moveTo(
+          0,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          0,
+        )
+        ..lineTo(
+          size.width,
+          size.height,
+        )
+        ..quadraticBezierTo(
+          size.width,
+          0,
+          0,
+          0,
+        )
+        ..close();
+    }
+
+    canvas.drawPath(
+      path,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(
+    covariant
+        _DeptSidebarConcaveCornerPainter
+            oldDelegate,
+  ) {
+    return oldDelegate.isTop !=
+        isTop;
   }
 }

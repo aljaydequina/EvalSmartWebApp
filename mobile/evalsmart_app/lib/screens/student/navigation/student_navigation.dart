@@ -38,7 +38,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
               decoration:
                   const BoxDecoration(
                 color:
-                    AppColors.sidebarBg,
+                    _studentPrimary,
                 borderRadius:
                     BorderRadius.only(
                   bottomLeft:
@@ -640,228 +640,179 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
   Widget _buildSidebar() {
     return Container(
-      width: 255,
-      color: AppColors.sidebarBg,
+      width: 250,
+      decoration: const BoxDecoration(
+        color: _studentPrimary,
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(30),
+          bottomRight: Radius.circular(30),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        12,
+        18,
+        0,
+        16,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets
-                    .fromLTRB(
-              32,
-              32,
-              20,
-              28,
-            ),
-            decoration:
-                BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: Colors.white
-                      .withValues(
-                    alpha: 0.08,
-                  ),
-                ),
-              ),
+          const Padding(
+            padding: EdgeInsets.only(
+              left: 10,
+              right: 18,
             ),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration:
-                      BoxDecoration(
-                    gradient:
-                        const LinearGradient(
-                      colors: [
-                        AppColors
-                            .primaryStart,
-                        AppColors
-                            .primaryEnd,
-                      ],
-                    ),
-                    borderRadius:
-                        BorderRadius
-                            .circular(8),
-                  ),
-                  child: const Icon(
-                    Icons
-                        .school_outlined,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-
-                const SizedBox(
-                  width: 12,
-                ),
-
-                const Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
-                  children: [
-                    Text(
-                      'EvalSmart',
-                      style: TextStyle(
-                        color:
-                            Colors.white,
-                        fontSize: 19,
-                        fontWeight:
-                            FontWeight
-                                .bold,
+                _StudentBrandMark(),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EvalSmart',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Student Portal',
-                      style: TextStyle(
-                        color: AppColors
-                            .sidebarText,
-                        fontSize: 11,
+                      SizedBox(height: 2),
+                      Text(
+                        'Student Portal',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFFEDC8D0),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(
-            height: 16,
-          ),
-
+          const SizedBox(height: 20),
           _sidebarItem(
             Icons.dashboard_outlined,
             'Dashboard',
           ),
-
           _sidebarItem(
             Icons.add_circle_outline,
             'Enroll Subject',
           ),
-
           _sidebarItem(
             Icons.menu_book_outlined,
             'My Subjects',
           ),
-
           _sidebarItem(
             Icons.calendar_month_outlined,
             'Calendar',
           ),
-
           _sidebarItem(
             Icons.bar_chart_outlined,
             'Results',
           ),
-
           _sidebarItem(
             Icons.settings_outlined,
             'Settings',
           ),
-
           const Spacer(),
-
-          Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets
-                    .fromLTRB(
-              32,
-              22,
-              20,
-              22,
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 8,
+              right: 16,
+              bottom: 10,
             ),
-            decoration:
-                BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: Colors.white
-                      .withValues(
-                    alpha: 0.08,
-                  ),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
                 ),
+                borderRadius: BorderRadius.circular(14),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
-              children: [
-                const Text(
-                  'Logged in as:',
-                  style: TextStyle(
-                    color: AppColors
-                        .sidebarText,
-                    fontSize: 11,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 7,
-                ),
-
-                Text(
-                  widget.username,
-                  overflow:
-                      TextOverflow
-                          .ellipsis,
-                  style:
-                      const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight:
-                        FontWeight
-                            .w600,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 18,
-                ),
-
-                InkWell(
-                  onTap:
-                      _confirmLogout,
-                  borderRadius:
-                      BorderRadius
-                          .circular(8),
-                  child:
-                      const Padding(
-                    padding:
-                        EdgeInsets
-                            .symmetric(
-                      vertical: 10,
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
                     ),
-                    child: Row(
+                    child: const Icon(
+                      Icons.person_outline_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.logout,
-                          size: 20,
-                          color:
-                              Colors.white,
-                        ),
-                        SizedBox(
-                          width: 12,
-                        ),
                         Text(
-                          'Logout',
-                          style:
-                              TextStyle(
-                            color: Colors
-                                .white,
-                            fontSize: 14,
-                            fontWeight:
-                                FontWeight
-                                    .w500,
+                          widget.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Student',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.70),
+                            fontSize: 10,
                           ),
                         ),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 8,
+              right: 16,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _confirmLogout,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.logout_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Logout',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.90),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -892,7 +843,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
             },
             icon: const Icon(
               Icons.notifications_none_rounded,
-              color: AppColors.primaryStart,
+              color: _studentPrimary,
             ),
           ),
         ),
@@ -931,155 +882,316 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
 
   Widget _buildDashboardHome() {
+    final visibleUpcoming = _upcomingTests.take(3).toList();
+    final visibleResults = _availableResults.take(3).toList();
+
     return SingleChildScrollView(
-      padding:
-          const EdgeInsets.all(
-        32,
+      padding: const EdgeInsets.fromLTRB(
+        22,
+        18,
+        22,
+        28,
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'STUDENT',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            FontWeight.w600,
-                        letterSpacing: 0.5,
-                        color:
-                            AppColors.textGray,
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(
+              minHeight: 126,
+            ),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  _studentPrimary,
+                  _studentPrimaryDark,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -30,
+                  top: -50,
+                  child: Container(
+                    width: 170,
+                    height: 170,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.055),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 90,
+                  bottom: -74,
+                  child: Container(
+                    width: 145,
+                    height: 145,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.035),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 18,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'STUDENT PORTAL',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.7,
+                                color: Colors.white.withValues(alpha: 0.72),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              'Welcome back, ${widget.username}!',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 27,
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              'Track your subjects, upcoming academic exams, and latest results in one place.',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.35,
+                                color: Colors.white.withValues(alpha: 0.78),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-
-                    const SizedBox(
-                      height: 5,
-                    ),
-
-                    const Text(
-                      'Student Dashboard',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight:
-                            FontWeight.bold,
-                        color:
-                            AppColors.textDark,
+                      const SizedBox(width: 18),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          IconButton(
+                            tooltip: 'Notifications',
+                            onPressed: () {
+                              setState(() {
+                                _selectedMenu = 'Notifications';
+                              });
+                              _loadNotifications();
+                            },
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.12),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(46, 46),
+                            ),
+                            icon: const Icon(
+                              Icons.notifications_none_rounded,
+                              size: 22,
+                            ),
+                          ),
+                          if (_notifications.isNotEmpty)
+                            Positioned(
+                              right: -2,
+                              top: -3,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 18,
+                                  minHeight: 18,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.error,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  _notifications.length > 9
+                                      ? '9+'
+                                      : '${_notifications.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
-
-                    const SizedBox(
-                      height: 6,
-                    ),
-
-                    Text(
-                      'Welcome back, '
-                      '${widget.username}!',
-                      style:
-                          const TextStyle(
-                        fontSize: 14,
-                        color:
-                            AppColors.textGray,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-
-              const SizedBox(
-                width: 16,
-              ),
-
-              _buildDesktopNotificationBell(),
-            ],
-          ),
-
-          const SizedBox(
-            height: 28,
-          ),
-
-          Row(
-            children: [
-              Expanded(
-                child: _statCard(
-                  title:
-                      'Enrolled Subjects',
-                  value:
-                      '${_mySubjects.length}',
-                  icon: Icons
-                      .menu_book_outlined,
-                ),
-              ),
-
-              const SizedBox(
-                width: 16,
-              ),
-
-              Expanded(
-                child: _statCard(
-                  title:
-                      'Upcoming Exams',
-                  value: '0',
-                  icon: Icons
-                      .description_outlined,
-                ),
-              ),
-
-              const SizedBox(
-                width: 16,
-              ),
-
-              Expanded(
-                child: _statCard(
-                  title:
-                      'Completed Exams',
-                  value: '0',
-                  icon: Icons
-                      .check_circle_outline,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(
-            height: 28,
-          ),
-
-          _sectionCard(
-            title: 'My Subjects',
-            child:
-                _buildSubjectsContent(
-              compact: true,
+              ],
             ),
           ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 980 ? 4 : 2;
+              final spacing = 12.0;
+              final width = (constraints.maxWidth -
+                      (spacing * (columns - 1))) /
+                  columns;
 
-          const SizedBox(
-            height: 24,
+              final cards = [
+                (
+                  'Enrolled Subjects',
+                  '${_mySubjects.length}',
+                  Icons.menu_book_outlined,
+                ),
+                (
+                  'Upcoming Exams',
+                  '${_upcomingTests.length}',
+                  Icons.event_note_outlined,
+                ),
+                (
+                  'Completed Exams',
+                  '${_completedTests.length}',
+                  Icons.check_circle_outline_rounded,
+                ),
+                (
+                  'Available Results',
+                  '${_availableResults.length}',
+                  Icons.bar_chart_rounded,
+                ),
+              ];
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: cards
+                    .map(
+                      (card) => SizedBox(
+                        width: width,
+                        child: _statCard(
+                          title: card.$1,
+                          value: card.$2,
+                          icon: card.$3,
+                        ),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
           ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final useColumns = constraints.maxWidth >= 980;
 
-          _sectionCard(
-            title:
-                'Latest Results',
-            child: _availableResults.isEmpty
-                ? _placeholderBox(
-                    icon: Icons.bar_chart_outlined,
-                    title: 'No exam results yet',
-                    subtitle: 'Your completed exam results will appear here after processing.',
-                  )
-                : Column(
-                    children: _availableResults
-                        .take(3)
-                        .map(_examCard)
-                        .toList(),
+              final subjects = _sectionCard(
+                title: 'My Subjects',
+                child: _buildSubjectsContent(
+                  compact: true,
+                ),
+              );
+
+              final upcoming = _sectionCard(
+                title: 'Upcoming Exams',
+                child: _isLoadingCalendar
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 28,
+                        ),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _studentPrimary,
+                          ),
+                        ),
+                      )
+                    : _calendarError != null
+                        ? _placeholderBox(
+                            icon: Icons.cloud_off_outlined,
+                            title: 'Unable to load exams',
+                            subtitle: _calendarError!,
+                          )
+                        : visibleUpcoming.isEmpty
+                            ? _placeholderBox(
+                                icon: Icons.event_available_outlined,
+                                title: 'No upcoming exams',
+                                subtitle:
+                                    'Your upcoming and ongoing tests will appear here.',
+                              )
+                            : Column(
+                                children: visibleUpcoming
+                                    .map(_examCard)
+                                    .toList(),
+                              ),
+              );
+
+              if (!useColumns) {
+                return Column(
+                  children: [
+                    subjects,
+                    const SizedBox(height: 16),
+                    upcoming,
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: subjects,
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 2,
+                    child: upcoming,
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          _sectionCard(
+            title: 'Latest Results',
+            child: _isLoadingCalendar
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 24,
+                    ),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: _studentPrimary,
+                      ),
+                    ),
+                  )
+                : visibleResults.isEmpty
+                    ? _placeholderBox(
+                        icon: Icons.bar_chart_outlined,
+                        title: 'No exam results yet',
+                        subtitle:
+                            'Your completed exam results will appear here after processing.',
+                      )
+                    : Column(
+                        children: visibleResults
+                            .map(_examCard)
+                            .toList(),
+                      ),
           ),
         ],
       ),
@@ -1148,4 +1260,26 @@ extension _StudentNavigationActions on _StudentDashboardState {
     );
   }
 
+}
+
+
+class _StudentBrandMark extends StatelessWidget {
+  const _StudentBrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(
+        Icons.school_rounded,
+        color: Colors.white,
+        size: 24,
+      ),
+    );
+  }
 }
