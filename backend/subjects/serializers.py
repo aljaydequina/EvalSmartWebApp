@@ -379,6 +379,22 @@ class EnrollmentSerializer(
         )
     )
 
+    student_number = (
+        serializers.CharField(
+            source='student.student_number',
+            read_only=True,
+            allow_null=True,
+        )
+    )
+
+    school_email = (
+        serializers.CharField(
+            source='student.school_email',
+            read_only=True,
+            allow_null=True,
+        )
+    )
+
 
     class Meta:
         model = Enrollment
@@ -391,6 +407,8 @@ class EnrollmentSerializer(
             'student_first_name',
             'student_last_name',
             'student_email',
+            'student_number',
+            'school_email',
 
             'subject',
 
@@ -405,6 +423,8 @@ class EnrollmentSerializer(
             'student_first_name',
             'student_last_name',
             'student_email',
+            'student_number',
+            'school_email',
 
             'subject',
 

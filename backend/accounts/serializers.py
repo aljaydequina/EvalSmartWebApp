@@ -4,6 +4,7 @@ from .models import (
     User,
     Department,
     ApplicantApplication,
+    ApplicantProfile,
     AdmissionRequirement,
     ApplicantRequirementSubmission,
     ActivityLog,
@@ -16,48 +17,375 @@ from subjects.models import (
 
 
 # =========================================================
+# APPLICANT PROFILE
+# =========================================================
+
+class ApplicantProfileSerializer(
+    serializers.ModelSerializer
+):
+    sex_label = serializers.CharField(
+        source='get_sex_display',
+        read_only=True,
+    )
+
+    civil_status_label = serializers.CharField(
+        source='get_civil_status_display',
+        read_only=True,
+    )
+
+    applicant_type_label = serializers.CharField(
+        source='get_applicant_type_display',
+        read_only=True,
+    )
+
+    class Meta:
+        model = ApplicantProfile
+
+        fields = [
+            'middle_name',
+            'suffix',
+            'birth_date',
+            'birth_place',
+            'sex',
+            'sex_label',
+            'civil_status',
+            'civil_status_label',
+            'nationality',
+            'mobile_number',
+            'address_line',
+            'barangay',
+            'city_municipality',
+            'province',
+            'postal_code',
+            'applicant_type',
+            'applicant_type_label',
+            'lrn',
+            'last_school_attended',
+            'last_school_address',
+            'year_graduated',
+            'guardian_name',
+            'guardian_relationship',
+            'guardian_contact_number',
+            'guardian_email',
+            'created_at',
+            'updated_at',
+        ]
+
+        read_only_fields = [
+            'sex_label',
+            'civil_status_label',
+            'applicant_type_label',
+            'created_at',
+            'updated_at',
+        ]
+
+
+# =========================================================
 # REGISTER
 # =========================================================
 
 class UserRegisterSerializer(
     serializers.ModelSerializer
 ):
+    middle_name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=100,
+    )
+
+    suffix = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=30,
+    )
+
+    birth_date = serializers.DateField(
+        write_only=True,
+        required=True,
+    )
+
+    birth_place = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=150,
+    )
+
+    sex = serializers.ChoiceField(
+        write_only=True,
+        required=True,
+        choices=ApplicantProfile.Sex.choices,
+    )
+
+    civil_status = serializers.ChoiceField(
+        write_only=True,
+        required=True,
+        choices=ApplicantProfile.CivilStatus.choices,
+    )
+
+    nationality = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=80,
+    )
+
+    mobile_number = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=30,
+    )
+
+    address_line = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=200,
+    )
+
+    barangay = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=100,
+    )
+
+    city_municipality = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=100,
+    )
+
+    province = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=100,
+    )
+
+    postal_code = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=20,
+    )
+
+    applicant_type = serializers.ChoiceField(
+        write_only=True,
+        required=True,
+        choices=ApplicantProfile.ApplicantType.choices,
+    )
+
+    lrn = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=30,
+    )
+
+    last_school_attended = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=200,
+    )
+
+    last_school_address = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=250,
+    )
+
+    year_graduated = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=20,
+    )
+
+    guardian_name = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=150,
+    )
+
+    guardian_relationship = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=80,
+    )
+
+    guardian_contact_number = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=30,
+    )
+
+    guardian_email = serializers.EmailField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+
+    applicant_profile = serializers.SerializerMethodField()
+
     class Meta:
         model = User
 
         fields = [
             'id',
             'username',
+            'first_name',
+            'last_name',
             'email',
             'password',
+
+            'middle_name',
+            'suffix',
+            'birth_date',
+            'birth_place',
+            'sex',
+            'civil_status',
+            'nationality',
+
+            'mobile_number',
+            'address_line',
+            'barangay',
+            'city_municipality',
+            'province',
+            'postal_code',
+
+            'applicant_type',
+            'lrn',
+            'last_school_attended',
+            'last_school_address',
+            'year_graduated',
+
+            'guardian_name',
+            'guardian_relationship',
+            'guardian_contact_number',
+            'guardian_email',
+
+            'applicant_profile',
         ]
 
         read_only_fields = [
             'id',
+            'applicant_profile',
         ]
 
         extra_kwargs = {
             'password': {
                 'write_only': True
-            }
+            },
+            'first_name': {
+                'required': True,
+                'allow_blank': False,
+            },
+            'last_name': {
+                'required': True,
+                'allow_blank': False,
+            },
+            'email': {
+                'required': True,
+                'allow_blank': False,
+            },
         }
+
+    def validate_email(
+        self,
+        value
+    ):
+        normalized = (
+            value.strip().lower()
+        )
+
+        if User.objects.filter(
+            email__iexact=normalized
+        ).exists():
+            raise serializers.ValidationError(
+                'An account with this personal email already exists.'
+            )
+
+        return normalized
+
+    def validate_username(
+        self,
+        value
+    ):
+        normalized = (
+            value.strip()
+        )
+
+        if len(normalized) < 4:
+            raise serializers.ValidationError(
+                'Username must be at least 4 characters.'
+            )
+
+        return normalized
+
+    def get_applicant_profile(
+        self,
+        obj
+    ):
+        try:
+            profile = obj.applicant_profile
+        except ApplicantProfile.DoesNotExist:
+            return None
+
+        return ApplicantProfileSerializer(
+            profile
+        ).data
 
     def create(
         self,
         validated_data
     ):
-        user = User.objects.create_user(
-            username=validated_data[
-                'username'
-            ],
-            email=validated_data.get(
-                'email',
-                ''
-            ),
-            password=validated_data[
+        profile_field_names = [
+            'middle_name',
+            'suffix',
+            'birth_date',
+            'birth_place',
+            'sex',
+            'civil_status',
+            'nationality',
+            'mobile_number',
+            'address_line',
+            'barangay',
+            'city_municipality',
+            'province',
+            'postal_code',
+            'applicant_type',
+            'lrn',
+            'last_school_attended',
+            'last_school_address',
+            'year_graduated',
+            'guardian_name',
+            'guardian_relationship',
+            'guardian_contact_number',
+            'guardian_email',
+        ]
+
+        profile_data = {
+            field_name:
+                validated_data.pop(
+                    field_name,
+                    ''
+                )
+            for field_name
+            in profile_field_names
+        }
+
+        password = (
+            validated_data.pop(
                 'password'
-            ],
-            role=User.Role.APPLICANT
+            )
+        )
+
+        user = User.objects.create_user(
+            password=password,
+            role=User.Role.APPLICANT,
+            **validated_data,
+        )
+
+        ApplicantProfile.objects.create(
+            user=user,
+            **profile_data,
         )
 
         return user
@@ -84,6 +412,12 @@ class UserSerializer(
         )
     )
 
+    applicant_profile = (
+        ApplicantProfileSerializer(
+            read_only=True
+        )
+    )
+
     class Meta:
         model = User
 
@@ -93,19 +427,25 @@ class UserSerializer(
             'first_name',
             'last_name',
             'email',
+            'student_number',
+            'school_email',
             'role',
 
             'department',
             'department_name',
             'department_code',
 
+            'applicant_profile',
+
             'is_active',
         ]
 
         read_only_fields = [
             'id',
+            'student_number',
+            'school_email',
+            'applicant_profile',
         ]
-
 
 
 
@@ -591,6 +931,23 @@ class ApplicantApplicationSerializer(
         read_only=True
     )
 
+    first_name = serializers.CharField(
+        source='applicant.first_name',
+        read_only=True
+    )
+
+    last_name = serializers.CharField(
+        source='applicant.last_name',
+        read_only=True
+    )
+
+    applicant_profile = (
+        ApplicantProfileSerializer(
+            source='applicant.applicant_profile',
+            read_only=True,
+        )
+    )
+
     intake_title = serializers.CharField(
         source='intake.title',
         read_only=True
@@ -642,6 +999,9 @@ class ApplicantApplicationSerializer(
             'applicant',
             'username',
             'email',
+            'first_name',
+            'last_name',
+            'applicant_profile',
 
             'intake',
             'intake_title',
@@ -667,6 +1027,9 @@ class ApplicantApplicationSerializer(
             'applicant',
             'username',
             'email',
+            'first_name',
+            'last_name',
+            'applicant_profile',
 
             'intake',
             'intake_title',

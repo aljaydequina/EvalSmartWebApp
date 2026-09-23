@@ -144,6 +144,69 @@ class UserService {
     }
   }
 
+
+  // =========================
+  // CONVERT APPLICANT TO STUDENT
+  // =========================
+
+  static Future<Map<String, dynamic>> convertApplicantToStudent({
+    required String token,
+    required int userId,
+    required String studentNumber,
+    required int departmentId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/users/$userId/convert-to-student/'),
+      headers: _authHeaders(token),
+      body: jsonEncode({
+        'student_number': studentNumber,
+        'department': departmentId,
+      }),
+    );
+
+    final data = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    final message = data is Map
+        ? (data['error'] ?? data.toString()).toString()
+        : response.body;
+
+    throw Exception(message);
+  }
+
+  // =========================
+  // SEND STUDENT LOGIN
+  // =========================
+
+  static Future<Map<String, dynamic>> sendStudentAccount({
+    required String token,
+    required int userId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/users/$userId/send-student-account/'),
+      headers: _authHeaders(token),
+    );
+
+    final data = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data);
+    }
+
+    final message = data is Map
+        ? (data['error'] ?? data.toString()).toString()
+        : response.body;
+
+    throw Exception(message);
+  }
+
   // =========================
   // ADMIN ACTIVITY LOGS
   // =========================

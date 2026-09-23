@@ -10,10 +10,17 @@ from rest_framework.permissions import IsAuthenticated
 
 from django.utils import timezone
 from django.db import transaction
+from django.conf import settings
+from django.core.mail import send_mail
+
+import secrets
+import string
+import re
 
 from rest_framework.exceptions import (
     PermissionDenied,
     ValidationError,
+    AuthenticationFailed,
 )
 
 from rest_framework_simplejwt.views import (
@@ -75,6 +82,47 @@ from .activity import (
     get_user_display_name,
     log_activity,
 )
+
+
+# =========================================================
+# STUDENT ACCOUNT HELPERS
+# =========================================================
+
+
+def _normalize_student_number(value):
+    return (value or '').strip().upper()
+
+
+def _student_school_email(student_number):
+    domain = getattr(
+        settings,
+        'STUDENT_EMAIL_DOMAIN',
+        'student.mseuf.edu.ph',
+    ).strip().lower()
+
+    return f'{student_number}@{domain}'
+
+
+def _generate_temporary_password(length=12):
+    alphabet = (
+        string.ascii_letters
+        + string.digits
+        + '!@#$%&*'
+    )
+
+    while True:
+        password = ''.join(
+            secrets.choice(alphabet)
+            for _ in range(length)
+        )
+
+        if (
+            any(c.islower() for c in password)
+            and any(c.isupper() for c in password)
+            and any(c.isdigit() for c in password)
+            and any(c in '!@#$%&*' for c in password)
+        ):
+            return password
 
 
 # =========================================================
@@ -602,6 +650,256 @@ class RegisterView(
 # LOGIN
 # =========================================================
 
+# =========================================================
+# ADMIN - APPLICANT TO STUDENT
+# =========================================================
+
+class AdminConvertApplicantToStudentView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if request.user.role != User.Role.ADMIN:
+            raise PermissionDenied(
+                'Only ICTD Administrators can create student accounts.'
+            )
+
+        try:
+            user = User.objects.select_related('department').get(pk=pk)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if user.role != User.Role.APPLICANT:
+            return Response(
+                {'error': 'Only applicant accounts can be converted to students.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        student_number = _normalize_student_number(
+            request.data.get('student_number')
+        )
+
+        if not student_number:
+            return Response(
+                {'error': 'Student number is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Keep this permissive because MSEUF may use more than one prefix.
+        # Known examples such as A23-36156 are accepted.
+        if not re.fullmatch(r'[A-Z0-9-]{5,20}', student_number):
+            return Response(
+                {
+                    'error': (
+                        'Student number may only contain letters, numbers, '
+                        'and hyphens.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        department_id = request.data.get('department')
+        try:
+            department_id = int(department_id)
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Department is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            department = Department.objects.get(pk=department_id)
+        except Department.DoesNotExist:
+            return Response(
+                {'error': 'Department not found.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        school_email = _student_school_email(student_number)
+
+        if User.objects.exclude(pk=user.pk).filter(
+            student_number__iexact=student_number
+        ).exists():
+            return Response(
+                {'error': 'That student number is already assigned.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if User.objects.exclude(pk=user.pk).filter(
+            school_email__iexact=school_email
+        ).exists():
+            return Response(
+                {'error': 'That student school login already exists.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user.student_number = student_number
+            user.school_email = school_email
+            user.department = department
+            user.role = User.Role.STUDENT
+            user.is_active = True
+            user.save(
+                update_fields=[
+                    'student_number',
+                    'school_email',
+                    'department',
+                    'role',
+                    'is_active',
+                ]
+            )
+
+            log_activity(
+                actor=request.user,
+                action_type=ActivityLog.ActionType.EDITED_ACCOUNT,
+                target_type='User',
+                target_id=user.id,
+                target_name=get_user_display_name(user),
+                description=(
+                    f'Converted applicant {get_user_display_name(user)} '
+                    f'to student {student_number}.'
+                ),
+                metadata={
+                    'student_number': student_number,
+                    'school_email': school_email,
+                    'department_id': department.id,
+                },
+            )
+
+        return Response(
+            {
+                'message': 'Student account created successfully.',
+                'student': UserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminSendStudentAccountView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        if request.user.role != User.Role.ADMIN:
+            raise PermissionDenied(
+                'Only ICTD Administrators can send student accounts.'
+            )
+
+        try:
+            user = User.objects.select_related('department').get(pk=pk)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if user.role != User.Role.STUDENT:
+            return Response(
+                {'error': 'Selected account is not a student account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not user.student_number or not user.school_email:
+            return Response(
+                {
+                    'error': (
+                        'Assign a student number and school login before '
+                        'sending credentials.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        personal_email = (user.email or '').strip()
+        if not personal_email:
+            return Response(
+                {'error': 'The applicant has no registered personal email.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        temporary_password = _generate_temporary_password()
+        full_name = get_user_display_name(user)
+
+        message = (
+            f'Hello {full_name},\n\n'
+            'Your EvalSmart student account is ready.\n\n'
+            f'Name: {full_name}\n'
+            f'Student Number: {user.student_number}\n'
+            f'Student Portal Login: {user.school_email}\n'
+            f'Temporary Password: {temporary_password}\n\n'
+            'Use the student portal login above to access EvalSmart. '
+            'Please change your password after your first login.\n'
+        )
+
+        try:
+            with transaction.atomic():
+                user.set_password(temporary_password)
+                user.save(update_fields=['password'])
+
+                sent = send_mail(
+                    subject='Your EvalSmart Student Account',
+                    message=message,
+                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+                    recipient_list=[personal_email],
+                    fail_silently=False,
+                )
+
+                if sent < 1:
+                    raise RuntimeError(
+                        'Email service did not accept the message.'
+                    )
+
+                log_activity(
+                    actor=request.user,
+                    action_type=ActivityLog.ActionType.UPDATED_RECORD,
+                    target_type='User',
+                    target_id=user.id,
+                    target_name=full_name,
+                    description=(
+                        f'Sent student portal credentials for {full_name} '
+                        f'to the registered personal email.'
+                    ),
+                    metadata={
+                        'student_number': user.student_number,
+                        'school_email': user.school_email,
+                        'recipient': personal_email,
+                    },
+                )
+        except Exception as exc:
+            return Response(
+                {
+                    'error': (
+                        'Unable to send the student credentials email. '
+                        f'{exc}'
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        backend_name = getattr(settings, 'EMAIL_BACKEND', '')
+        delivery_mode = (
+            'console'
+            if backend_name.endswith('console.EmailBackend')
+            else 'email'
+        )
+
+        return Response(
+            {
+                'message': (
+                    'Student credentials prepared successfully.'
+                    if delivery_mode == 'console'
+                    else 'Student credentials sent successfully.'
+                ),
+                'recipient': personal_email,
+                'school_email': user.school_email,
+                'student_number': user.student_number,
+                'delivery_mode': delivery_mode,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class CustomTokenObtainPairSerializer(
     TokenObtainPairSerializer
 ):
@@ -609,11 +907,43 @@ class CustomTokenObtainPairSerializer(
         self,
         attrs
     ):
+        login_value = (
+            attrs.get(
+                self.username_field
+            )
+            or ''
+        ).strip()
+
+        if login_value:
+            student = (
+                User.objects
+                .filter(
+                    school_email__iexact=login_value
+                )
+                .only('username')
+                .first()
+            )
+
+            if student is not None:
+                attrs[
+                    self.username_field
+                ] = student.username
+
         data = (
             super().validate(
                 attrs
             )
         )
+
+        if (
+            self.user.role == User.Role.STUDENT
+            and self.user.school_email
+            and login_value.casefold()
+            != self.user.school_email.casefold()
+        ):
+            raise AuthenticationFailed(
+                'Use your student portal email to sign in.'
+            )
 
         data['role'] = (
             self.user.role
@@ -625,6 +955,32 @@ class CustomTokenObtainPairSerializer(
 
         data['user_id'] = (
             self.user.id
+        )
+
+        data['first_name'] = (
+            self.user.first_name
+        )
+
+        data['last_name'] = (
+            self.user.last_name
+        )
+
+        data['student_number'] = (
+            self.user.student_number
+        )
+
+        data['school_email'] = (
+            self.user.school_email
+        )
+
+        display_name = (
+            f'{self.user.first_name} '
+            f'{self.user.last_name}'
+        ).strip()
+
+        data['display_name'] = (
+            display_name
+            or self.user.username
         )
 
         data['department'] = (

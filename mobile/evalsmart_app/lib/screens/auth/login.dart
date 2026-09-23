@@ -55,7 +55,7 @@ class _LoginScreenState
         password.isEmpty) {
       setState(() {
         _errorMessage =
-            'Please enter your username and password.';
+            'Please enter your username/student email and password.';
       });
 
       return;
@@ -85,6 +85,24 @@ class _LoginScreenState
           result['username']
                   ?.toString() ??
               username;
+
+      final displayName =
+          result['display_name']
+                  ?.toString()
+                  .trim() ??
+              '';
+
+      final studentNumber =
+          result['student_number']
+                  ?.toString()
+                  .trim() ??
+              '';
+
+      final schoolEmail =
+          result['school_email']
+                  ?.toString()
+                  .trim() ??
+              '';
 
       final accessToken =
           result['access']
@@ -165,8 +183,12 @@ class _LoginScreenState
           role == 'STUDENT') {
         destination =
             StudentDashboard(
-          username: resultUsername,
+          username: displayName.isNotEmpty
+              ? displayName
+              : resultUsername,
           token: accessToken,
+          studentNumber: studentNumber,
+          schoolEmail: schoolEmail,
         );
       }
 
@@ -417,7 +439,7 @@ class _LoginScreenState
 
                             _buildTextField(
                               controller: _usernameController,
-                              hintText: 'Username',
+                              hintText: 'Username / Student Email',
                               icon: Icons.person_outline_rounded,
                               isPassword: false,
                             ),

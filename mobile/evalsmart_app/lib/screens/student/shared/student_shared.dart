@@ -498,15 +498,28 @@ extension _StudentSharedActions on _StudentDashboardState {
                       const SizedBox(
                         height: 4,
                       ),
-                      const Text(
-                        'Student',
-                        style:
-                            TextStyle(
-                          color: AppColors
-                              .textGray,
+                      Text(
+                        widget.studentNumber.isNotEmpty
+                            ? widget.studentNumber
+                            : 'Student',
+                        style: const TextStyle(
+                          color: AppColors.textGray,
                           fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (widget.schoolEmail.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          widget.schoolEmail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textGray,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -994,17 +1007,14 @@ extension _StudentSharedActions on _StudentDashboardState {
                             20,
                           ),
                         ),
-                        child:
-                            const Text(
-                          'Student',
-                          style:
-                              TextStyle(
+                        child: Text(
+                          widget.studentNumber.isNotEmpty
+                              ? widget.studentNumber
+                              : 'Student',
+                          style: const TextStyle(
                             fontSize: 11,
-                            color: AppColors
-                                .primaryStart,
-                            fontWeight:
-                                FontWeight
-                                    .w600,
+                            color: AppColors.primaryStart,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),

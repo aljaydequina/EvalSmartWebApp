@@ -2496,6 +2496,10 @@ class AcademicResultSerializer(
         )
     )
 
+    student_number = (
+        serializers.SerializerMethodField()
+    )
+
     student_email = (
         serializers.CharField(
             source='student.email',
@@ -2524,6 +2528,20 @@ class AcademicResultSerializer(
     test_title = (
         serializers.CharField(
             source='test.title',
+            read_only=True,
+        )
+    )
+
+    exam_mode = (
+        serializers.CharField(
+            source='test.exam_mode',
+            read_only=True,
+        )
+    )
+
+    exam_mode_display = (
+        serializers.CharField(
+            source='test.get_exam_mode_display',
             read_only=True,
         )
     )
@@ -2571,6 +2589,8 @@ class AcademicResultSerializer(
 
             'test',
             'test_title',
+            'exam_mode',
+            'exam_mode_display',
 
             'subject_id',
             'subject_code',
@@ -2579,6 +2599,7 @@ class AcademicResultSerializer(
             'student',
 
             'student_username',
+            'student_number',
             'student_email',
             'student_first_name',
             'student_last_name',
@@ -2597,12 +2618,15 @@ class AcademicResultSerializer(
             'id',
 
             'test_title',
+            'exam_mode',
+            'exam_mode_display',
 
             'subject_id',
             'subject_code',
             'subject_name',
 
             'student_username',
+            'student_number',
             'student_email',
             'student_first_name',
             'student_last_name',
@@ -2613,6 +2637,15 @@ class AcademicResultSerializer(
 
             'processed_at',
         ]
+
+    def get_student_number(
+        self,
+        obj,
+    ):
+        return (
+            getattr(obj.student, 'student_number', '')
+            or obj.student.username
+        )
 
     def get_student_name(
         self,

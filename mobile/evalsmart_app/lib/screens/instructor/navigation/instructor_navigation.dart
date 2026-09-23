@@ -15,6 +15,9 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
       case 'My Subjects':
         content = _buildMobileMySubjects();
         break;
+      case 'OMR Scanner':
+        content = InstructorAcademicScannerScreen(token: widget.token);
+        break;
       case 'Settings':
         content = _buildMobileSettings();
         break;
@@ -480,6 +483,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     Icons.inventory_2_outlined,
                   ),
                 ),
+                Expanded(
+                  child: _mobileSubjectTab(
+                    'Results',
+                    Icons.bar_chart_outlined,
+                  ),
+                ),
               ],
             ),
           ),
@@ -489,6 +498,8 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
           if (_selectedSubjectTab == 'Tests') _buildTests(subject),
           if (_selectedSubjectTab == 'Question Bank')
             _buildQuestionBank(subject),
+          if (_selectedSubjectTab == 'Results')
+            _buildAcademicResults(subject),
         ],
       ),
     );
@@ -878,6 +889,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
           pageKey = 'my-subjects';
           break;
 
+        case 'OMR Scanner':
+          page = InstructorAcademicScannerScreen(token: widget.token);
+          pageKey = 'omr-scanner';
+          break;
+
         case 'Settings':
           page = _buildSettings();
           pageKey = 'settings';
@@ -1070,6 +1086,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             _sidebarItem(
               Icons.menu_book_rounded,
               'My Subjects',
+            ),
+
+            _sidebarItem(
+              Icons.document_scanner_rounded,
+              'OMR Scanner',
             ),
 
             _sidebarItem(

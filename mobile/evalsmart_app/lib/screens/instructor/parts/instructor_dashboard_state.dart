@@ -16,6 +16,9 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   bool _isLoadingTests = false;
   bool _isCreatingTest = false;
   bool _isLoadingQuestionBank = false;
+  bool _isLoadingAcademicResults = false;
+  String? _academicResultsError;
+  List<Map<String, dynamic>> _academicResults = [];
 
 
   // Dashboard-only test summary state.

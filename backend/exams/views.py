@@ -68,6 +68,7 @@ from .models import (
     AcademicQuestion,
     AcademicTestSchedule,
     AcademicTestParticipant,
+    AcademicOMRPaper,
     AcademicResult,
     AcademicTestSection,
 )
@@ -101,6 +102,7 @@ from .serializers import (
 from .bloom_classifier import classify_bloom_question
 
 from .omr import draw_admission_omr_pages
+from .academic_omr import draw_academic_omr_pages
 from .answer_key_parser import (
     STANDARDIZED_ADMISSION_PROFILE,
     parse_flexible_answer_key,
@@ -5365,6 +5367,12 @@ class AcademicBatchAvailableStudentsView(
                 'username':
                     student.username,
 
+                'student_number':
+                    student.student_number,
+
+                'school_email':
+                    student.school_email,
+
                 'first_name':
                     student.first_name,
 
@@ -6048,14 +6056,8 @@ class GenerateAcademicPaperView(
 
         if test is None:
             return Response(
-                {
-                    'error':
-                        'Test not found.'
-                },
-                status=(
-                    status
-                    .HTTP_404_NOT_FOUND
-                ),
+                {'error': 'Test not found.'},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE:
@@ -6083,7 +6085,8 @@ class GenerateAcademicPaperView(
                 return Response(
                     {
                         'error': (
-                            "Set the Bloom's Taxonomy blueprint before generating a board exam practice paper."
+                            "Set the Bloom's Taxonomy blueprint before "
+                            'generating a board exam practice paper.'
                         )
                     },
                     status=status.HTTP_400_BAD_REQUEST,
@@ -6110,52 +6113,108 @@ class GenerateAcademicPaperView(
 
         if not questions:
             return Response(
-                {
-                    'error':
-                        'This test has '
-                        'no questions.'
-                },
-                status=(
-                    status
-                    .HTTP_400_BAD_REQUEST
-                ),
+                {'error': 'This test has no questions.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        enrollments = (
+            Enrollment.objects
+            .filter(
+                subject=test.subject,
+                student__role=User.Role.STUDENT,
+            )
+            .select_related('student')
+            .order_by(
+                'student__last_name',
+                'student__first_name',
+                'student__username',
+            )
+        )
+
+        requested_ids = request.data.get('student_ids')
+        if requested_ids is not None:
+            if not isinstance(requested_ids, list):
+                return Response(
+                    {'error': 'student_ids must be a list.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            normalized_ids = set()
+            for value in requested_ids:
+                try:
+                    normalized_ids.add(int(value))
+                except (TypeError, ValueError):
+                    return Response(
+                        {'error': 'student_ids contains an invalid student ID.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            enrolled_ids = set(
+                enrollments.values_list('student_id', flat=True)
+            )
+            invalid_ids = normalized_ids - enrolled_ids
+            if invalid_ids:
+                return Response(
+                    {
+                        'error': (
+                            'Answer sheets can only be generated for students '
+                            'currently enrolled in this subject.'
+                        ),
+                        'invalid_student_ids': sorted(invalid_ids),
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            enrollments = enrollments.filter(student_id__in=normalized_ids)
+
+        students = [row.student for row in enrollments]
+
+        if not students:
+            return Response(
+                {
+                    'error': (
+                        'No enrolled students are available for this subject. '
+                        'Enroll students before generating answer sheets.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        branding = _get_school_branding()
         buffer = BytesIO()
+        pdf = canvas.Canvas(buffer, pagesize=A4)
 
-        pdf = canvas.Canvas(
-            buffer,
-            pagesize=A4,
-        )
+        for index, student in enumerate(students):
+            if index > 0:
+                pdf.showPage()
 
-        width, height = A4
+            paper, _ = AcademicOMRPaper.objects.get_or_create(
+                test=test,
+                student=student,
+                defaults={'version': 'A'},
+            )
 
-        _draw_academic_student_page(
-            pdf,
-            test,
-            None,
-            questions,
-            width,
-            height,
-        )
+            draw_academic_omr_pages(
+                pdf,
+                paper=paper,
+                questions=questions,
+                school_name=branding.school_name,
+                campus_name=branding.campus_name,
+                accent_hex=branding.accent_color,
+            )
 
         pdf.save()
-
         buffer.seek(0)
 
         response = HttpResponse(
             buffer.getvalue(),
-            content_type=
-                'application/pdf',
+            content_type='application/pdf',
         )
-
-        response[
-            'Content-Disposition'
-        ] = (
+        response['Content-Disposition'] = (
             'attachment; '
-            f'filename="academic_test_'
-            f'{test.id}_paper.pdf"'
+            f'filename="academic_test_{test.id}_personalized_papers.pdf"'
         )
+        response['X-EvalSmart-Student-Count'] = str(len(students))
 
         return response
 

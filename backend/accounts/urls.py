@@ -14,6 +14,8 @@ from .views import (
 
     AdminUserListCreateView,
     AdminUserDetailView,
+    AdminConvertApplicantToStudentView,
+    AdminSendStudentAccountView,
     AdminActivityLogListView,
 
     ChangePasswordView,
@@ -100,6 +102,18 @@ urlpatterns = [
         'users/<int:pk>/',
         AdminUserDetailView.as_view(),
         name='user-detail',
+    ),
+
+    path(
+        'users/<int:pk>/convert-to-student/',
+        AdminConvertApplicantToStudentView.as_view(),
+        name='convert-applicant-to-student',
+    ),
+
+    path(
+        'users/<int:pk>/send-student-account/',
+        AdminSendStudentAccountView.as_view(),
+        name='send-student-account',
     ),
 
     # ==========================================

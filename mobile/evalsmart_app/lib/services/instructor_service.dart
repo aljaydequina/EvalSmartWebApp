@@ -1396,6 +1396,7 @@ class InstructorService {
   static Future<Uint8List> generateTestPaper({
     required String token,
     required int testId,
+    List<int>? studentIds,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -1405,7 +1406,10 @@ class InstructorService {
         '$testId/'
         'paper/',
       ),
-      headers: {'Authorization': 'Bearer $token'},
+      headers: _headers(token),
+      body: jsonEncode({
+        if (studentIds != null) 'student_ids': studentIds,
+      }),
     );
 
     if (response.statusCode == 200) {
@@ -1604,4 +1608,109 @@ class InstructorService {
 
     return '$year-$month-$day';
   }
+  // =========================================================
+  // ACADEMIC RESULTS & ANALYTICS
+  // =========================================================
+
+  static Future<Map<String, dynamic>> getAcademicAnalytics({
+    required String token,
+    required int testId,
+  }) async {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/exams/academic/tests/$testId/analytics/',
+      ),
+      headers: _headers(token),
+    );
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(
+        jsonDecode(response.body),
+      );
+    }
+
+    throw Exception(
+      _getErrorMessage(
+        response,
+        'Failed to load academic analytics.',
+      ),
+    );
+  }
+
+  // =========================================================
+  // ACADEMIC OMR SCANNER
+  // =========================================================
+
+  static Future<Map<String, dynamic>> scanAcademicOmr({
+    required String token,
+    required Uint8List imageBytes,
+    String filename = 'academic_omr_scan.jpg',
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/exams/academic/omr/scan/'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'image',
+        imageBytes,
+        filename: filename,
+      ),
+    );
+
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    throw Exception(
+      _getErrorMessage(
+        response,
+        'Failed to scan academic answer sheet.',
+      ),
+    );
+  }
+
+  static Future<Map<String, dynamic>> saveAcademicOmrResult({
+    required String token,
+    required String paperToken,
+    required List<Map<String, dynamic>> pages,
+    bool replaceExisting = false,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/exams/academic/omr/save-result/'),
+      headers: _headers(token),
+      body: jsonEncode({
+        'paper_token': paperToken,
+        'pages': pages,
+        'replace_existing': replaceExisting,
+      }),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    if (response.statusCode == 409) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        return {
+          ...Map<String, dynamic>.from(decoded),
+          '_conflict': true,
+        };
+      }
+    }
+
+    throw Exception(
+      _getErrorMessage(
+        response,
+        'Failed to save academic OMR result.',
+      ),
+    );
+  }
+
 }

@@ -96,10 +96,16 @@ class _UserManagementState extends State<UserManagement> {
       final email = (user['email'] ?? '').toString().toLowerCase();
 
       final role = (user['role'] ?? '').toString().toLowerCase();
+      final studentNumber =
+          (user['student_number'] ?? '').toString().toLowerCase();
+      final schoolEmail =
+          (user['school_email'] ?? '').toString().toLowerCase();
 
       return firstName.contains(searchText) ||
           lastName.contains(searchText) ||
           email.contains(searchText) ||
+          studentNumber.contains(searchText) ||
+          schoolEmail.contains(searchText) ||
           role.contains(searchText);
     }).toList();
   }
@@ -859,6 +865,401 @@ class _UserManagementState extends State<UserManagement> {
         );
       },
     );
+  }
+
+  // =========================================================
+  // APPLICANT -> STUDENT ACCOUNT
+  // =========================================================
+
+  Future<void> showCreateStudentAccountDialog(
+    Map<String, dynamic> user,
+  ) async {
+    final rawId = user['id'];
+    final int? userId =
+        rawId is int ? rawId : int.tryParse(rawId.toString());
+
+    if (userId == null) {
+      return;
+    }
+
+    final studentNumberController = TextEditingController();
+    int? selectedDepartmentId;
+    bool saving = false;
+
+    final firstName = (user['first_name'] ?? '').toString().trim();
+    final lastName = (user['last_name'] ?? '').toString().trim();
+    final applicantName = '$firstName $lastName'.trim();
+    final personalEmail = (user['email'] ?? '').toString().trim();
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final studentNumber =
+                studentNumberController.text.trim().toUpperCase();
+            final schoolEmail = studentNumber.isEmpty
+                ? 'Student number@student.mseuf.edu.ph'
+                : '$studentNumber@student.mseuf.edu.ph';
+
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.school_outlined,
+                    color: AppColors.adminPrimary,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Create Student Account',
+                      style: TextStyle(
+                        color: AppColors.adminText,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        applicantName.isEmpty ? 'Applicant' : applicantName,
+                        style: const TextStyle(
+                          color: AppColors.adminText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        personalEmail.isEmpty
+                            ? 'No registered personal email'
+                            : personalEmail,
+                        style: const TextStyle(
+                          color: AppColors.adminTextMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      TextField(
+                        controller: studentNumberController,
+                        enabled: !saving,
+                        textCapitalization: TextCapitalization.characters,
+                        onChanged: (_) => setDialogState(() {}),
+                        decoration: _inputDecoration(
+                          label: 'Student Number',
+                          icon: Icons.badge_outlined,
+                        ).copyWith(
+                          hintText: 'Example: A23-36156',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        value: selectedDepartmentId,
+                        isExpanded: true,
+                        decoration: _inputDecoration(
+                          label: 'Department',
+                          icon: Icons.apartment_outlined,
+                        ),
+                        hint: const Text('Select department'),
+                        items: departments.map<DropdownMenuItem<int>>((item) {
+                          final map = Map<String, dynamic>.from(item as Map);
+                          final id = map['id'] is int
+                              ? map['id'] as int
+                              : int.tryParse(map['id'].toString());
+                          if (id == null) {
+                            return const DropdownMenuItem<int>(
+                              value: -1,
+                              enabled: false,
+                              child: Text('Invalid department'),
+                            );
+                          }
+                          final code = (map['code'] ?? '').toString();
+                          final name = (map['name'] ?? '').toString();
+                          return DropdownMenuItem<int>(
+                            value: id,
+                            child: Text(
+                              code.isEmpty ? name : '$code - $name',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                setDialogState(() {
+                                  selectedDepartmentId = value;
+                                });
+                              },
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9FAFB),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.adminBorder,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Student Portal Login',
+                              style: TextStyle(
+                                color: AppColors.adminTextMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              schoolEmail,
+                              style: const TextStyle(
+                                color: AppColors.adminPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'The login credentials will be sent to the applicant\'s registered personal email.',
+                              style: TextStyle(
+                                color: AppColors.adminTextMuted,
+                                fontSize: 11,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final number = studentNumberController.text
+                              .trim()
+                              .toUpperCase();
+
+                          if (number.isEmpty || selectedDepartmentId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Enter the student number and select a department.',
+                                ),
+                                backgroundColor: AppColors.adminDanger,
+                              ),
+                            );
+                            return;
+                          }
+
+                          setDialogState(() {
+                            saving = true;
+                          });
+
+                          try {
+                            await UserService.convertApplicantToStudent(
+                              token: widget.token,
+                              userId: userId,
+                              studentNumber: number,
+                              departmentId: selectedDepartmentId!,
+                            );
+
+                            Map<String, dynamic>? sendResult;
+                            Object? sendError;
+
+                            try {
+                              sendResult = await UserService.sendStudentAccount(
+                                token: widget.token,
+                                userId: userId,
+                              );
+                            } catch (e) {
+                              sendError = e;
+                            }
+
+                            if (!mounted || !dialogContext.mounted) return;
+
+                            Navigator.pop(dialogContext);
+                            await loadUsers();
+
+                            if (!mounted) return;
+
+                            if (sendError != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Student account created, but credentials were not sent: $sendError',
+                                  ),
+                                  backgroundColor: AppColors.adminDanger,
+                                ),
+                              );
+                            } else {
+                              final mode =
+                                  sendResult?['delivery_mode']?.toString() ?? '';
+                              final text = mode == 'console'
+                                  ? 'Student account created. Email is in console mode; check the Django terminal.'
+                                  : 'Student account created and login credentials were sent successfully.';
+
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(text),
+                                  backgroundColor: AppColors.adminSuccess,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (!mounted) return;
+                            setDialogState(() {
+                              saving = false;
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to create student account: $e'),
+                                backgroundColor: AppColors.adminDanger,
+                              ),
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.adminPrimary,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: saving
+                      ? const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.send_outlined),
+                  label: Text(
+                    saving ? 'Creating...' : 'Create & Send Login',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    studentNumberController.dispose();
+  }
+
+  Future<void> showSendStudentLoginDialog(
+    Map<String, dynamic> user,
+  ) async {
+    final rawId = user['id'];
+    final int? userId =
+        rawId is int ? rawId : int.tryParse(rawId.toString());
+
+    if (userId == null) return;
+
+    final personalEmail = (user['email'] ?? '').toString().trim();
+    final schoolEmail = (user['school_email'] ?? '').toString().trim();
+    final studentNumber = (user['student_number'] ?? '').toString().trim();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          title: const Text(
+            'Send Student Login',
+            style: TextStyle(
+              color: AppColors.adminText,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: Text(
+            'A new temporary password will be created and sent to:\n\n'
+            '$personalEmail\n\n'
+            'Student No.: $studentNumber\n'
+            'Login: $schoolEmail',
+            style: const TextStyle(
+              color: AppColors.adminText,
+              height: 1.45,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.adminPrimary,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.send_outlined),
+              label: const Text('Send Login'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final result = await UserService.sendStudentAccount(
+        token: widget.token,
+        userId: userId,
+      );
+
+      if (!mounted) return;
+
+      final mode = result['delivery_mode']?.toString() ?? '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            mode == 'console'
+                ? 'Email is in console mode. Check the Django terminal for the credentials.'
+                : 'Student login credentials sent successfully.',
+          ),
+          backgroundColor: AppColors.adminSuccess,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to send student login: $e'),
+          backgroundColor: AppColors.adminDanger,
+        ),
+      );
+    }
   }
 
   // =========================================================
@@ -1729,6 +2130,17 @@ class _UserManagementState extends State<UserManagement> {
                             fontSize: 11,
                           ),
                         ),
+                        if ((user['student_number'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            (user['student_number'] ?? '').toString(),
+                            style: const TextStyle(
+                              color: AppColors.adminPrimary,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1738,25 +2150,49 @@ class _UserManagementState extends State<UserManagement> {
                         'User actions',
                     color:
                         Colors.white,
-                    onSelected:
-                        (value) {
-                      if (value ==
-                          'edit') {
-                        showEditUserDialog(
-                          user,
-                        );
-                      } else if (
-                        value ==
-                            'delete'
-                      ) {
-                        showDeleteUserDialog(
-                          user,
-                        );
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        showEditUserDialog(user);
+                      } else if (value == 'create_student') {
+                        showCreateStudentAccountDialog(user);
+                      } else if (value == 'send_login') {
+                        showSendStudentLoginDialog(user);
+                      } else if (value == 'delete') {
+                        showDeleteUserDialog(user);
                       }
                     },
-                    itemBuilder:
-                        (context) =>
-                            const [
+                    itemBuilder: (context) => [
+                      if (role == 'APPLICANT')
+                        const PopupMenuItem(
+                          value: 'create_student',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.school_outlined,
+                                size: 18,
+                                color: AppColors.adminPrimary,
+                              ),
+                              SizedBox(width: 10),
+                              Text('Create Student Account'),
+                            ],
+                          ),
+                        ),
+                      if (role == 'STUDENT' &&
+                          (user['school_email'] ?? '').toString().isNotEmpty)
+                        const PopupMenuItem(
+                          value: 'send_login',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.send_outlined,
+                                size: 18,
+                                color: AppColors.adminPrimary,
+                              ),
+                              SizedBox(width: 10),
+                              Text('Send Student Login'),
+                            ],
+                          ),
+                        ),
                       PopupMenuItem(
                         value:
                             'edit',
@@ -1974,7 +2410,7 @@ class _UserManagementState extends State<UserManagement> {
                   ),
                 ),
                 SizedBox(
-                  width: 104,
+                  width: 148,
                   child: Text(
                     'ACTIONS',
                     style: TextStyle(
@@ -2170,9 +2606,33 @@ class _UserManagementState extends State<UserManagement> {
                       ),
 
                       SizedBox(
-                        width: 104,
+                        width: 148,
                         child: Row(
                           children: [
+                            if (role == 'APPLICANT') ...[
+                              _userActionButton(
+                                tooltip: 'Create student account',
+                                icon: Icons.school_outlined,
+                                foreground: AppColors.adminPrimary,
+                                background: AppColors.adminPrimary.withValues(alpha: 0.08),
+                                onPressed: () {
+                                  showCreateStudentAccountDialog(user);
+                                },
+                              ),
+                              const SizedBox(width: 7),
+                            ] else if (role == 'STUDENT' &&
+                                (user['school_email'] ?? '').toString().isNotEmpty) ...[
+                              _userActionButton(
+                                tooltip: 'Send student login',
+                                icon: Icons.send_outlined,
+                                foreground: AppColors.adminPrimary,
+                                background: AppColors.adminPrimary.withValues(alpha: 0.08),
+                                onPressed: () {
+                                  showSendStudentLoginDialog(user);
+                                },
+                              ),
+                              const SizedBox(width: 7),
+                            ],
                             _userActionButton(
                               tooltip:
                                   'Edit user',

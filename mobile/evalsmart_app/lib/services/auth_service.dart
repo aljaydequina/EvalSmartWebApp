@@ -71,29 +71,112 @@ class AuthService {
   // REGISTER
   // =========================================================
 
-  static Future<Map<String, dynamic>> register(
-    String username,
-    String email,
-    String password,
-  ) async {
+  static Future<Map<String, dynamic>> register({
+    required String username,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    required String middleName,
+    required String suffix,
+    required String birthDate,
+    required String birthPlace,
+    required String sex,
+    required String civilStatus,
+    required String nationality,
+    required String mobileNumber,
+    required String addressLine,
+    required String barangay,
+    required String cityMunicipality,
+    required String province,
+    required String postalCode,
+    required String applicantType,
+    required String lrn,
+    required String lastSchoolAttended,
+    required String lastSchoolAddress,
+    required String yearGraduated,
+    required String guardianName,
+    required String guardianRelationship,
+    required String guardianContactNumber,
+    required String guardianEmail,
+  }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/register/'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: jsonEncode({
         'username': username,
+        'first_name': firstName,
+        'last_name': lastName,
         'email': email,
         'password': password,
+
+        'middle_name': middleName,
+        'suffix': suffix,
+        'birth_date': birthDate,
+        'birth_place': birthPlace,
+        'sex': sex,
+        'civil_status': civilStatus,
+        'nationality': nationality,
+
+        'mobile_number': mobileNumber,
+        'address_line': addressLine,
+        'barangay': barangay,
+        'city_municipality': cityMunicipality,
+        'province': province,
+        'postal_code': postalCode,
+
+        'applicant_type': applicantType,
+        'lrn': lrn,
+        'last_school_attended': lastSchoolAttended,
+        'last_school_address': lastSchoolAddress,
+        'year_graduated': yearGraduated,
+
+        'guardian_name': guardianName,
+        'guardian_relationship': guardianRelationship,
+        'guardian_contact_number': guardianContactNumber,
+        'guardian_email': guardianEmail,
       }),
     );
 
     if (response.statusCode == 201) {
-      return jsonDecode(response.body);
+      return Map<String, dynamic>.from(
+        jsonDecode(response.body),
+      );
     }
 
-    throw Exception(
-      'Registration failed: '
-      '${response.body}',
-    );
+    String message = 'Registration failed.';
+
+    try {
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is Map) {
+        final parts = <String>[];
+
+        decoded.forEach((key, value) {
+          if (value is List) {
+            parts.add(
+              '$key: ${value.join(', ')}',
+            );
+          } else {
+            parts.add(
+              '$key: $value',
+            );
+          }
+        });
+
+        if (parts.isNotEmpty) {
+          message = parts.join('\n');
+        }
+      }
+    } catch (_) {
+      if (response.body.trim().isNotEmpty) {
+        message = response.body.trim();
+      }
+    }
+
+    throw Exception(message);
   }
 
   // =========================================================

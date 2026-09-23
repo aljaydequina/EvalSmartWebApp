@@ -23,11 +23,15 @@ const Color _studentTextMuted = Color(0xFF667085);
 class StudentDashboard extends StatefulWidget {
   final String username;
   final String token;
+  final String studentNumber;
+  final String schoolEmail;
 
   const StudentDashboard({
     super.key,
     required this.username,
     required this.token,
+    this.studentNumber = '',
+    this.schoolEmail = '',
   });
 
   @override

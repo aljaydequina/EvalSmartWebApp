@@ -180,6 +180,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       _availableStudents = [];
       _tests = [];
       _questionBank = [];
+      _academicResults = [];
+      _academicResultsError = null;
     });
   }
 
@@ -208,6 +210,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
     if (tab == 'Question Bank') {
       _loadQuestionBank(subjectId);
+    }
+
+    if (tab == 'Results') {
+      _loadAcademicResultsForSubject(subjectId);
     }
   }
 
@@ -2119,6 +2125,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               _subjectTab('Tests', Icons.assignment_outlined),
 
               _subjectTab('Question Bank', Icons.inventory_2_outlined),
+
+              _subjectTab('Results', Icons.bar_chart_rounded),
             ],
           ),
 
@@ -2167,6 +2175,15 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         .assignment_outlined,
                   ),
                 ),
+                const SizedBox(
+                  width: 6,
+                ),
+                Expanded(
+                  child: _subjectTab(
+                    'Results',
+                    Icons.bar_chart_outlined,
+                  ),
+                ),
               ],
             ),
           ),
@@ -2183,6 +2200,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
           if (_selectedSubjectTab == 'Question Bank')
             _buildQuestionBank(subject),
+
+          if (_selectedSubjectTab == 'Results')
+            _buildAcademicResults(subject),
         ],
       ),
     );

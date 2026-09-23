@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 
 from accounts.models import User
@@ -1527,6 +1529,62 @@ class AcademicTestParticipant(
 
 
 # =========================================================
+# ACADEMIC OMR PAPER
+# =========================================================
+
+class AcademicOMRPaper(models.Model):
+    paper_token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+    )
+
+    test = models.ForeignKey(
+        AcademicTest,
+        on_delete=models.CASCADE,
+        related_name='omr_papers',
+    )
+
+    student = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='academic_omr_papers',
+        limit_choices_to={
+            'role': User.Role.STUDENT
+        },
+    )
+
+    version = models.CharField(
+        max_length=12,
+        default='A',
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ['student__last_name', 'student__first_name', 'student__username']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['test', 'student'],
+                name='unique_academic_omr_paper_per_student_test',
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.test.title} - {self.student.username}'
+
+
+# =========================================================
 # ACADEMIC RESULT
 # =========================================================
 
@@ -1595,3 +1653,82 @@ class AcademicResult(models.Model):
             f'{self.test.title}: '
             f'{self.score}'
         )
+
+# =========================================================
+# ACADEMIC RESULT ANSWER
+# =========================================================
+
+class AcademicResultAnswer(models.Model):
+    """Per-item answer snapshot used by Academic Results & Analytics."""
+
+    result = models.ForeignKey(
+        AcademicResult,
+        on_delete=models.CASCADE,
+        related_name='answers',
+    )
+
+    question = models.ForeignKey(
+        AcademicQuestion,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='result_answers',
+    )
+
+    question_order = models.PositiveIntegerField()
+
+    selected_answer = models.CharField(
+        max_length=1,
+        blank=True,
+        default='',
+    )
+
+    correct_answer = models.CharField(
+        max_length=1,
+        choices=[
+            ('A', 'A'),
+            ('B', 'B'),
+            ('C', 'C'),
+            ('D', 'D'),
+        ],
+    )
+
+    is_correct = models.BooleanField(default=False)
+
+    detection_status = models.CharField(
+        max_length=30,
+        blank=True,
+        default='OK',
+    )
+
+    confidence = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    bloom_level = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+    )
+
+    topic = models.CharField(
+        max_length=150,
+        blank=True,
+        default='',
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['question_order']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['result', 'question_order'],
+                name='unique_academic_result_answer_order',
+            )
+        ]
+
+    def __str__(self):
+        selected = self.selected_answer or '-'
+        return f'{self.result_id} - Q{self.question_order}: {selected}'

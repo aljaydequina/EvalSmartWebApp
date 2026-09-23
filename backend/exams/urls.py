@@ -93,6 +93,9 @@ from .scanner_views import (
     AdmissionScannerContextView,
     AdmissionOMRScanView,
     AdmissionStandardizedOMRScanView,
+    AcademicOMRScanView,
+    AcademicOMRSaveResultView,
+    AcademicTestAnalyticsView,
 )
 
 
@@ -521,6 +524,24 @@ urlpatterns = [
         'paper/',
         GenerateAcademicPaperView.as_view(),
         name='generate-academic-paper',
+    ),
+
+    path(
+        'academic/omr/scan/',
+        AcademicOMRScanView.as_view(),
+        name='academic-omr-scan',
+    ),
+
+    path(
+        'academic/omr/save-result/',
+        AcademicOMRSaveResultView.as_view(),
+        name='academic-omr-save-result',
+    ),
+
+    path(
+        'academic/tests/<int:test_id>/analytics/',
+        AcademicTestAnalyticsView.as_view(),
+        name='academic-test-analytics',
     ),
 
     path(

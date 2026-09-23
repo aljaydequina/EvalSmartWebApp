@@ -110,6 +110,19 @@ class User(AbstractUser):
         related_name='users'
     )
 
+    student_number = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+
+    school_email = models.EmailField(
+        unique=True,
+        null=True,
+        blank=True,
+    )
+
     def __str__(self):
         return (
             f'{self.username} '
@@ -234,6 +247,194 @@ class ActivityLog(models.Model):
         return (
             f'{actor_name} - '
             f'{self.get_action_type_display()}'
+        )
+
+
+
+
+# =========================================================
+# APPLICANT PROFILE
+# =========================================================
+
+class ApplicantProfile(models.Model):
+
+    class Sex(models.TextChoices):
+        MALE = (
+            'MALE',
+            'Male'
+        )
+
+        FEMALE = (
+            'FEMALE',
+            'Female'
+        )
+
+        PREFER_NOT_TO_SAY = (
+            'PREFER_NOT_TO_SAY',
+            'Prefer not to say'
+        )
+
+    class CivilStatus(models.TextChoices):
+        SINGLE = (
+            'SINGLE',
+            'Single'
+        )
+
+        MARRIED = (
+            'MARRIED',
+            'Married'
+        )
+
+        WIDOWED = (
+            'WIDOWED',
+            'Widowed'
+        )
+
+        SEPARATED = (
+            'SEPARATED',
+            'Separated'
+        )
+
+        OTHER = (
+            'OTHER',
+            'Other'
+        )
+
+    class ApplicantType(models.TextChoices):
+        FRESHMAN = (
+            'FRESHMAN',
+            'Freshman'
+        )
+
+        TRANSFEREE = (
+            'TRANSFEREE',
+            'Transferee'
+        )
+
+        OTHER = (
+            'OTHER',
+            'Other'
+        )
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='applicant_profile'
+    )
+
+    middle_name = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    suffix = models.CharField(
+        max_length=30,
+        blank=True
+    )
+
+    birth_date = models.DateField()
+
+    birth_place = models.CharField(
+        max_length=150
+    )
+
+    sex = models.CharField(
+        max_length=30,
+        choices=Sex.choices
+    )
+
+    civil_status = models.CharField(
+        max_length=20,
+        choices=CivilStatus.choices,
+        default=CivilStatus.SINGLE
+    )
+
+    nationality = models.CharField(
+        max_length=80,
+        default='Filipino'
+    )
+
+    mobile_number = models.CharField(
+        max_length=30
+    )
+
+    address_line = models.CharField(
+        max_length=200
+    )
+
+    barangay = models.CharField(
+        max_length=100
+    )
+
+    city_municipality = models.CharField(
+        max_length=100
+    )
+
+    province = models.CharField(
+        max_length=100
+    )
+
+    postal_code = models.CharField(
+        max_length=20
+    )
+
+    applicant_type = models.CharField(
+        max_length=20,
+        choices=ApplicantType.choices,
+        default=ApplicantType.FRESHMAN
+    )
+
+    lrn = models.CharField(
+        max_length=30,
+        blank=True
+    )
+
+    last_school_attended = models.CharField(
+        max_length=200
+    )
+
+    last_school_address = models.CharField(
+        max_length=250,
+        blank=True
+    )
+
+    year_graduated = models.CharField(
+        max_length=20
+    )
+
+    guardian_name = models.CharField(
+        max_length=150
+    )
+
+    guardian_relationship = models.CharField(
+        max_length=80
+    )
+
+    guardian_contact_number = models.CharField(
+        max_length=30
+    )
+
+    guardian_email = models.EmailField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        full_name = (
+            f'{self.user.first_name} '
+            f'{self.user.last_name}'
+        ).strip()
+
+        return (
+            full_name
+            or self.user.username
         )
 
 

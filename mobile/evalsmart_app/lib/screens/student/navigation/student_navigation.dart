@@ -251,16 +251,14 @@ extension _StudentNavigationActions on _StudentDashboardState {
                           BorderRadius
                               .circular(20),
                     ),
-                    child:
-                        const Text(
-                      'Student',
-                      style:
-                          TextStyle(
+                    child: Text(
+                      widget.studentNumber.isNotEmpty
+                          ? widget.studentNumber
+                          : 'Student',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
-                        fontWeight:
-                            FontWeight
-                                .w600,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -765,10 +763,13 @@ extension _StudentNavigationActions on _StudentDashboardState {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Student',
+                          widget.studentNumber.isNotEmpty
+                              ? widget.studentNumber
+                              : 'Student',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.70),
                             fontSize: 10,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],

@@ -6,6 +6,7 @@ import 'package:evalsmart_app/theme/app_theme.dart';
 import 'package:evalsmart_app/utils/download_helper.dart';
 import 'package:printing/printing.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
+import 'package:evalsmart_app/screens/instructor/scanner/instructor_academic_scanner.dart';
 
 
 part 'parts/instructor_dashboard_state.dart';
@@ -15,6 +16,7 @@ part 'questions/instructor_questions.dart';
 part 'question_bank/instructor_question_bank.dart';
 part 'bloom/instructor_bloom.dart';
 part 'schedules/instructor_schedules.dart';
+part 'results/instructor_results.dart';
 part 'navigation/instructor_navigation.dart';
 part 'shared/instructor_shared.dart';
 

@@ -699,8 +699,9 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                 children: [
                   ElevatedButton.icon(
                     onPressed: () {
-                      _generateTestPaper(
+                      _showGenerateStudentPapersDialog(
                         testId,
+                        printDirectly: false,
                       );
                     },
                     icon:
@@ -711,7 +712,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                     ),
                     label:
                         const Text(
-                      'Generate Paper',
+                      'Generate Student Papers',
                     ),
                     style:
                         ElevatedButton.styleFrom(
@@ -736,8 +737,9 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                   ),
                   OutlinedButton.icon(
                     onPressed: () {
-                      _printTestPaper(
+                      _showGenerateStudentPapersDialog(
                         testId,
+                        printDirectly: true,
                       );
                     },
                     icon:
@@ -1532,28 +1534,320 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   // ADD QUESTION
   // =========================================================
 
-  Future<void> _generateTestPaper(int testId) async {
+  Future<void> _showGenerateStudentPapersDialog(
+    int testId, {
+    required bool printDirectly,
+  }) async {
+    final subjectId = _toInt(_selectedSubject?['id']);
+
+    if (subjectId == null) {
+      _showMessage(
+        'Open a subject first before generating papers.',
+        isError: true,
+      );
+      return;
+    }
+
+    List<Map<String, dynamic>> students;
+
+    try {
+      students = await InstructorService.getEnrolledStudents(
+        token: widget.token,
+        subjectId: subjectId,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(_cleanError(e), isError: true);
+      return;
+    }
+
+    if (!mounted) return;
+
+    if (students.isEmpty) {
+      _showMessage(
+        'No students are enrolled in this subject yet.',
+        isError: true,
+      );
+      return;
+    }
+
+    int? studentIdOf(Map<String, dynamic> student) {
+      return _toInt(student['id'] ?? student['student_id']);
+    }
+
+    String studentNameOf(Map<String, dynamic> student) {
+      final first =
+          student['first_name']?.toString().trim() ??
+          student['student_first_name']?.toString().trim() ??
+          '';
+      final last =
+          student['last_name']?.toString().trim() ??
+          student['student_last_name']?.toString().trim() ??
+          '';
+      final username =
+          student['username']?.toString().trim() ??
+          student['student_username']?.toString().trim() ??
+          '';
+      final fullName = '$first $last'.trim();
+      return fullName.isNotEmpty ? fullName : username;
+    }
+
+    String studentNumberOf(Map<String, dynamic> student) {
+      return student['student_number']?.toString().trim() ??
+          student['username']?.toString().trim() ??
+          student['student_username']?.toString().trim() ??
+          '';
+    }
+
+    final availableIds = students
+        .map(studentIdOf)
+        .whereType<int>()
+        .toSet();
+    final selectedIds = <int>{...availableIds};
+    bool generating = false;
+
+    final shouldGenerate = await showDialog<bool>(
+      context: context,
+      barrierDismissible: !generating,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final allSelected =
+                selectedIds.length == availableIds.length &&
+                availableIds.isNotEmpty;
+
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+              contentPadding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.picture_as_pdf_outlined,
+                    color: Color(0xFF7A0019),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Generate Student Papers',
+                      style: TextStyle(
+                        color: Color(0xFF1F2937),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 520,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Only students currently enrolled in this subject can be printed. Each selected student receives a personalized paper with their name, student number, and QR code.',
+                      style: TextStyle(
+                        color: Color(0xFF667085),
+                        fontSize: 12,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9FAFB),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFE5E7EB),
+                        ),
+                      ),
+                      child: CheckboxListTile(
+                        value: allSelected,
+                        activeColor: const Color(0xFF7A0019),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          'Select all enrolled students (${availableIds.length})',
+                          style: const TextStyle(
+                            color: Color(0xFF1F2937),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        onChanged: generating
+                            ? null
+                            : (value) {
+                                setDialogState(() {
+                                  if (value == true) {
+                                    selectedIds
+                                      ..clear()
+                                      ..addAll(availableIds);
+                                  } else {
+                                    selectedIds.clear();
+                                  }
+                                });
+                              },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 330),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: students.length,
+                        separatorBuilder: (_, __) => const Divider(
+                          height: 1,
+                          color: Color(0xFFEAECF0),
+                        ),
+                        itemBuilder: (context, index) {
+                          final student = students[index];
+                          final id = studentIdOf(student);
+                          final name = studentNameOf(student);
+                          final studentNo = studentNumberOf(student);
+                          final checked = id != null && selectedIds.contains(id);
+
+                          return CheckboxListTile(
+                            value: checked,
+                            activeColor: const Color(0xFF7A0019),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            title: Text(
+                              name.isEmpty ? 'Student' : name,
+                              style: const TextStyle(
+                                color: Color(0xFF1F2937),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: studentNo.isEmpty
+                                ? null
+                                : Text(
+                                    studentNo,
+                                    style: const TextStyle(
+                                      color: Color(0xFF667085),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                            onChanged: generating || id == null
+                                ? null
+                                : (value) {
+                                    setDialogState(() {
+                                      if (value == true) {
+                                        selectedIds.add(id);
+                                      } else {
+                                        selectedIds.remove(id);
+                                      }
+                                    });
+                                  },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${selectedIds.length} student${selectedIds.length == 1 ? '' : 's'} selected',
+                      style: const TextStyle(
+                        color: Color(0xFF667085),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: generating
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: generating || selectedIds.isEmpty
+                      ? null
+                      : () {
+                          Navigator.of(dialogContext).pop(true);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    elevation: 0,
+                    backgroundColor: const Color(0xFF7A0019),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                  icon: Icon(
+                    printDirectly
+                        ? Icons.print_outlined
+                        : Icons.picture_as_pdf_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    printDirectly ? 'Print Selected' : 'Generate Selected',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (shouldGenerate != true || selectedIds.isEmpty) {
+      return;
+    }
+
+    if (printDirectly) {
+      await _printTestPaper(testId, selectedIds.toList());
+    } else {
+      await _generateTestPaper(testId, selectedIds.toList());
+    }
+  }
+
+  Future<void> _generateTestPaper(
+    int testId,
+    List<int> studentIds,
+  ) async {
     try {
       final pdfBytes = await InstructorService.generateTestPaper(
         token: widget.token,
         testId: testId,
+        studentIds: studentIds,
       );
 
       if (!mounted) return;
 
-      downloadPdf(pdfBytes, 'academic_test_${testId}_paper.pdf');
+      downloadPdf(
+        pdfBytes,
+        'academic_test_${testId}_personalized_papers.pdf',
+      );
 
-      _showMessage('Test paper generated successfully.');
+      _showMessage(
+        'Generated ${studentIds.length} personalized student paper${studentIds.length == 1 ? '' : 's'}.',
+      );
     } catch (e) {
       _showMessage(_cleanError(e), isError: true);
     }
   }
 
-  Future<void> _printTestPaper(int testId) async {
+  Future<void> _printTestPaper(
+    int testId,
+    List<int> studentIds,
+  ) async {
     try {
       final pdfBytes = await InstructorService.generateTestPaper(
         token: widget.token,
         testId: testId,
+        studentIds: studentIds,
       );
 
       if (!mounted) {
@@ -1562,7 +1856,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
       await Printing.layoutPdf(
         onLayout: (_) async => pdfBytes,
-        name: 'academic_test_${testId}_paper.pdf',
+        name: 'academic_test_${testId}_personalized_papers.pdf',
       );
     } catch (e) {
       _showMessage(_cleanError(e), isError: true);

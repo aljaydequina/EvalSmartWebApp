@@ -58,6 +58,8 @@ def serialize_student(user):
         'last_name': user.last_name,
         'full_name': get_full_name(user),
         'email': user.email,
+        'student_number': user.student_number,
+        'school_email': user.school_email,
         'department': user.department_id,
         'department_name': (
             user.department.name
