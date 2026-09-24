@@ -875,6 +875,10 @@ extension _StudentSharedActions on _StudentDashboardState {
           const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: _loadAcademicCalendar,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _studentPrimary,
+              side: const BorderSide(color: _studentPrimary),
+            ),
             icon: const Icon(Icons.refresh),
             label: const Text('Try Again'),
           ),

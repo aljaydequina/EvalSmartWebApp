@@ -2,6 +2,12 @@ part of '../applicant_dashboard.dart';
 
 class _ApplicantDashboardState extends State<ApplicantDashboard> {
   String _selectedMenu = 'Dashboard';
+  bool _dashboardBookingLoading = true;
+  bool _dashboardExamsLoading = true;
+  bool _dashboardBookingError = false;
+  bool _dashboardExamsError = false;
+  bool _dashboardResultsError = false;
+  bool _dashboardRequirementsError = false;
 
   List<dynamic> _admissionExams = [];
 
@@ -58,6 +64,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
           Expanded(child: _buildContent()),
@@ -77,6 +84,19 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
         setState(() {
           _selectedMenu = destination;
         });
+
+        if (destination == 'Admission Requirements') {
+          _loadApplicantAdmissionIntakes();
+        }
+
+        if (destination == 'Exam Schedule') {
+          _loadAdmissionExams();
+          _loadMyBooking();
+        }
+
+        if (destination == 'My Result' || destination == 'Qualification') {
+          _loadMyResults();
+        }
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),

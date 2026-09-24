@@ -459,59 +459,184 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     );
   }
 
-  Widget _buildSidebar() {
+  Widget _buildSidebar({
+    bool isMobile = false,
+  }) {
     return Container(
-      width: 240,
-      color: AppColors.sidebarBg,
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+      width: isMobile
+          ? double.infinity
+          : 250,
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimary,
+        borderRadius: isMobile
+            ? BorderRadius.zero
+            : const BorderRadius.only(
+                topRight: Radius.circular(32),
+                bottomRight: Radius.circular(32),
+              ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 12,
+        isMobile ? 20 : 18,
+        isMobile ? 16 : 0,
+        16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryStart, AppColors.primaryEnd],
+          Padding(
+            padding: EdgeInsets.only(
+              left: 10,
+              right: isMobile ? 10 : 18,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(
+                      alpha: 0.14,
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.circle,
-                  color: AppColors.amber,
-                  size: 16,
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EvalSmart',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Applicant Portal',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFFEDC8D0),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'EvalSmart',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 18),
           _sidebarItem(Icons.dashboard_outlined, 'Dashboard'),
           _sidebarItem(Icons.folder_open_outlined, 'Admission Requirements'),
           _sidebarItem(Icons.calendar_month_outlined, 'Exam Schedule'),
           _sidebarItem(Icons.assignment_outlined, 'My Result'),
           _sidebarItem(Icons.verified_outlined, 'Qualification'),
           const Spacer(),
+          if (!isMobile)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 8,
+                right: 16,
+                bottom: 10,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(
+                    alpha: 0.10,
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(
+                      alpha: 0.12,
+                    ),
+                  ),
+                  borderRadius:
+                      BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(
+                          alpha: 0.16,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.person_outline_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.username,
+                            maxLines: 1,
+                            overflow:
+                                TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12.5,
+                              fontWeight:
+                                  FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Applicant',
+                            style: TextStyle(
+                              color: Colors.white
+                                  .withValues(
+                                alpha: 0.68,
+                              ),
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           _logoutItem(),
         ],
       ),
     );
   }
 
-  Widget _sidebarItem(IconData icon, String label) {
+  Widget _sidebarItem(
+    IconData icon,
+    String label,
+  ) {
     final isSelected = _selectedMenu == label;
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
-    return InkWell(
+    return Padding(
+      padding: EdgeInsets.only(
+        left: isMobile ? 0 : 6,
+        bottom: 4,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
       onTap: () {
         setState(() {
           _selectedMenu = label;
@@ -527,185 +652,931 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
           _loadApplicantAdmissionIntakes();
         }
       },
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryStart.withValues(alpha: 0.18)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 19,
-              color: isSelected ? Colors.white : AppColors.sidebarText,
+          borderRadius: isMobile
+              ? BorderRadius.circular(14)
+              : const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  bottomLeft: Radius.circular(24),
+                ),
+          child: SizedBox(
+            height: 44,
+            width: double.infinity,
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    end: isSelected ? 1.0 : 0.0,
+                  ),
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: value,
+                        heightFactor: 1,
+                        alignment: Alignment.centerRight,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isMobile
+                          ? Colors.white
+                          : AppColors.adminBackground,
+                      borderRadius: isMobile
+                          ? BorderRadius.circular(14)
+                          : const BorderRadius.only(
+                              topLeft: Radius.circular(24),
+                              bottomLeft: Radius.circular(24),
+                            ),
+                    ),
+                  ),
+                ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    top: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: isSelected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _ApplicantSidebarConcaveCornerPainter(
+                            isTop: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!isMobile)
+                  Positioned(
+                    right: -1,
+                    bottom: -12,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: isSelected ? 1 : 0,
+                        child: const CustomPaint(
+                          size: Size(12, 12),
+                          painter: _ApplicantSidebarConcaveCornerPainter(
+                            isTop: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                  ),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(
+                          end: isSelected
+                              ? AppColors.adminPrimary
+                              : Colors.white.withValues(alpha: 0.88),
+                        ),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (context, color, _) {
+                          return Icon(
+                            icon,
+                            size: 19,
+                            color: color,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.adminPrimary
+                                : Colors.white.withValues(alpha: 0.88),
+                          ),
+                          child: Text(
+                            label,
+                            maxLines: 2,
+                            softWrap: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? Colors.white : AppColors.sidebarText,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildDashboardHome() {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Applicant Portal',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textGray,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Welcome, ${widget.username}',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'View your admission exam result and qualification status.',
-            style: TextStyle(fontSize: 14, color: AppColors.textGray),
-          ),
-          const SizedBox(height: 32),
-          _buildMyScheduleCard(),
-          const SizedBox(height: 24),
-          Builder(
-            builder: (context) {
-              final latestResult = _myResults.isNotEmpty
-                  ? _myResults.first
-                  : null;
-              final hasResult = latestResult != null;
-              final status =
-                  latestResult?['qualification_status']?.toString() ??
-                  'PENDING';
-              final isQualified = status == 'QUALIFIED';
+    final isCompact = MediaQuery.sizeOf(context).width < 950;
+    final busy = _isLoadingRequirements ||
+        _isLoadingResults ||
+        _dashboardBookingLoading ||
+        _dashboardExamsLoading;
+    final failed = _dashboardRequirementsError ||
+        _dashboardResultsError ||
+        _dashboardBookingError ||
+        _dashboardExamsError;
 
-              return Row(
+    Map<String, dynamic>? intake;
+    for (final item in _admissionIntakes) {
+      if (item['id'] == _selectedIntakeId) {
+        intake = Map<String, dynamic>.from(item);
+        break;
+      }
+    }
+
+    final status = (_applicantApplication?['verification_status'] ??
+            intake?['verification_status'] ??
+            'NOT_SUBMITTED')
+        .toString()
+        .toUpperCase();
+    final verified = status == 'VERIFIED' || status == 'VALID';
+    final reviewing = status == 'FOR_VERIFICATION' || status == 'PENDING';
+    final needsUpdate = status == 'INCOMPLETE' ||
+        status == 'INVALID' ||
+        status == 'REJECTED';
+    final applied = intake?['has_applied'] == true ||
+        _applicantApplication != null;
+    final remarks = (_applicantApplication?['remarks'] ?? '').toString().trim();
+
+    final examIds = _admissionExams
+        .where((exam) =>
+            exam['intake']?.toString() == _selectedIntakeId?.toString())
+        .map((exam) => exam['id'].toString())
+        .toSet();
+    final results = _myResults
+        .where((result) => examIds.contains(result['exam'].toString()))
+        .toList();
+    results.sort((a, b) => (b['processed_at'] ?? '')
+        .toString()
+        .compareTo((a['processed_at'] ?? '').toString()));
+
+    final result = results.isEmpty ? null : results.first;
+    final booking = _myBooking != null &&
+            examIds.contains(_myBooking!['exam_id'].toString())
+        ? _myBooking
+        : null;
+    final qualification =
+        (result?['qualification_status'] ?? 'PENDING').toString().toUpperCase();
+    final finalDecision = qualification == 'QUALIFIED' ||
+        qualification == 'NOT_QUALIFIED';
+    // The stepper reflects the real applicant flow:
+    // requirements -> verification -> schedule -> result -> qualification.
+    // `progressIndex` is the currently active step; all lower steps are done.
+    final progressIndex = result != null
+        ? (finalDecision ? 4 : 3)
+        : booking != null
+            ? 3
+            : verified
+                ? 2
+                : reviewing
+                    ? 1
+                    : 0;
+
+    var nextTitle = 'Submit your admission requirements';
+    var nextDescription =
+        'Upload the required documents to begin verification.';
+    var nextButton = 'Upload Requirements';
+    var nextPage = 'Admission Requirements';
+
+    if (intake == null) {
+      nextTitle = 'No admission application available';
+      nextDescription =
+          'Open Admission Requirements to view available applications.';
+      nextButton = 'View Requirements';
+    } else if (!applied) {
+      nextTitle = 'Start your admission application';
+      nextDescription =
+          'Choose an available application before uploading requirements.';
+      nextButton = 'Start Application';
+    } else if (needsUpdate) {
+      nextTitle = 'Update your admission requirements';
+      nextDescription =
+          'Review the OSAS remarks and resubmit the requested documents.';
+      nextButton = 'Update Requirements';
+    } else if (reviewing) {
+      nextTitle = 'Your requirements are under review';
+      nextDescription = 'OSAS will verify your submitted documents.';
+      nextButton = 'View Requirements';
+    } else if (verified) {
+      nextTitle = 'Select your exam schedule';
+      nextDescription =
+          'Your requirements are verified. Choose an available schedule.';
+      nextButton = 'Select Schedule';
+      nextPage = 'Exam Schedule';
+    }
+
+    if (booking != null) {
+      nextTitle = 'Prepare for your admission exam';
+      nextDescription =
+          'Review your selected schedule and attend at the assigned time.';
+      nextButton = 'View Schedule';
+      nextPage = 'Exam Schedule';
+    }
+
+    if (result != null) {
+      nextTitle = finalDecision
+          ? 'Your qualification result is available'
+          : 'Your exam result is available';
+      nextDescription = finalDecision
+          ? 'Open Qualification to review your admission outcome.'
+          : 'View your processed score while awaiting qualification.';
+      nextButton = finalDecision ? 'View Qualification' : 'View Result';
+      nextPage = finalDecision ? 'Qualification' : 'My Result';
+    }
+
+    final statusLabel = <String, String>{
+          'NOT_SUBMITTED': 'Not Submitted',
+          'FOR_VERIFICATION': 'For Verification',
+          'PENDING': 'For Verification',
+          'VERIFIED': 'Verified',
+          'VALID': 'Verified',
+          'INCOMPLETE': 'Incomplete',
+          'INVALID': 'Invalid',
+          'REJECTED': 'Rejected',
+        }[status] ??
+        status.replaceAll('_', ' ');
+    final statusColor = verified
+        ? const Color(0xFF15803D)
+        : needsUpdate
+            ? const Color(0xFFB42318)
+            : const Color(0xFFB45309);
+
+    final labels = const [
+      'Requirements',
+      'Verification',
+      'Exam Schedule',
+      'Exam Result',
+      'Qualification',
+    ];
+
+    return RefreshIndicator(
+      onRefresh: _refreshMobileDashboard,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.all(isCompact ? 18 : 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 124,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.adminPrimary,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Stack(
                 children: [
-                  _statBox(
-                    'Exam Status',
-                    hasResult ? 'Processed' : 'Not Available',
-                    Icons.assignment_outlined,
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.20,
+                      child: Image.asset(
+                        'assets/images/enverga_login_background.png',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 16),
-                  _statBox(
-                    'Score',
-                    hasResult
-                        ? '${latestResult['score'] ?? 0} / '
-                              '${latestResult['total_items'] ?? 0}'
-                        : '--',
-                    Icons.grade_outlined,
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.adminPrimary,
+                            AppColors.adminPrimary.withValues(alpha: 0.88),
+                            Colors.transparent,
+                          ],
+                          stops: const [0, 0.48, 1],
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 16),
-                  _statBox(
-                    'Qualification',
-                    hasResult
-                        ? isQualified
-                              ? 'Qualified'
-                              : 'Not Qualified'
-                        : 'Pending',
-                    Icons.verified_outlined,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 17,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'APPLICANT PORTAL',
+                          style: TextStyle(
+                            color: Color(0xFFEDC8D0),
+                            fontSize: 10.5,
+                            letterSpacing: 0.7,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Welcome, ${widget.username}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Track your admission application, exam schedule, and results.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              );
-            },
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'Quick Access',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          _functionCard(
-            Icons.assignment_outlined,
-            'View Exam Result',
-            'Check your admission examination score.',
-            'My Result',
-          ),
-          _functionCard(
-            Icons.verified_outlined,
-            'Qualification Status',
-            'Check whether you qualified for admission.',
-            'Qualification',
+            const SizedBox(height: 16),
+            _dashboardCard(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Admission Progress',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF17202F),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (busy) const LinearProgressIndicator(color: AppColors.adminPrimary),
+                  if (failed && !busy)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Could not load the latest admission status.',
+                              style: TextStyle(color: Color(0xFFB42318)),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _refreshMobileDashboard,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final narrow = constraints.maxWidth < 650;
+                      final steps = List.generate(labels.length, (index) {
+                        final done = !busy && !failed && index < progressIndex;
+                        final active = !busy && !failed && index == progressIndex;
+                        final circle = Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: done || active
+                                ? AppColors.adminPrimary
+                                : const Color(0xFFE8EBF0),
+                          ),
+                          child: done
+                              ? const Icon(Icons.check, color: Colors.white, size: 20)
+                              : Text(
+                                  '${index + 1}',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: active
+                                        ? Colors.white
+                                        : const Color(0xFF667085),
+                                  ),
+                                ),
+                        );
+                        final label = Text(
+                          labels[index],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: done || active
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: const Color(0xFF344054),
+                          ),
+                        );
+                        return narrow
+                            ? Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Row(
+                                  children: [circle, const SizedBox(width: 12), label],
+                                ),
+                              )
+                            : Expanded(
+                                child: Column(
+                                  children: [circle, const SizedBox(height: 10), label],
+                                ),
+                              );
+                      });
+
+                      if (narrow) return Column(children: steps);
+                      return Stack(
+                        children: [
+                          Positioned(
+                            top: 20,
+                            left: constraints.maxWidth / 10,
+                            right: constraints.maxWidth / 10,
+                            child: Container(height: 2, color: const Color(0xFFE8EBF0)),
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: steps,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _dashboardColumns(
+              [
+                _dashboardCard(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _dashboardIcon(Icons.description_outlined),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Next Step',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF667085),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              busy ? 'Loading your admission progress…' : nextTitle,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF17202F),
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              busy ? 'Please wait while your records load.' : nextDescription,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF667085),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.adminPrimary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                              ),
+                              onPressed: busy
+                                  ? null
+                                  : () => _dashboardNavigate(nextPage),
+                              child: Text(nextButton),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  color: const Color(0xFFFFF4F5),
+                ),
+                _dashboardCard(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Requirements Status',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF17202F),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              verified
+                                  ? Icons.check_circle_outline
+                                  : Icons.info_outline,
+                              color: statusColor,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                busy ? 'Loading…' : statusLabel,
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(),
+                      TextButton(
+                        onPressed: () => _dashboardNavigate('Admission Requirements'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.adminPrimary,
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('View Requirements'),
+                            Icon(Icons.chevron_right),
+                          ],
+                        ),
+                      ),
+                      if (!busy && remarks.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          'OSAS remarks: $remarks',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF667085),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              flex: const [2, 1],
+            ),
+            const SizedBox(height: 16),
+            _dashboardCard(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Exam Schedule',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF17202F),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      _dashboardIcon(Icons.calendar_month_outlined),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              busy
+                                  ? 'Loading schedule…'
+                                  : booking == null
+                                      ? 'No schedule selected'
+                                      : (booking['exam_title'] ??
+                                              'Admission Examination')
+                                          .toString(),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF17202F),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              booking == null
+                                  ? 'Complete verification before booking your exam.'
+                                  : '${booking['schedule_date'] ?? ''} • ${booking['start_time'] ?? ''} – ${booking['end_time'] ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF667085),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Open exam schedules',
+                        onPressed: () => _dashboardNavigate('Exam Schedule'),
+                        icon: const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.adminPrimary,
+                          size: 28,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _dashboardColumns(
+              [
+                _dashboardMetric(
+                  'Exam Status',
+                  result != null
+                      ? 'Processed'
+                      : booking != null
+                          ? 'Scheduled'
+                          : 'Not Scheduled',
+                  Icons.description_outlined,
+                ),
+                _dashboardMetric(
+                  'Score',
+                  result == null
+                      ? 'Awaiting score'
+                      : '${result['score'] ?? 0} / ${result['total_items'] ?? 0}',
+                  Icons.bar_chart_rounded,
+                ),
+                _dashboardMetric(
+                  'Qualification',
+                  qualification == 'QUALIFIED'
+                      ? 'Qualified'
+                      : qualification == 'NOT_QUALIFIED'
+                          ? 'Not Qualified'
+                          : 'Pending',
+                  Icons.workspace_premium_outlined,
+                ),
+              ],
+              breakpoint: 750,
+            ),
+            const SizedBox(height: 16),
+            _dashboardColumns(
+              [
+                _dashboardLink(
+                  'View Exam Result',
+                  'Check your admission examination score.',
+                  Icons.description_outlined,
+                  'My Result',
+                ),
+                _dashboardLink(
+                  'Qualification Status',
+                  'Check your admission qualification status.',
+                  Icons.workspace_premium_outlined,
+                  'Qualification',
+                ),
+              ],
+              breakpoint: 750,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Applicant dashboard • Your admission journey at a glance.',
+              style: TextStyle(fontSize: 11, color: Color(0xFF98A2B3)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dashboardCard(Widget child, {Color color = Colors.white}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFDDE2EA)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _dashboardIcon(IconData icon) {
+    return Container(
+      width: 54,
+      height: 54,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF8E8EC),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, color: AppColors.adminPrimary, size: 28),
+    );
+  }
+
+  Widget _dashboardColumns(
+    List<Widget> children, {
+    List<int>? flex,
+    double breakpoint = 900,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < breakpoint) {
+          return Column(
+            children: [
+              for (var index = 0; index < children.length; index++) ...[
+                if (index > 0) const SizedBox(height: 14),
+                children[index],
+              ],
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var index = 0; index < children.length; index++) ...[
+              if (index > 0) const SizedBox(width: 14),
+              Expanded(
+                flex: flex?[index] ?? 1,
+                child: children[index],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _dashboardMetric(String title, String value, IconData icon) {
+    return _dashboardCard(
+      Row(
+        children: [
+          _dashboardIcon(icon),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF667085),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF17202F),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _statBox(String label, String value, IconData icon) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE3E7EF)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: AppColors.primaryStart),
-            const SizedBox(height: 14),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+  Widget _dashboardLink(
+    String title,
+    String subtitle,
+    IconData icon,
+    String page,
+  ) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: () => _dashboardNavigate(page),
+        child: _dashboardCard(
+          Row(
+            children: [
+              _dashboardIcon(icon),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF17202F),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF667085),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: AppColors.textGray),
-            ),
-          ],
+              const Icon(Icons.chevron_right, color: Color(0xFF667085)),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  void _dashboardNavigate(String page) {
+    setState(() => _selectedMenu = page);
+
+    if (page == 'Admission Requirements') {
+      _loadApplicantAdmissionIntakes();
+    }
+    if (page == 'Exam Schedule') {
+      _loadAdmissionExams();
+      _loadMyBooking();
+    }
+    if (page == 'My Result' || page == 'Qualification') {
+      _loadMyResults();
+    }
+  }
+
   Widget _logoutItem() {
-    return InkWell(
-      onTap: _confirmLogout,
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(
-          children: [
-            Icon(Icons.logout, size: 19, color: AppColors.sidebarText),
-            SizedBox(width: 12),
-            Text(
-              'Logout',
-              style: TextStyle(fontSize: 13, color: AppColors.sidebarText),
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: 8,
+        right: 16,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _confirmLogout,
+          borderRadius:
+              BorderRadius.circular(12),
+          child: Padding(
+            padding:
+                const EdgeInsets.symmetric(
+              horizontal: 11,
+              vertical: 11,
             ),
-          ],
+            child: Row(
+              children: [
+                Icon(
+                  Icons.logout_rounded,
+                  size: 19,
+                  color: Colors.white.withValues(
+                    alpha: 0.88,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Text(
+                  'Logout',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Colors.white.withValues(
+                      alpha: 0.88,
+                    ),
+                    fontWeight:
+                        FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -743,5 +1614,59 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         (route) => false,
       );
     }
+  }
+}
+
+class _ApplicantSidebarConcaveCornerPainter extends CustomPainter {
+  final bool isTop;
+
+  const _ApplicantSidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.adminBackground
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    if (isTop) {
+      // White cut-out above the active tab. This makes the maroon area
+      // look like it has a rounded bottom-right corner.
+      path
+        ..moveTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          0,
+        )
+        ..close();
+    } else {
+      // White cut-out below the active tab. This makes the maroon area
+      // look like it has a rounded top-right corner.
+      path
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          0,
+          0,
+          0,
+        )
+        ..close();
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ApplicantSidebarConcaveCornerPainter oldDelegate) {
+    return oldDelegate.isTop != isTop;
   }
 }

@@ -2,9 +2,8 @@ part of '../applicant_dashboard.dart';
 
 extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   Future<void> _loadApplicantAdmissionIntakes() async {
-    setState(() {
-      _isLoadingRequirements = true;
-    });
+    if (!mounted) return;
+    setState(() { _isLoadingRequirements = true; _dashboardRequirementsError = false; });
 
     try {
       final intakes = await AuthService.getApplicantAdmissionIntakes(
@@ -60,10 +59,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       }
     } catch (e) {
       if (!mounted) return;
-
-      setState(() {
-        _isLoadingRequirements = false;
-      });
+      setState(() { _isLoadingRequirements = false; _dashboardRequirementsError = true; });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -357,7 +353,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                       ? null
                       : saveApplication,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryStart,
+                    backgroundColor: AppColors.adminPrimary,
                     foregroundColor: Colors.white,
                   ),
                   child: isSaving
@@ -384,6 +380,8 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   }
 
   Future<void> _loadAdmissionRequirements() async {
+    if (!mounted) return;
+    setState(() { _isLoadingRequirements = true; _dashboardRequirementsError = false; });
     final intakeId = _selectedIntakeId;
 
     if (intakeId == null) {
@@ -424,10 +422,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       });
     } catch (e) {
       if (!mounted) return;
-
-      setState(() {
-        _isLoadingRequirements = false;
-      });
+      setState(() { _isLoadingRequirements = false; _dashboardRequirementsError = true; });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -640,7 +635,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
 
     if (_isLoadingRequirements) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryStart),
+        child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );
     }
 
@@ -662,9 +657,10 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     final hasApplied = selectedIntake['has_applied'] == true;
     final isOpen = selectedIntake['is_open'] == true;
     final applicationStatus =
-        _applicantApplication?['verification_status']?.toString() ??
-        selectedIntake['verification_status']?.toString() ??
-        'NOT_SUBMITTED';
+        (_applicantApplication?['verification_status']?.toString() ??
+                selectedIntake['verification_status']?.toString() ??
+                'NOT_SUBMITTED')
+            .toUpperCase();
     final applicationRemarks =
         _applicantApplication?['remarks']?.toString() ?? '';
     final submissions =
@@ -736,6 +732,268 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
       );
     }
 
+    final submittedRows = submissions.where((raw) {
+      final fileValue = raw['file'] ?? raw['file_name'] ?? raw['filename'];
+      final reviewStatus = raw['review_status']?.toString().toUpperCase();
+      return (fileValue?.toString().trim().isNotEmpty ?? false) ||
+          (reviewStatus != null && reviewStatus != 'NOT_UPLOADED');
+    }).toList();
+    final submittedRequirementKeys = submittedRows
+        .map((raw) => raw['requirement']?.toString() ?? raw['id']?.toString())
+        .whereType<String>()
+        .toSet();
+    final totalRequirements = _admissionRequirements.length;
+    final submittedCount = totalRequirements == 0
+        ? submittedRows.length
+        : (submittedRequirementKeys.isNotEmpty
+              ? submittedRequirementKeys.length
+              : submittedRows.length)
+            .clamp(0, totalRequirements);
+    final isVerifiedStatus =
+        applicationStatus == 'VERIFIED' || applicationStatus == 'VALID';
+    final needsUpdateStatus = applicationStatus == 'INCOMPLETE' ||
+        applicationStatus == 'INVALID' ||
+        applicationStatus == 'REJECTED';
+    final summaryStatusColor = statusColor(applicationStatus);
+    final summaryStatusLabel = _prettyStatus(applicationStatus);
+    final summaryDocumentText = totalRequirements == 0
+        ? '$submittedCount submitted'
+        : '$submittedCount of $totalRequirements submitted';
+    final summaryActionLabel = !hasApplied
+        ? 'Start Application'
+        : isVerifiedStatus
+            ? 'View Exam Schedule'
+            : needsUpdateStatus
+                ? 'Review Requirements'
+                : 'View Requirements';
+    final summaryActionDestination = isVerifiedStatus
+        ? 'Exam Schedule'
+        : 'Admission Requirements';
+
+    Widget buildApplicationSummaryCard() {
+      final nextStepTitle = !hasApplied
+          ? 'Start your application'
+          : isVerifiedStatus
+              ? 'Proceed to exam scheduling'
+              : needsUpdateStatus
+                  ? 'Update your requirements'
+                  : 'Await OSAS verification';
+      final nextStepDescription = !hasApplied
+          ? 'Choose an admission application to begin.'
+          : isVerifiedStatus
+              ? 'Your requirements are verified. You can now view available exam schedules.'
+              : needsUpdateStatus
+                  ? 'Review the OSAS remarks and resubmit the requested documents.'
+                  : 'Your submitted documents are being reviewed by OSAS.';
+
+      Widget summaryRow({
+        required IconData icon,
+        required Color iconColor,
+        required String label,
+        required String value,
+        String? detail,
+      }) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: .10),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 19, color: iconColor),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textGray,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                        color: label == 'Status'
+                            ? iconColor
+                            : AppColors.textDark,
+                      ),
+                    ),
+                    if (detail != null && detail.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        detail,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: AppColors.textGray,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Application Summary',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.adminPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            summaryRow(
+              icon: isVerifiedStatus
+                  ? Icons.check_circle_outline
+                  : needsUpdateStatus
+                      ? Icons.warning_amber_rounded
+                      : Icons.info_outline,
+              iconColor: summaryStatusColor,
+              label: 'Status',
+              value: summaryStatusLabel,
+              detail: applicationRemarks.isNotEmpty
+                  ? applicationRemarks
+                  : 'Current application verification status.',
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 16),
+            summaryRow(
+              icon: Icons.description_outlined,
+              iconColor: AppColors.adminPrimary,
+              label: 'Documents',
+              value: summaryDocumentText,
+              detail: totalRequirements == 0
+                  ? 'No requirement list is available yet.'
+                  : submittedCount >= totalRequirements
+                      ? 'All required documents have been submitted.'
+                      : '${totalRequirements - submittedCount} document(s) still need to be submitted.',
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 16),
+            summaryRow(
+              icon: Icons.school_outlined,
+              iconColor: AppColors.adminPrimary,
+              label: 'Applied Program',
+              value: appliedProgramName.isNotEmpty
+                  ? appliedProgramName
+                  : 'No program selected',
+              detail: appliedProgramDepartmentName.isNotEmpty
+                  ? '${appliedProgramDepartmentCode.isNotEmpty ? '$appliedProgramDepartmentCode • ' : ''}$appliedProgramDepartmentName'
+                  : appliedProgramCode,
+            ),
+            const SizedBox(height: 2),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _dashboardNavigate(summaryActionDestination),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.adminPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                icon: Icon(
+                  isVerifiedStatus
+                      ? Icons.calendar_month_outlined
+                      : Icons.folder_open_outlined,
+                  size: 17,
+                ),
+                label: Text(
+                  summaryActionLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4F5),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFF6D8DE)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: AppColors.adminPrimary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Next Step',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textGray,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          nextStepTitle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          nextStepDescription,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.3,
+                            color: AppColors.textGray,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         isMobile ? 16 : 32,
@@ -744,27 +1002,101 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
         isMobile ? 18 : 32,
       ),
       child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
+        // Keep the page content beside the fixed sidebar instead of centering
+        // it across the available workspace.
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: double.infinity,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Admission Requirements',
-                style: TextStyle(
-                  fontSize: isMobile ? 22 : 24,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textDark,
+              Container(
+                width: double.infinity,
+                height: 124,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: AppColors.adminPrimary,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: 0.20,
+                        child: Image.asset(
+                          'assets/images/enverga_login_background.png',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.adminPrimary,
+                              AppColors.adminPrimary.withValues(alpha: 0.88),
+                              Colors.transparent,
+                            ],
+                            stops: const [0, 0.48, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 17,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'APPLICANT PORTAL',
+                            style: TextStyle(
+                              color: Color(0xFFEDC8D0),
+                              fontSize: 10.5,
+                              letterSpacing: 0.7,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Admission Requirements',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              height: 1.05,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Upload and submit your admission documents for OSAS verification.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Upload and submit your admission documents for OSAS verification.',
-                style: TextStyle(fontSize: 13, color: AppColors.textGray),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
+              LayoutBuilder(
+                builder: (context, layoutConstraints) {
+                  final wideLayout =
+                      !isMobile && layoutConstraints.maxWidth >= 1000;
+                  final mainContent = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -812,7 +1144,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                                 ? null
                                 : _applyToSelectedAdmissionIntake,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryStart,
+                              backgroundColor: AppColors.adminPrimary,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 18,
@@ -1055,10 +1387,10 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                           vertical: 24,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryStart.withValues(alpha: .025),
+                          color: AppColors.adminPrimary.withValues(alpha: .025),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: AppColors.primaryStart.withValues(alpha: .28),
+                            color: AppColors.adminPrimary.withValues(alpha: .28),
                           ),
                         ),
                         child: const Column(
@@ -1066,7 +1398,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                             Icon(
                               Icons.cloud_upload_outlined,
                               size: 32,
-                              color: AppColors.primaryStart,
+                              color: AppColors.adminPrimary,
                             ),
                             SizedBox(height: 8),
                             Text(
@@ -1149,7 +1481,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                                         const Icon(
                                           Icons.insert_drive_file_outlined,
                                           size: 22,
-                                          color: AppColors.primaryStart,
+                                          color: AppColors.adminPrimary,
                                         ),
                                         const SizedBox(width: 9),
                                         Expanded(
@@ -1340,7 +1672,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                         const Icon(
                           Icons.description_outlined,
                           size: 20,
-                          color: AppColors.primaryStart,
+                          color: AppColors.adminPrimary,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1396,7 +1728,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                             ? null
                             : _uploadPendingRequirementFiles,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryStart,
+                          backgroundColor: AppColors.adminPrimary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           shape: RoundedRectangleBorder(
@@ -1426,7 +1758,34 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                     ),
                   ),
                 ],
-              ],
+                    ],
+                    ],
+                  );
+
+                  if (!wideLayout) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        mainContent,
+                        const SizedBox(height: 16),
+                        buildApplicationSummaryCard(),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: mainContent),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 320,
+                        child: buildApplicationSummaryCard(),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),

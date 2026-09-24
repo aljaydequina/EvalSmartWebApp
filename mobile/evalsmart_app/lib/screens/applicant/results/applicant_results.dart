@@ -1,7 +1,90 @@
 part of '../applicant_dashboard.dart';
 
 extension _ApplicantResultsActions on _ApplicantDashboardState {
+  Widget _buildApplicantPageHeader({
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      width: double.infinity,
+      height: 124,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimary,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.20,
+              child: Image.asset(
+                'assets/images/enverga_login_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.adminPrimary,
+                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.48, 1],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'APPLICANT PORTAL',
+                  style: TextStyle(
+                    color: Color(0xFFEDC8D0),
+                    fontSize: 10.5,
+                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    height: 1.05,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _loadMyResults() async {
+    if (!mounted) return;
+    setState(() { _isLoadingResults = true; _dashboardResultsError = false; });
     try {
       final results = await AuthService.getMyAdmissionResults(widget.token);
 
@@ -17,10 +100,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       if (!mounted) {
         return;
       }
-
-      setState(() {
-        _isLoadingResults = false;
-      });
+      setState(() { _isLoadingResults = false; _dashboardResultsError = true; });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to load admission result.')),
@@ -31,7 +111,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
   Widget _buildResultPage() {
     if (_isLoadingResults) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryStart),
+        child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );
     }
 
@@ -43,15 +123,12 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'My Result',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
-              ),
+            _buildApplicantPageHeader(
+              title: 'My Result',
+              subtitle:
+                  'View your admission examination score and qualification result.',
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             if (_myResults.isEmpty)
               Container(
                 width: double.infinity,
@@ -169,20 +246,12 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'My Result',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-            ),
+          _buildApplicantPageHeader(
+            title: 'My Result',
+            subtitle:
+                'View your admission examination score and qualification result.',
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'View your admission examination score and qualification result.',
-            style: TextStyle(fontSize: 12, color: AppColors.textGray),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (_myResults.isEmpty)
             Container(
               width: double.infinity,
@@ -305,7 +374,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: AppColors.primaryStart, size: 20),
+            Icon(icon, color: AppColors.adminPrimary, size: 20),
             const SizedBox(height: 10),
             Text(
               value,
@@ -337,7 +406,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.primaryStart, size: 19),
+          Icon(icon, color: AppColors.adminPrimary, size: 19),
           const SizedBox(height: 9),
           Text(
             value,
@@ -363,7 +432,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
   Widget _buildQualificationPage() {
     if (_isLoadingResults) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryStart),
+        child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );
     }
 
@@ -380,15 +449,11 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Qualification Status',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
-              ),
+            _buildApplicantPageHeader(
+              title: 'Qualification Status',
+              subtitle: 'View your current admission qualification status.',
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
@@ -463,20 +528,11 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Qualification Status',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-            ),
+          _buildApplicantPageHeader(
+            title: 'Qualification Status',
+            subtitle: 'View your current admission qualification status.',
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'View your current admission qualification status.',
-            style: TextStyle(fontSize: 12, color: AppColors.textGray),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),

@@ -2772,10 +2772,7 @@ class _StudentDashboardState
     required Widget child,
   }) {
     return SingleChildScrollView(
-      padding:
-          const EdgeInsets.all(
-        32,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
@@ -2785,42 +2782,78 @@ class _StudentDashboardState
               title == 'Profile')
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 22,
-              ),
+              height: 124,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: _studentPrimary,
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  const Text(
-                    'STUDENT PORTAL',
-                    style: TextStyle(
-                      color: Color(0xFFEDC8D0),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.20,
+                      child: Image.asset(
+                        'assets/images/enverga_login_background.png',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                        errorBuilder: (_, __, ___) =>
+                            const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            _studentPrimary,
+                            _studentPrimary.withValues(alpha: 0.88),
+                            Colors.transparent,
+                          ],
+                          stops: const [0, 0.48, 1],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 7),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFFEDC8D0),
-                      fontSize: 13,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 17,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'STUDENT PORTAL',
+                          style: TextStyle(
+                            color: Color(0xFFEDC8D0),
+                            fontSize: 10.5,
+                            letterSpacing: 0.7,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -2854,9 +2887,7 @@ class _StudentDashboardState
           ),
           ],
 
-          const SizedBox(
-            height: 28,
-          ),
+          const SizedBox(height: 16),
 
           child,
         ],

@@ -898,52 +898,41 @@ extension _StudentNavigationActions on _StudentDashboardState {
         children: [
           Container(
             width: double.infinity,
-            constraints: const BoxConstraints(
-              minHeight: 126,
-            ),
+            height: 124,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _studentPrimary,
-                  _studentPrimaryDark,
-                ],
-              ),
+              color: _studentPrimary,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Stack(
               children: [
-                Positioned(
-                  right: -30,
-                  top: -50,
-                  child: Container(
-                    width: 170,
-                    height: 170,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.055),
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.20,
+                    child: Image.asset(
+                      'assets/images/enverga_login_background.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
                   ),
                 ),
-                Positioned(
-                  right: 90,
-                  bottom: -74,
-                  child: Container(
-                    width: 145,
-                    height: 145,
+                Positioned.fill(
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.035),
+                      gradient: LinearGradient(
+                        colors: [
+                          _studentPrimary,
+                          _studentPrimary.withValues(alpha: 0.88),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, 0.48, 1],
+                      ),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 18,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
                   child: Row(
                     children: [
                       Expanded(
@@ -957,22 +946,22 @@ extension _StudentNavigationActions on _StudentDashboardState {
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.7,
-                                color: Colors.white.withValues(alpha: 0.72),
+                                color: const Color(0xFFEDC8D0),
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 8),
                             Text(
                               'Welcome back, ${widget.username}!',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 27,
+                                fontSize: 28,
                                 height: 1.05,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 7),
+                            const SizedBox(height: 8),
                             Text(
                               'Track your subjects, upcoming academic exams, and latest results in one place.',
                               maxLines: 2,
@@ -980,7 +969,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 height: 1.35,
-                                color: Colors.white.withValues(alpha: 0.78),
+                                color: Colors.white,
                               ),
                             ),
                           ],
@@ -1201,9 +1190,13 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
   Widget _buildCalendarContent() {
     if (_isLoadingCalendar) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(40),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(_studentPrimary),
+          ),
+        ),
       );
     }
 
@@ -1227,7 +1220,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: _studentTextDark,
           ),
         ),
         const SizedBox(height: 14),
@@ -1245,7 +1238,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
+            color: _studentTextDark,
           ),
         ),
         const SizedBox(height: 14),

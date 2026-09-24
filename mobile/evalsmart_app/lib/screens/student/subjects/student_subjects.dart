@@ -462,10 +462,10 @@ extension _StudentSubjectsActions on _StudentDashboardState {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        32,
+        16,
+        12,
+        16,
         28,
-        32,
-        40,
       ),
       child: Column(
         crossAxisAlignment:
@@ -473,42 +473,77 @@ extension _StudentSubjectsActions on _StudentDashboardState {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: 22,
-            ),
+            height: 124,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: primaryMaroon,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Stack(
               children: [
-                Text(
-                  'STUDENT PORTAL',
-                  style: TextStyle(
-                    color: Color(0xFFEDC8D0),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.20,
+                    child: Image.asset(
+                      'assets/images/enverga_login_background.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'Enroll Subject',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          primaryMaroon,
+                          primaryMaroon.withValues(alpha: 0.88),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, 0.48, 1],
+                      ),
+                    ),
                   ),
                 ),
-                SizedBox(height: 7),
-                Text(
-                  'Join a subject using the invitation code provided by your instructor.',
-                  style: TextStyle(
-                    color: Color(0xFFEDC8D0),
-                    fontSize: 13,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 17,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'STUDENT PORTAL',
+                        style: TextStyle(
+                          color: Color(0xFFEDC8D0),
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Enroll Subject',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Join a subject using the invitation code provided by your instructor.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -919,54 +954,94 @@ extension _StudentSubjectsActions on _StudentDashboardState {
 
   Widget _buildMySubjects() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.fromLTRB(
+        16,
+        12,
+        16,
+        28,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: 22,
-            ),
+            height: 124,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: _studentPrimary,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Stack(
               children: [
-                Text(
-                  'STUDENT PORTAL',
-                  style: TextStyle(
-                    color: Color(0xFFEDC8D0),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.20,
+                    child: Image.asset(
+                      'assets/images/enverga_login_background.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'My Subjects',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 27,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          _studentPrimary,
+                          _studentPrimary.withValues(alpha: 0.88),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, 0.48, 1],
+                      ),
+                    ),
                   ),
                 ),
-                SizedBox(height: 7),
-                Text(
-                  'View your enrolled subjects',
-                  style: TextStyle(
-                    color: Color(0xFFEDC8D0),
-                    fontSize: 13,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 17,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'STUDENT PORTAL',
+                        style: TextStyle(
+                          color: Color(0xFFEDC8D0),
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'My Subjects',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'View your enrolled subjects',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
           _buildSubjectsContent(),
         ],
       ),

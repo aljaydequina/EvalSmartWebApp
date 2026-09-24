@@ -55,12 +55,12 @@ extension _StudentExamsActions on _StudentDashboardState {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryStart.withValues(alpha: 0.10),
+                    color: _studentPrimary.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.assignment_outlined,
-                    color: AppColors.primaryStart,
+                    color: _studentPrimary,
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -76,7 +76,7 @@ extension _StudentExamsActions on _StudentDashboardState {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textDark,
+                                color: _studentTextDark,
                               ),
                             ),
                           ),

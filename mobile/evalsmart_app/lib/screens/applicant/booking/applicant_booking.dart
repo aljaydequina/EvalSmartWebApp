@@ -2,6 +2,8 @@ part of '../applicant_dashboard.dart';
 
 extension _ApplicantBookingActions on _ApplicantDashboardState {
   Future<void> _loadAdmissionExams() async {
+    if (!mounted) return;
+    setState(() { _dashboardExamsLoading = true; _dashboardExamsError = false; });
     try {
       final exams = await AuthService.getAdmissionExams(widget.token);
 
@@ -10,8 +12,10 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       setState(() {
         _admissionExams = exams;
       });
+      if (mounted) setState(() { _dashboardExamsLoading = false; });
     } catch (e) {
       if (!mounted) return;
+      setState(() { _dashboardExamsLoading = false; _dashboardExamsError = true; });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to load admission exams.')),
@@ -100,12 +104,12 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryStart.withValues(alpha: .09),
+                          color: AppColors.adminPrimary.withValues(alpha: .09),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
                           Icons.calendar_month_outlined,
-                          color: AppColors.primaryStart,
+                          color: AppColors.adminPrimary,
                           size: 20,
                         ),
                       ),
@@ -131,7 +135,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                 children: [
                   const Icon(
                     Icons.calendar_month_outlined,
-                    color: AppColors.primaryStart,
+                    color: AppColors.adminPrimary,
                   ),
                   const SizedBox(width: 14),
                   Expanded(child: details),
@@ -156,7 +160,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.primaryStart,
+            color: AppColors.adminPrimary,
           ),
         ),
         const SizedBox(height: 5),
@@ -219,9 +223,9 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 16 : 18),
       decoration: BoxDecoration(
-        color: AppColors.primaryStart.withValues(alpha: 0.06),
+        color: AppColors.adminPrimary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(isMobile ? 15 : 10),
-        border: Border.all(color: AppColors.primaryStart),
+        border: Border.all(color: AppColors.adminPrimary),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,19 +234,19 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.primaryStart.withValues(alpha: 0.12),
+              color: AppColors.adminPrimary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.event_available_outlined,
-              color: AppColors.primaryStart,
+              color: AppColors.adminPrimary,
             ),
           ),
           const SizedBox(width: 14),
           Expanded(child: scheduleDetails),
           if (!isMobile) ...[
             const SizedBox(width: 8),
-            const Icon(Icons.check_circle, color: AppColors.primaryStart),
+            const Icon(Icons.check_circle, color: AppColors.adminPrimary),
           ],
         ],
       ),
@@ -262,7 +266,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primaryStart),
+          child: CircularProgressIndicator(color: AppColors.adminPrimary),
         ),
       );
     }
@@ -307,7 +311,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                         _confirmScheduleBooking(exam, schedule);
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryStart,
+                  backgroundColor: AppColors.adminPrimary,
                   foregroundColor: Colors.white,
                 ),
                 child: Text(
@@ -332,7 +336,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                   Icon(
                     Icons.check_circle,
                     size: 17,
-                    color: AppColors.primaryStart,
+                    color: AppColors.adminPrimary,
                   ),
                   SizedBox(width: 6),
                   Expanded(
@@ -341,7 +345,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primaryStart,
+                        color: AppColors.adminPrimary,
                       ),
                     ),
                   ),
@@ -354,7 +358,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                 const Icon(
                   Icons.calendar_today_outlined,
                   size: 16,
-                  color: AppColors.primaryStart,
+                  color: AppColors.adminPrimary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -407,7 +411,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                 fontWeight: FontWeight.w600,
                 color: isFull && !isSelected
                     ? AppColors.error
-                    : AppColors.primaryStart,
+                    : AppColors.adminPrimary,
               ),
             ),
           ],
@@ -419,12 +423,12 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
           padding: EdgeInsets.all(isMobile ? 13 : 14),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppColors.primaryStart.withValues(alpha: 0.06)
+                ? AppColors.adminPrimary.withValues(alpha: 0.06)
                 : const Color(0xFFF8F9FC),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSelected
-                  ? AppColors.primaryStart
+                  ? AppColors.adminPrimary
                   : const Color(0xFFE3E7EF),
               width: isSelected ? 1.5 : 1,
             ),
@@ -500,7 +504,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                 Navigator.pop(dialogContext, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryStart,
+                backgroundColor: AppColors.adminPrimary,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Confirm'),
@@ -545,6 +549,8 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
   }
 
   Future<void> _loadMyBooking() async {
+    if (!mounted) return;
+    setState(() { _dashboardBookingLoading = true; _dashboardBookingError = false; });
     try {
       final booking = await AuthService.getMyAdmissionBooking(widget.token);
 
@@ -553,8 +559,10 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       setState(() {
         _myBooking = booking;
       });
+      if (mounted) setState(() { _dashboardBookingLoading = false; });
     } catch (e) {
       if (!mounted) return;
+      setState(() { _dashboardBookingLoading = false; _dashboardBookingError = true; });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to load selected schedule.')),
@@ -575,20 +583,85 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Exam Schedule',
-            style: TextStyle(
-              fontSize: isMobile ? 22 : 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
+          Container(
+            width: double.infinity,
+            height: 124,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppColors.adminPrimary,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.20,
+                    child: Image.asset(
+                      'assets/images/enverga_login_background.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColors.adminPrimary,
+                          AppColors.adminPrimary.withValues(alpha: 0.88),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, 0.48, 1],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 17,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'APPLICANT PORTAL',
+                        style: TextStyle(
+                          color: Color(0xFFEDC8D0),
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Exam Schedule',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Select an available schedule for your admission examination.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Select an available schedule for your admission examination.',
-            style: TextStyle(fontSize: 13, color: AppColors.textGray),
-          ),
-          SizedBox(height: isMobile ? 18 : 24),
+          const SizedBox(height: 16),
           Expanded(
             child: _admissionExams.isEmpty
                 ? const Center(
