@@ -888,9 +888,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
-        22,
-        18,
-        22,
+        16,
+        12,
+        16,
         28,
       ),
       child: Column(

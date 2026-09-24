@@ -471,37 +471,47 @@ extension _StudentSubjectsActions on _StudentDashboardState {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-          const Text(
-            'STUDENT PORTAL',
-            style: TextStyle(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: 22,
+            ),
+            decoration: BoxDecoration(
               color: primaryMaroon,
-              fontSize: 10,
-              fontWeight:
-                  FontWeight.w800,
-              letterSpacing: 1,
+              borderRadius: BorderRadius.circular(18),
             ),
-          ),
-          const SizedBox(
-            height: 6,
-          ),
-          const Text(
-            'Enroll Subject',
-            style: TextStyle(
-              color: darkText,
-              fontSize: 27,
-              height: 1.1,
-              fontWeight:
-                  FontWeight.w800,
-            ),
-          ),
-          const SizedBox(
-            height: 7,
-          ),
-          const Text(
-            'Join a subject using the invitation code provided by your instructor.',
-            style: TextStyle(
-              color: mutedText,
-              fontSize: 13,
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'STUDENT PORTAL',
+                  style: TextStyle(
+                    color: Color(0xFFEDC8D0),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Enroll Subject',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 27,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 7),
+                Text(
+                  'Join a subject using the invitation code provided by your instructor.',
+                  style: TextStyle(
+                    color: Color(0xFFEDC8D0),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -908,13 +918,58 @@ extension _StudentSubjectsActions on _StudentDashboardState {
   }
 
   Widget _buildMySubjects() {
-    return _simplePage(
-      title: 'My Subjects',
-      subtitle:
-          'View your enrolled '
-          'subjects',
-      child:
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: 22,
+            ),
+            decoration: BoxDecoration(
+              color: _studentPrimary,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'STUDENT PORTAL',
+                  style: TextStyle(
+                    color: Color(0xFFEDC8D0),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'My Subjects',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 27,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 7),
+                Text(
+                  'View your enrolled subjects',
+                  style: TextStyle(
+                    color: Color(0xFFEDC8D0),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
           _buildSubjectsContent(),
+        ],
+      ),
     );
   }
 

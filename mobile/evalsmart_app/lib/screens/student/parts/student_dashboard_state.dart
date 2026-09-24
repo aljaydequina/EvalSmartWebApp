@@ -328,6 +328,7 @@ class _StudentDashboardState
     return Scaffold(
       backgroundColor: _studentBackground,
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
           Expanded(
@@ -2779,6 +2780,53 @@ class _StudentDashboardState
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
+          if (title == 'Academic Calendar' ||
+              title == 'Results' ||
+              title == 'Profile')
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: 22,
+              ),
+              decoration: BoxDecoration(
+                color: _studentPrimary,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'STUDENT PORTAL',
+                    style: TextStyle(
+                      color: Color(0xFFEDC8D0),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Color(0xFFEDC8D0),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
           Text(
             title,
             style:
@@ -2804,6 +2852,7 @@ class _StudentDashboardState
                   AppColors.textGray,
             ),
           ),
+          ],
 
           const SizedBox(
             height: 28,
