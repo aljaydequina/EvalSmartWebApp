@@ -954,9 +954,15 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
           !existingBankIds.contains(itemId);
     }).toList();
 
+    final sections = ((_sectionsByTest[testId] ?? const <dynamic>[]) as List)
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+
     if (!mounted) return;
 
     final selectedIds = <int>{};
+    String selectedSectionValue = '';
     bool saving = false;
 
     await showDialog(
@@ -973,72 +979,124 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
               ),
               content: SizedBox(
                 width: 680,
-                height: 480,
-                child: compatibleItems.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No compatible Question Bank items are available.\nAdd questions in the Question Bank first.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textGray),
+                height: 520,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (sections.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        value: selectedSectionValue,
+                        decoration: const InputDecoration(
+                          labelText: 'Add selected questions to section',
+                          helperText:
+                              'Optional. The questions can also be assigned to a section later.',
+                          border: OutlineInputBorder(),
                         ),
-                      )
-                    : ListView.separated(
-                        itemCount: compatibleItems.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final item = compatibleItems[index];
-                          final itemId = _toInt(item['id'])!;
-                          final selected = selectedIds.contains(itemId);
-
-                          return CheckboxListTile(
-                            value: selected,
-                            onChanged: saving
-                                ? null
-                                : (value) {
-                                    setDialogState(() {
-                                      if (value == true) {
-                                        selectedIds.add(itemId);
-                                      } else {
-                                        selectedIds.remove(itemId);
-                                      }
-                                    });
-                                  },
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 6,
-                            ),
-                            title: Text(
-                              item['question_text']?.toString() ?? '',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 5),
+                        items: [
+                          const DropdownMenuItem<String>(
+                            value: '',
+                            child: Text('No section / assign later'),
+                          ),
+                          ...sections.map((section) {
+                            final id = _toInt(section['id']);
+                            final title =
+                                section['title']?.toString() ?? 'Untitled Section';
+                            final order = _toInt(section['order']) ?? 0;
+                            return DropdownMenuItem<String>(
+                              value: id?.toString() ?? '',
                               child: Text(
-                                [
-                                  if ((item['topic']?.toString() ?? '').trim().isNotEmpty)
-                                    item['topic'].toString(),
-                                  item['difficulty_label']?.toString() ??
-                                      item['difficulty']?.toString() ??
-                                      '',
-                                  item['bloom_label']?.toString() ??
-                                      _formatBloomLevel(
-                                        item['bloom_level']?.toString() ?? '',
-                                      ),
-                                ].where((value) => value.isNotEmpty).join(' • '),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textGray,
-                                ),
+                                order > 0 ? '$order. $title' : title,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          }),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                setDialogState(() {
+                                  selectedSectionValue = value ?? '';
+                                });
+                              },
                       ),
+                      const SizedBox(height: 12),
+                    ],
+                    Expanded(
+                      child: compatibleItems.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No compatible Question Bank items are available.\nAdd questions in the Question Bank first.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AppColors.textGray),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: compatibleItems.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final item = compatibleItems[index];
+                                final itemId = _toInt(item['id'])!;
+                                final selected = selectedIds.contains(itemId);
+
+                                return CheckboxListTile(
+                                  value: selected,
+                                  onChanged: saving
+                                      ? null
+                                      : (value) {
+                                          setDialogState(() {
+                                            if (value == true) {
+                                              selectedIds.add(itemId);
+                                            } else {
+                                              selectedIds.remove(itemId);
+                                            }
+                                          });
+                                        },
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 6,
+                                  ),
+                                  title: Text(
+                                    item['question_text']?.toString() ?? '',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Text(
+                                      [
+                                        if ((item['topic']?.toString() ?? '')
+                                            .trim()
+                                            .isNotEmpty)
+                                          item['topic'].toString(),
+                                        item['difficulty_label']?.toString() ??
+                                            item['difficulty']?.toString() ??
+                                            '',
+                                        item['bloom_label']?.toString() ??
+                                            _formatBloomLevel(
+                                              item['bloom_level']?.toString() ??
+                                                  '',
+                                            ),
+                                      ]
+                                          .where((value) => value.isNotEmpty)
+                                          .join(' • '),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textGray,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -1056,6 +1114,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                               token: widget.token,
                               testId: testId,
                               questionBankIds: selectedIds.toList(),
+                              sectionId: int.tryParse(selectedSectionValue),
                             );
 
                             if (!mounted) return;

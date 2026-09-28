@@ -42,6 +42,10 @@ class _StandardizedWebcamScannerScreenState
   String? _cameraError;
   String? _cameraLabel;
 
+  List<html.MediaDeviceInfo> _availableCameras = [];
+  String? _selectedCameraDeviceId;
+  int _cameraRequestId = 0;
+
   List<dynamic> _exams = [];
   List<dynamic> _schedules = [];
 
@@ -282,17 +286,24 @@ class _StandardizedWebcamScannerScreenState
     );
   }
 
-  Future<void> _initializeExternalCamera() async {
-    _stopCamera();
+  Future<void> _initializeExternalCamera({String? preferredDeviceId}) async {
+    final requestId = ++_cameraRequestId;
+    final requestedDeviceId = preferredDeviceId ?? _selectedCameraDeviceId;
 
-    if (mounted) {
-      setState(() {
-        _checkingCamera = true;
-        _cameraReady = false;
-        _cameraError = null;
-        _cameraLabel = null;
-      });
-    }
+    // Fully release the previous USB camera before reopening it.
+    // Insta360 devices can freeze when Chrome closes and immediately reopens
+    // the same camera stream.
+    _stopCamera();
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+
+    if (!mounted || requestId != _cameraRequestId) return;
+
+    setState(() {
+      _checkingCamera = true;
+      _cameraReady = false;
+      _cameraError = null;
+      _cameraLabel = null;
+    });
 
     try {
       final mediaDevices = html.window.navigator.mediaDevices;
@@ -303,104 +314,156 @@ class _StandardizedWebcamScannerScreenState
         );
       }
 
-      // Request camera permission first. Browser device labels are normally
-      // hidden until permission has been granted.
-      html.MediaStream? permissionStream;
-      try {
-        permissionStream = await mediaDevices.getUserMedia({
-          'video': true,
-          'audio': false,
-        });
-      } finally {
-        permissionStream?.getTracks().forEach((track) => track.stop());
-      }
-
+      // Enumerate first. Do not open a temporary permission stream and then
+      // immediately stop/reopen it because some Insta360 cameras freeze when
+      // initialized twice in quick succession.
       final devices = await mediaDevices.enumerateDevices();
-      final videoInputs = devices
+      final List<html.MediaDeviceInfo> videoInputs = devices
           .where((device) => device.kind == 'videoinput')
-          .toList();
+          .cast<html.MediaDeviceInfo>()
+          .toList(growable: false);
 
       if (videoInputs.isEmpty) {
         throw StateError(
-          'No camera was detected. Please connect the external USB webcam.',
+          'No camera was detected. Connect the Insta360 camera and press Retry.',
         );
       }
 
-      html.MediaDeviceInfo? externalCamera;
+      html.MediaDeviceInfo? selectedCamera;
 
-      for (final device in videoInputs) {
-        if (_looksLikeExternalCamera(device.label)) {
-          externalCamera = device;
-          break;
-        }
-      }
-
-      // When more than one camera exists, use a non-integrated device even
-      // when the manufacturer uses a generic camera label.
-      if (externalCamera == null && videoInputs.length > 1) {
+      // Keep the manually selected camera if it is still connected.
+      if (requestedDeviceId != null) {
         for (final device in videoInputs) {
-          if (!_looksLikeIntegratedCamera(device.label)) {
-            externalCamera = device;
+          if (device.deviceId == requestedDeviceId) {
+            selectedCamera = device;
             break;
           }
         }
       }
 
-      // A desktop workstation may have only one camera and it can still be
-      // the dedicated USB webcam. Accept it only when its label does not look
-      // like a built-in laptop camera.
-      if (externalCamera == null && videoInputs.length == 1) {
-        final onlyCamera = videoInputs.first;
-        if (!_looksLikeIntegratedCamera(onlyCamera.label)) {
-          externalCamera = onlyCamera;
+      // Prefer the physical Insta360 camera, never its Virtual Camera source.
+      if (selectedCamera == null) {
+        for (final device in videoInputs) {
+          final label = (device.label ?? '').toLowerCase();
+          if (label.contains('insta360') && !label.contains('virtual')) {
+            selectedCamera = device;
+            break;
+          }
         }
       }
 
-      if (externalCamera == null) {
-        throw StateError(
-          'External USB webcam not detected. Please connect the external camera and try again.',
-        );
+      // Otherwise prefer another physical external/document camera.
+      if (selectedCamera == null) {
+        for (final device in videoInputs) {
+          if (_looksLikeExternalCamera(device.label)) {
+            selectedCamera = device;
+            break;
+          }
+        }
       }
 
+      // Fall back to the browser's first available camera.
+      final activeCamera = selectedCamera ?? videoInputs.first;
+
+      if (!mounted || requestId != _cameraRequestId) return;
+
+      setState(() {
+        _availableCameras = videoInputs;
+        _selectedCameraDeviceId = activeCamera.deviceId;
+      });
+
+      // Lower preview load for Insta360. OMR needs a clear still frame, not
+      // high-frame-rate video, so 720p at 10-15 FPS is much more stable.
       final stream = await mediaDevices.getUserMedia({
         'video': {
-          'deviceId': {'exact': externalCamera.deviceId},
-          'width': {'ideal': 1920},
-          'height': {'ideal': 1080},
+          'deviceId': {'exact': activeCamera.deviceId},
+          'width': {'ideal': 1280},
+          'height': {'ideal': 720},
+          'frameRate': {
+            'ideal': 10,
+            'max': 15,
+          },
         },
         'audio': false,
       });
+
+      if (!mounted || requestId != _cameraRequestId) {
+        for (final track in stream.getTracks()) {
+          track.stop();
+        }
+        return;
+      }
 
       _cameraStream = stream;
       _videoElement.srcObject = stream;
       await _videoElement.play();
 
+      // Give the browser time to receive a real frame before marking the
+      // preview as ready. This avoids showing a black/frozen frame as ready.
+      for (var attempt = 0; attempt < 20; attempt++) {
+        if (_videoElement.videoWidth > 0 && _videoElement.videoHeight > 0) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      if (_videoElement.videoWidth <= 0 || _videoElement.videoHeight <= 0) {
+        throw StateError(
+          'The camera opened but no video frame was received. Close Insta360 Link Controller or other apps using the camera, then press Retry.',
+        );
+      }
+
+      // Refresh camera names after permission has been granted. The stream is
+      // kept open; this does not restart the Insta360 camera.
+      final refreshedDevices = await mediaDevices.enumerateDevices();
+      final List<html.MediaDeviceInfo> refreshedVideoInputs = refreshedDevices
+          .where((device) => device.kind == 'videoinput')
+          .cast<html.MediaDeviceInfo>()
+          .toList(growable: false);
+
+      html.MediaDeviceInfo activeCameraInfo = activeCamera;
+      for (final device in refreshedVideoInputs) {
+        if (device.deviceId == activeCamera.deviceId) {
+          activeCameraInfo = device;
+          break;
+        }
+      }
+
       for (final track in stream.getVideoTracks()) {
         track.onEnded.listen((_) {
-          if (!mounted) return;
+          if (!mounted || requestId != _cameraRequestId) return;
           setState(() {
             _cameraReady = false;
             _cameraError =
-                'The external camera was disconnected. Please reconnect it and press Retry.';
+                'The selected camera stopped or was disconnected. Choose another camera or press Retry.';
           });
           _showCameraNotConnectedDialog();
         });
       }
 
-      final detectedCameraLabel = (externalCamera.label ?? '').trim();
+      final detectedCameraLabel = (activeCameraInfo.label ?? '').trim();
+      final currentList = refreshedVideoInputs.isEmpty
+          ? videoInputs
+          : refreshedVideoInputs;
+      final selectedIndex = currentList.indexWhere(
+        (device) => device.deviceId == activeCamera.deviceId,
+      );
 
-      if (!mounted) return;
+      if (!mounted || requestId != _cameraRequestId) return;
+
       setState(() {
+        _availableCameras = currentList;
         _checkingCamera = false;
         _cameraReady = true;
         _cameraError = null;
         _cameraLabel = detectedCameraLabel.isEmpty
-            ? 'External USB Webcam'
+            ? 'Camera ${selectedIndex < 0 ? 1 : selectedIndex + 1}'
             : detectedCameraLabel;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || requestId != _cameraRequestId) return;
 
+      _stopCamera();
       final error = _cameraErrorText(e);
       setState(() {
         _checkingCamera = false;
@@ -410,6 +473,27 @@ class _StandardizedWebcamScannerScreenState
 
       _showCameraNotConnectedDialog();
     }
+  }
+
+  Future<void> _selectCamera(String? deviceId) async {
+    if (deviceId == null || deviceId == _selectedCameraDeviceId) return;
+
+    setState(() => _selectedCameraDeviceId = deviceId);
+    await _initializeExternalCamera(preferredDeviceId: deviceId);
+  }
+
+  String _cameraOptionLabel(html.MediaDeviceInfo device, int index) {
+    final label = (device.label ?? '').trim();
+    if (label.isEmpty) return 'Camera ${index + 1}';
+
+    final lower = label.toLowerCase();
+    if (lower.contains('insta360') && !lower.contains('virtual')) {
+      return '$label • Recommended';
+    }
+    if (lower.contains('virtual')) {
+      return '$label • Virtual';
+    }
+    return label;
   }
 
   bool _looksLikeIntegratedCamera(String? label) {
@@ -426,9 +510,12 @@ class _StandardizedWebcamScannerScreenState
   bool _looksLikeExternalCamera(String? label) {
     final value = (label ?? '').toLowerCase();
 
-    if (_looksLikeIntegratedCamera(value)) return false;
+    if (_looksLikeIntegratedCamera(value) || value.contains('virtual')) {
+      return false;
+    }
 
-    return value.contains('usb') ||
+    return value.contains('insta360') ||
+        value.contains('usb') ||
         value.contains('external') ||
         value.contains('webcam') ||
         value.contains('logitech') ||
@@ -455,7 +542,7 @@ class _StandardizedWebcamScannerScreenState
   Future<Uint8List> _captureCurrentFrame() async {
     if (!_cameraReady) {
       throw StateError(
-        'External USB webcam is not connected.',
+        'No camera is connected.',
       );
     }
 
@@ -604,7 +691,7 @@ class _StandardizedWebcamScannerScreenState
           ),
           content: Text(
             _cameraError ??
-                'Please connect the external USB webcam to continue.',
+                'Connect or select a camera to continue.',
             style: const TextStyle(
               color: AppColors.adminTextMuted,
               height: 1.45,
@@ -840,7 +927,7 @@ class _StandardizedWebcamScannerScreenState
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Scan the official standardized admission answer sheet using the external camera.',
+                          'Scan the official standardized admission answer sheet using your selected camera.',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.35,
@@ -900,7 +987,7 @@ class _StandardizedWebcamScannerScreenState
             children: [
               const Expanded(
                 child: Text(
-                  'External Camera',
+                  'Camera',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -911,6 +998,66 @@ class _StandardizedWebcamScannerScreenState
               _cameraStatusChip(),
             ],
           ),
+          if (_availableCameras.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    value: _availableCameras.any(
+                      (camera) => camera.deviceId == _selectedCameraDeviceId,
+                    )
+                        ? _selectedCameraDeviceId
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: 'Camera Source',
+                      prefixIcon: const Icon(Icons.videocam_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                    ),
+                    isExpanded: true,
+                    items: _availableCameras.asMap().entries.map((entry) {
+                      final camera = entry.value;
+                      return DropdownMenuItem<String>(
+                        value: camera.deviceId,
+                        child: Text(
+                          _cameraOptionLabel(camera, entry.key),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: _checkingCamera || _scanning
+                        ? null
+                        : _selectCamera,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'Refresh camera list',
+                  child: IconButton.outlined(
+                    onPressed: _checkingCamera || _scanning
+                        ? null
+                        : () => _initializeExternalCamera(),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'External USB or document cameras are preferred for OMR, but you can choose any detected camera.',
+              style: TextStyle(
+                fontSize: 11,
+                color: AppColors.adminTextMuted,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
@@ -948,9 +1095,9 @@ class _StandardizedWebcamScannerScreenState
               Expanded(
                 child: Text(
                   _cameraReady
-                      ? (_cameraLabel ?? 'External USB Webcam')
+                      ? (_cameraLabel ?? 'Selected Camera')
                       : (_cameraError ??
-                          'Please connect the external USB webcam.'),
+                          'No camera is currently connected.'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -961,7 +1108,7 @@ class _StandardizedWebcamScannerScreenState
               ),
               if (!_cameraReady && !_checkingCamera)
                 TextButton.icon(
-                  onPressed: _initializeExternalCamera,
+                  onPressed: () => _initializeExternalCamera(),
                   icon: const Icon(Icons.refresh_rounded, size: 17),
                   label: const Text('Retry'),
                 ),
@@ -1040,8 +1187,8 @@ class _StandardizedWebcamScannerScreenState
             const SizedBox(height: 14),
             Text(
               _checkingCamera
-                  ? 'Checking external camera...'
-                  : 'Please connect the external USB webcam to continue.',
+                  ? 'Checking camera...'
+                  : 'Connect or select a camera to continue.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
@@ -1472,11 +1619,11 @@ class _StandardizedWebcamScannerScreenState
     if (lower.contains('notallowed') ||
         lower.contains('permission') ||
         lower.contains('denied')) {
-      return 'Camera permission was denied. Allow camera access in the browser, connect the external USB webcam, then press Retry.';
+      return 'Camera permission was denied. Allow camera access in the browser, then press Retry.';
     }
 
     if (lower.contains('notfound') || lower.contains('devicesnotfound')) {
-      return 'No camera was detected. Please connect the external USB webcam and press Retry.';
+      return 'No camera was detected. Connect a camera and press Retry.';
     }
 
     return value

@@ -532,11 +532,15 @@ class InstructorService {
     required String token,
     required int testId,
     required List<int> questionBankIds,
+    int? sectionId,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/exams/academic/tests/$testId/question-bank/add/'),
       headers: _headers(token),
-      body: jsonEncode({'question_bank_ids': questionBankIds}),
+      body: jsonEncode({
+        'question_bank_ids': questionBankIds,
+        if (sectionId != null) 'section_id': sectionId,
+      }),
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {

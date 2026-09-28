@@ -560,8 +560,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
       case 'My Subjects':
         currentIndex = 1;
         break;
-      case 'Settings':
+      case 'OMR Scanner':
         currentIndex = 2;
+        break;
+      case 'Settings':
+        currentIndex = 3;
         break;
       default:
         currentIndex = 0;
@@ -586,7 +589,8 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
           onTap: (index) {
             final label = switch (index) {
               1 => 'My Subjects',
-              2 => 'Settings',
+              2 => 'OMR Scanner',
+              3 => 'Settings',
               _ => 'Dashboard',
             };
 
@@ -606,6 +610,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               icon: Icon(Icons.menu_book_outlined),
               activeIcon: Icon(Icons.menu_book_rounded),
               label: 'Subjects',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.document_scanner_outlined),
+              activeIcon: Icon(Icons.document_scanner_rounded),
+              label: 'Scanner',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.settings_outlined),

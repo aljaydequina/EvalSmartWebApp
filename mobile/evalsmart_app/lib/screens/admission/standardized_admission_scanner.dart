@@ -21,6 +21,7 @@ class StandardizedAdmissionScannerScreen extends StatefulWidget {
 class _StandardizedAdmissionScannerScreenState
     extends State<StandardizedAdmissionScannerScreen> {
   final ImagePicker _picker = ImagePicker();
+  CameraDevice _preferredCameraDevice = CameraDevice.rear;
 
   bool _loadingExams = true;
   bool _loadingSchedules = false;
@@ -291,7 +292,7 @@ class _StandardizedAdmissionScannerScreenState
     final image = await _picker.pickImage(
       source: ImageSource.camera,
       imageQuality: 95,
-      preferredCameraDevice: CameraDevice.rear,
+      preferredCameraDevice: _preferredCameraDevice,
     );
 
     if (image == null) return;
@@ -1104,6 +1105,45 @@ class _StandardizedAdmissionScannerScreenState
             'Keep the whole standardized page visible, use good lighting, and avoid strong shadows across the bubble areas.',
             style: TextStyle(
               fontSize: 12,
+              color: AppColors.textGray,
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<CameraDevice>(
+            value: _preferredCameraDevice,
+            decoration: InputDecoration(
+              labelText: 'Camera Option',
+              prefixIcon: const Icon(Icons.cameraswitch_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 11,
+              ),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: CameraDevice.rear,
+                child: Text('Rear Camera (Recommended)'),
+              ),
+              DropdownMenuItem(
+                value: CameraDevice.front,
+                child: Text('Front Camera'),
+              ),
+            ],
+            onChanged: _scanning
+                ? null
+                : (value) {
+                    if (value == null) return;
+                    setState(() => _preferredCameraDevice = value);
+                  },
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Use the rear camera when possible for clearer OMR captures.',
+            style: TextStyle(
+              fontSize: 11,
               color: AppColors.textGray,
             ),
           ),

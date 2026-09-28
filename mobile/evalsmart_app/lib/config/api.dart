@@ -1,7 +1,19 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
+  static const String _overrideBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '',
+  );
+
   static String get baseUrl {
+    // Use --dart-define when testing on a real phone or against a deployed API.
+    // Example:
+    // flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api/accounts
+    if (_overrideBaseUrl.trim().isNotEmpty) {
+      return _overrideBaseUrl.trim();
+    }
+
     // Flutter Web runs in the browser on the same PC as Django.
     if (kIsWeb) {
       return 'http://127.0.0.1:8000/api/accounts';

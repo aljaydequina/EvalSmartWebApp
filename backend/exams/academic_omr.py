@@ -51,6 +51,111 @@ def _student_name(student):
     return full_name or student.username
 
 
+
+
+def _short_text(value, limit):
+    text = ' '.join(str(value or '').split())
+    if len(text) <= limit:
+        return text
+    return text[: max(0, limit - 3)].rstrip() + '...'
+
+
+def _section_summaries(questions):
+    """Return scanner-safe display metadata for the exam sections.
+
+    Section labels are drawn only in the header area. The answer bubble geometry
+    is never moved, so printing section information cannot break OMR scanning.
+    """
+    grouped = {}
+    unassigned = []
+
+    for question in questions:
+        section = getattr(question, 'section', None)
+        if section is None:
+            unassigned.append(question)
+            continue
+
+        key = getattr(section, 'id', None) or id(section)
+        row = grouped.setdefault(
+            key,
+            {
+                'id': getattr(section, 'id', None),
+                'title': (getattr(section, 'title', '') or 'Untitled Section').strip(),
+                'instructions': (getattr(section, 'instructions', '') or '').strip(),
+                'order': int(getattr(section, 'order', 0) or 0),
+                'question_orders': [],
+            },
+        )
+        row['question_orders'].append(int(getattr(question, 'order', 0) or 0))
+
+    summaries = []
+    for row in grouped.values():
+        orders = sorted(value for value in row['question_orders'] if value > 0)
+        if not orders:
+            continue
+        summaries.append({
+            **row,
+            'start_item': orders[0],
+            'end_item': orders[-1],
+            'question_count': len(orders),
+        })
+
+    summaries.sort(key=lambda row: (row['order'], row['start_item'], row['title'].lower()))
+
+    if unassigned:
+        orders = sorted(
+            int(getattr(question, 'order', 0) or 0)
+            for question in unassigned
+            if int(getattr(question, 'order', 0) or 0) > 0
+        )
+        if orders:
+            summaries.append({
+                'id': None,
+                'title': 'Unassigned',
+                'instructions': '',
+                'order': 999999,
+                'question_orders': orders,
+                'start_item': orders[0],
+                'end_item': orders[-1],
+                'question_count': len(orders),
+            })
+
+    return summaries
+
+
+def _draw_section_legend(pdf, page_questions, width, height):
+    summaries = _section_summaries(page_questions)
+    if not summaries:
+        return
+
+    pdf.setFillColor(black)
+    pdf.setFont('Helvetica-Bold', 6.5)
+    pdf.drawString(50, height - 231, 'Exam Sections on this page:')
+
+    y = height - 243
+    max_rows = 4
+    visible = summaries[:max_rows]
+
+    for row in visible:
+        start_item = row['start_item']
+        end_item = row['end_item']
+        item_text = (
+            f'Q{start_item}'
+            if start_item == end_item
+            else f'Q{start_item}-Q{end_item}'
+        )
+        details = f"{row['title']} ({item_text})"
+        if row['instructions']:
+            details += f" - {row['instructions']}"
+
+        pdf.setFont('Helvetica', 6.2)
+        pdf.drawString(58, y, _short_text(details, 92))
+        y -= 10.5
+
+    if len(summaries) > max_rows:
+        pdf.setFont('Helvetica-Oblique', 5.8)
+        pdf.drawString(58, y, f'+ {len(summaries) - max_rows} more section(s)')
+
 def _draw_registration_marks(pdf):
     pdf.setFillColor(black)
     for x, y in (
@@ -177,10 +282,20 @@ def _draw_academic_page(
     student_number = (student.student_number or student.username).strip()
     pdf.drawString(108, height - 160, student_number)
 
-    pdf.setFont('Helvetica-Bold', 8.5)
-    pdf.drawString(50, height - 177, 'Section Code:')
-    pdf.line(116, height - 179, 245, height - 179)
+    # Show the actual exam sections configured by the instructor instead of
+    # leaving a blank "Section Code" field. This is display-only and does
+    # not change the fixed OMR bubble coordinates.
+    exam_sections = _section_summaries(questions)
+    section_names = ', '.join(
+        row['title'] for row in exam_sections if row['title'] != 'Unassigned'
+    )
 
+    pdf.setFont('Helvetica-Bold', 8.5)
+    pdf.drawString(50, height - 177, 'Sections:')
+    pdf.setFont('Helvetica', 8.0)
+    pdf.drawString(94, height - 177, _short_text(section_names or 'None', 32))
+
+    pdf.setFont('Helvetica-Bold', 8.5)
     pdf.drawString(278, height - 177, 'Date:')
     pdf.line(306, height - 179, 405, height - 179)
 
@@ -207,6 +322,10 @@ def _draw_academic_page(
 
     page_start = (page_number - 1) * OMR_ITEMS_PER_PAGE
     page_questions = questions[page_start: page_start + OMR_ITEMS_PER_PAGE]
+
+    # Print section titles/ranges in the reserved header gap. The scanner
+    # still reads the same fixed bubble coordinates below this area.
+    _draw_section_legend(pdf, page_questions, width, height)
 
     base_positions, _, _ = _answer_page_layout(len(page_questions))
     for base_x in base_positions:
@@ -472,9 +591,12 @@ def scan_academic_omr_page(image_bytes, *, questions):
         if is_correct:
             page_score += 1
 
+        section = getattr(question, 'section', None)
         answer = {
             'question': question.id,
             'order': question.order,
+            'section': getattr(section, 'id', None),
+            'section_title': getattr(section, 'title', '') if section is not None else '',
             'selected_answer': detected['selected_answer'],
             'status': detected['status'],
             'confidence': detected['confidence'],
@@ -486,6 +608,8 @@ def scan_academic_omr_page(image_bytes, *, questions):
             issues.append({
                 'question': question.id,
                 'order': question.order,
+                'section': getattr(section, 'id', None),
+                'section_title': getattr(section, 'title', '') if section is not None else '',
                 'status': detected['status'],
             })
 

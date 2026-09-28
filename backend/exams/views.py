@@ -3860,6 +3860,31 @@ class AcademicQuestionBankAddToTestView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Question Bank items may be connected directly to one of the exam
+        # sections. This keeps Question Bank -> Test -> Section -> printed OMR
+        # paper in one workflow instead of requiring a second manual assignment.
+        target_section = None
+        raw_section_id = request.data.get('section_id')
+        if raw_section_id not in (None, '', 0, '0'):
+            try:
+                section_id = int(raw_section_id)
+            except (TypeError, ValueError):
+                return Response(
+                    {'error': 'Invalid exam section.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            target_section = (
+                AcademicTestSection.objects
+                .filter(id=section_id, test=test)
+                .first()
+            )
+            if target_section is None:
+                return Response(
+                    {'error': 'The selected section does not belong to this test.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         last_order = test.questions.order_by('-order').values_list('order', flat=True).first() or 0
         new_questions = []
         for offset, item in enumerate(items, start=1):
@@ -3867,6 +3892,7 @@ class AcademicQuestionBankAddToTestView(APIView):
                 AcademicQuestion(
                     test=test,
                     source_bank_item=item,
+                    section=target_section,
                     question_text=item.question_text,
                     choice_a=item.choice_a,
                     choice_b=item.choice_b,
@@ -3885,6 +3911,8 @@ class AcademicQuestionBankAddToTestView(APIView):
         return Response(
             {
                 'added_count': len(new_questions),
+                'section_id': target_section.id if target_section is not None else None,
+                'section_title': target_section.title if target_section is not None else '',
                 'questions': AcademicQuestionSerializer(questions, many=True).data,
             },
             status=status.HTTP_201_CREATED,
@@ -6193,6 +6221,13 @@ class GenerateAcademicPaperView(
                 student=student,
                 defaults={'version': 'A'},
             )
+
+            # Printing and scanning use the same database-backed paper record.
+            # If a paper was previously disabled, printing it again reactivates
+            # the QR token so the academic scanner can resolve it correctly.
+            if not paper.is_active:
+                paper.is_active = True
+                paper.save(update_fields=['is_active', 'updated_at'])
 
             draw_academic_omr_pages(
                 pdf,

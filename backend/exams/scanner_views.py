@@ -443,6 +443,29 @@ from .models import (
 from .serializers import AcademicResultSerializer
 
 
+def _academic_section_payload(test, questions):
+    """Serialize the instructor-defined exam sections with their item ranges."""
+    orders_by_section = {}
+    for question in questions:
+        if question.section_id is None:
+            continue
+        orders_by_section.setdefault(question.section_id, []).append(question.order)
+
+    rows = []
+    for section in test.sections.all().order_by('order', 'id'):
+        orders = sorted(orders_by_section.get(section.id, []))
+        rows.append({
+            'id': section.id,
+            'title': section.title,
+            'instructions': section.instructions or '',
+            'order': section.order,
+            'question_count': len(orders),
+            'start_item': orders[0] if orders else None,
+            'end_item': orders[-1] if orders else None,
+        })
+    return rows
+
+
 class AcademicOMRScanView(APIView):
     """Direct-camera academic OMR scan.
 
@@ -546,7 +569,7 @@ class AcademicOMRScanView(APIView):
 
         questions = list(
             test.questions
-            .select_related('source_bank_item')
+            .select_related('source_bank_item', 'section')
             .all()
             .order_by('order')
         )
@@ -594,6 +617,16 @@ class AcademicOMRScanView(APIView):
             .first()
         )
 
+        sections = _academic_section_payload(test, questions)
+        page_section_ids = {
+            answer.get('section')
+            for answer in scan.get('answers', [])
+            if answer.get('section') is not None
+        }
+        page_sections = [
+            row for row in sections if row['id'] in page_section_ids
+        ]
+
         scan.update({
             'paper_token': str(paper.paper_token),
             'paper_version': paper.version,
@@ -612,7 +645,9 @@ class AcademicOMRScanView(APIView):
                 'title': test.title,
                 'exam_mode': test.exam_mode,
                 'exam_mode_display': test.get_exam_mode_display(),
+                'sections': sections,
             },
+            'page_sections': page_sections,
             'subject': {
                 'id': subject.id,
                 'code': subject.code,
@@ -695,7 +730,7 @@ class AcademicOMRSaveResultView(APIView):
 
         questions = list(
             test.questions
-            .select_related('source_bank_item')
+            .select_related('source_bank_item', 'section')
             .all()
             .order_by('order')
         )

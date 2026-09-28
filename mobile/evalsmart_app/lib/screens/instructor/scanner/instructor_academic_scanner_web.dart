@@ -32,11 +32,15 @@ class _InstructorAcademicScannerScreenState
 
   bool _checkingCamera = true;
   bool _cameraReady = false;
+  bool _cameraStarting = false;
   bool _scanning = false;
   bool _saving = false;
 
   String? _cameraError;
   String? _cameraLabel;
+
+  List<html.MediaDeviceInfo> _availableCameras = [];
+  String? _selectedCameraDeviceId;
 
   String? _activePaperToken;
   int _expectedPages = 0;
@@ -75,8 +79,18 @@ class _InstructorAcademicScannerScreenState
     super.dispose();
   }
 
-  Future<void> _initializeCamera() async {
+  Future<void> _initializeCamera({String? preferredDeviceId}) async {
+    if (_cameraStarting) return;
+    _cameraStarting = true;
+
+    final requestedDeviceId =
+        preferredDeviceId ?? _selectedCameraDeviceId;
+
     _stopCamera();
+
+    // Give Windows/browser a short moment to release the previous webcam.
+    // This helps USB, Insta360, and DroidCam sources reconnect more reliably.
+    await Future.delayed(const Duration(milliseconds: 250));
 
     if (mounted) {
       setState(() {
@@ -93,42 +107,116 @@ class _InstructorAcademicScannerScreenState
         throw StateError('Camera access is not supported by this browser.');
       }
 
-      html.MediaStream? permissionStream;
-      try {
-        permissionStream = await mediaDevices.getUserMedia({
-          'video': true,
+      var devices = await mediaDevices.enumerateDevices();
+      List<html.MediaDeviceInfo> cameras = devices
+          .where((device) => device.kind == 'videoinput')
+          .cast<html.MediaDeviceInfo>()
+          .toList(growable: false);
+
+      // Browser camera names can be hidden before permission is granted.
+      // Ask for permission only when the device labels are still unavailable.
+      if (cameras.isEmpty ||
+          cameras.every((camera) => (camera.label ?? '').trim().isEmpty)) {
+        final permissionStream = await mediaDevices.getUserMedia({
+          'video': {
+            'width': {'ideal': 640},
+            'height': {'ideal': 480},
+            'frameRate': {'ideal': 10, 'max': 15},
+          },
           'audio': false,
         });
-      } finally {
-        permissionStream?.getTracks().forEach((track) => track.stop());
-      }
 
-      final devices = await mediaDevices.enumerateDevices();
-      final cameras = devices.where((device) => device.kind == 'videoinput').toList();
+        for (final track in permissionStream.getTracks()) {
+          track.stop();
+        }
+
+        await Future.delayed(const Duration(milliseconds: 350));
+
+        devices = await mediaDevices.enumerateDevices();
+        cameras = devices
+            .where((device) => device.kind == 'videoinput')
+            .cast<html.MediaDeviceInfo>()
+            .toList(growable: false);
+      }
 
       if (cameras.isEmpty) {
-        throw StateError('No camera was detected. Connect a webcam and try again.');
+        throw StateError(
+          'No camera was detected. Connect a webcam or start DroidCam and try again.',
+        );
       }
 
-      html.MediaDeviceInfo selected = cameras.first;
-      for (final camera in cameras) {
-        final label = camera.label?.toLowerCase() ?? '';
-        if (label.contains('usb') ||
-            label.contains('webcam') ||
-            label.contains('external') ||
-            label.contains('logitech') ||
-            label.contains('document camera')) {
-          selected = camera;
-          break;
+      html.MediaDeviceInfo? selected;
+
+      // Keep the camera chosen from the dropdown when it is still available.
+      if (requestedDeviceId != null) {
+        for (final camera in cameras) {
+          if (camera.deviceId == requestedDeviceId) {
+            selected = camera;
+            break;
+          }
         }
       }
 
+      // Prefer DroidCam when it is running because it is the phone camera source.
+      if (selected == null) {
+        for (final camera in cameras) {
+          final label = (camera.label ?? '').toLowerCase();
+          if (label.contains('droidcam')) {
+            selected = camera;
+            break;
+          }
+        }
+      }
+
+      // Next preference: physical Insta360 device, not its virtual source.
+      if (selected == null) {
+        for (final camera in cameras) {
+          final label = (camera.label ?? '').toLowerCase();
+          if (label.contains('insta360') && !label.contains('virtual')) {
+            selected = camera;
+            break;
+          }
+        }
+      }
+
+      // Then use another external USB/webcam if available.
+      if (selected == null) {
+        for (final camera in cameras) {
+          if (_looksLikeExternalCamera(camera.label)) {
+            selected = camera;
+            break;
+          }
+        }
+      }
+
+      final activeCamera = selected ?? cameras.first;
+      final activeLabel = (activeCamera.label ?? '').toLowerCase();
+      final isDroidCam = activeLabel.contains('droidcam');
+
+      if (mounted) {
+        setState(() {
+          _availableCameras = cameras;
+          _selectedCameraDeviceId = activeCamera.deviceId;
+        });
+      }
+
+      // DroidCam already provides a processed virtual-camera stream, so avoid
+      // forcing a resolution that may not match its current output. Physical
+      // cameras use a lighter 720p preview because OMR needs detail, not 60 FPS.
+      final Map<String, dynamic> videoConstraints = {
+        'deviceId': {'exact': activeCamera.deviceId},
+        'frameRate': {'ideal': 15, 'max': 20},
+      };
+
+      if (!isDroidCam) {
+        videoConstraints.addAll({
+          'width': {'ideal': 1280},
+          'height': {'ideal': 720},
+        });
+      }
+
       final stream = await mediaDevices.getUserMedia({
-        'video': {
-          'deviceId': {'exact': selected.deviceId},
-          'width': {'ideal': 1920},
-          'height': {'ideal': 1080},
-        },
+        'video': videoConstraints,
         'audio': false,
       });
 
@@ -141,19 +229,25 @@ class _InstructorAcademicScannerScreenState
           if (!mounted) return;
           setState(() {
             _cameraReady = false;
-            _cameraError = 'The camera was disconnected.';
+            _cameraError =
+                'The selected camera was disconnected. Choose another camera or reconnect it.';
           });
         });
       }
 
-      final selectedLabel = selected.label?.trim() ?? '';
+      final selectedLabel = (activeCamera.label ?? '').trim();
+      final selectedIndex = cameras.indexWhere(
+        (camera) => camera.deviceId == activeCamera.deviceId,
+      );
 
       if (!mounted) return;
       setState(() {
         _checkingCamera = false;
         _cameraReady = true;
         _cameraError = null;
-        _cameraLabel = selectedLabel.isEmpty ? 'Camera' : selectedLabel;
+        _cameraLabel = selectedLabel.isEmpty
+            ? 'Camera ${selectedIndex < 0 ? 1 : selectedIndex + 1}'
+            : selectedLabel;
       });
     } catch (e) {
       if (!mounted) return;
@@ -162,7 +256,55 @@ class _InstructorAcademicScannerScreenState
         _cameraReady = false;
         _cameraError = _cameraErrorText(e);
       });
+    } finally {
+      _cameraStarting = false;
     }
+  }
+
+  Future<void> _selectCamera(String? deviceId) async {
+    if (deviceId == null || deviceId == _selectedCameraDeviceId) return;
+
+    setState(() {
+      _selectedCameraDeviceId = deviceId;
+    });
+
+    await _initializeCamera(preferredDeviceId: deviceId);
+  }
+
+  String _cameraOptionLabel(html.MediaDeviceInfo camera, int index) {
+    final label = (camera.label ?? '').trim();
+    if (label.isEmpty) return 'Camera ${index + 1}';
+
+    final lower = label.toLowerCase();
+    if (lower.contains('droidcam')) return '$label (Phone Camera)';
+    if (lower.contains('insta360') && !lower.contains('virtual')) {
+      return '$label (Physical Camera)';
+    }
+    if (lower.contains('virtual')) return '$label (Virtual)';
+    return label;
+  }
+
+  bool _looksLikeIntegratedCamera(String? label) {
+    final value = (label ?? '').toLowerCase();
+    return value.contains('integrated') ||
+        value.contains('built-in') ||
+        value.contains('builtin') ||
+        value.contains('facetime') ||
+        value.contains('front camera') ||
+        value.contains('laptop camera');
+  }
+
+  bool _looksLikeExternalCamera(String? label) {
+    final value = (label ?? '').toLowerCase();
+    if (_looksLikeIntegratedCamera(value)) return false;
+
+    return value.contains('usb') ||
+        value.contains('external') ||
+        value.contains('webcam') ||
+        value.contains('logitech') ||
+        value.contains('document camera') ||
+        value.contains('insta360') ||
+        value.contains('droidcam');
   }
 
   void _stopCamera() {
@@ -632,12 +774,56 @@ class _InstructorAcademicScannerScreenState
               ),
               IconButton(
                 tooltip: 'Reconnect camera',
-                onPressed: _checkingCamera ? null : _initializeCamera,
+                onPressed: _checkingCamera ? null : () => _initializeCamera(),
                 icon: const Icon(Icons.refresh_rounded),
                 color: AppColors.adminPrimary,
               ),
             ],
           ),
+          if (_availableCameras.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: _availableCameras.any(
+                (camera) => camera.deviceId == _selectedCameraDeviceId,
+              )
+                  ? _selectedCameraDeviceId
+                  : null,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: 'Camera Source',
+                prefixIcon: const Icon(Icons.videocam_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+              ),
+              items: _availableCameras.asMap().entries.map((entry) {
+                return DropdownMenuItem<String>(
+                  value: entry.value.deviceId,
+                  child: Text(
+                    _cameraOptionLabel(entry.value, entry.key),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+              onChanged: (_checkingCamera || _scanning || _saving)
+                  ? null
+                  : _selectCamera,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'DroidCam, Insta360, USB webcams, and the built-in camera can be selected here. Start DroidCam before selecting DroidCam Video.',
+              style: TextStyle(
+                color: AppColors.adminTextMuted,
+                fontSize: 10.5,
+                height: 1.35,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
@@ -773,7 +959,7 @@ class _InstructorAcademicScannerScreenState
             if (!_checkingCamera) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: _initializeCamera,
+                onPressed: () => _initializeCamera(),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Colors.white54),
@@ -799,6 +985,13 @@ class _InstructorAcademicScannerScreenState
     final subject = scan?['subject'] is Map
         ? Map<String, dynamic>.from(scan!['subject'] as Map)
         : <String, dynamic>{};
+
+    final sectionRows = (test['sections'] as List?) ?? const [];
+    final sectionNames = sectionRows
+        .whereType<Map>()
+        .map((row) => row['title']?.toString().trim() ?? '')
+        .where((title) => title.isNotEmpty)
+        .toList();
 
     final totalPageScore = _scannedPages.values.fold<int>(
       0,
@@ -886,12 +1079,19 @@ class _InstructorAcademicScannerScreenState
             )
           else ...[
             _infoRow('Student', student['name']?.toString() ?? '-'),
-            _infoRow('Student No.', student['username']?.toString() ?? '-'),
+            _infoRow(
+              'Student No.',
+              student['student_number']?.toString() ??
+                  student['username']?.toString() ??
+                  '-',
+            ),
             _infoRow(
               'Subject',
               '${subject['code'] ?? ''} ${subject['name'] ?? ''}'.trim(),
             ),
             _infoRow('Exam', test['title']?.toString() ?? '-'),
+            if (sectionNames.isNotEmpty)
+              _infoRow('Sections', sectionNames.join(' • ')),
             _infoRow(
               'Mode',
               test['exam_mode_display']?.toString() ??
