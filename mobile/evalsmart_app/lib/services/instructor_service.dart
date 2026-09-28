@@ -858,6 +858,7 @@ class InstructorService {
     required String choiceC,
     required String choiceD,
     required String correctAnswer,
+    int? sectionId,
     int? order,
   }) async {
     final body = <String, dynamic>{
@@ -872,6 +873,7 @@ class InstructorService {
       'choice_d': choiceD,
 
       'correct_answer': correctAnswer,
+      'section': sectionId,
     };
 
     if (order != null) {
@@ -917,6 +919,7 @@ class InstructorService {
     required String choiceC,
     required String choiceD,
     required String correctAnswer,
+    int? sectionId,
     int? order,
   }) async {
     final body = <String, dynamic>{
@@ -931,6 +934,7 @@ class InstructorService {
       'choice_d': choiceD,
 
       'correct_answer': correctAnswer,
+      'section': sectionId,
     };
 
     if (order != null) {

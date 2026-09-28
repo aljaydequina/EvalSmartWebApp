@@ -1487,9 +1487,9 @@ extension _InstructorExamsActions on _InstructorDashboardState {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Replace Questionnaire?'),
+          title: const Text('Smart Import Questionnaire?'),
           content: const Text(
-            'Uploading this file will replace all existing questions for this test.',
+            'EvalSmart will automatically detect common question, choice, answer-key, and optional SECTION/PART formats. No exact TXT template is required. A valid upload will replace the existing questions for this test.',
           ),
           actions: [
             TextButton(
@@ -1508,7 +1508,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     if (confirmed != true) return;
 
     try {
-      await InstructorService.uploadTestQuestions(
+      final importedQuestions = await InstructorService.uploadTestQuestions(
         token: widget.token,
         testId: testId,
         bytes: file.bytes!,
@@ -1517,7 +1517,9 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
       if (!mounted) return;
 
-      _showMessage('Questionnaire replaced successfully.');
+      _showMessage(
+        '${importedQuestions.length} question${importedQuestions.length == 1 ? '' : 's'} detected and imported successfully.',
+      );
 
       await _loadTestDetails(testId, force: true);
 

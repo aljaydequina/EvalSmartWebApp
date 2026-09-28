@@ -31,7 +31,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
             OutlinedButton.icon(
               onPressed: () => _replaceQuestionnaire(testId),
               icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: const Text('Replace .txt'),
+              label: const Text('Smart Import .txt'),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
@@ -115,6 +115,17 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
       question[
           'bloom_confidence'],
     );
+
+    final questionSectionId = _toInt(question['section']);
+    String sectionTitle = '';
+    if (questionSectionId != null) {
+      for (final section in _sectionsByTest[testId] ?? const <dynamic>[]) {
+        if (_toInt(section['id']) == questionSectionId) {
+          sectionTitle = section['title']?.toString().trim() ?? '';
+          break;
+        }
+      }
+    }
 
     final choices = [
       (
@@ -291,6 +302,25 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
               ],
             ],
           ),
+
+          if (sectionTitle.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: softMaroon,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Section: $sectionTitle',
+                style: const TextStyle(
+                  color: primaryMaroon,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
 
           const SizedBox(
             height: 14,
@@ -574,6 +604,14 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
     );
 
     String answer = question?['correct_answer']?.toString() ?? 'A';
+    final sections = List<dynamic>.from(
+      _sectionsByTest[testId] ?? const <dynamic>[],
+    );
+    int? selectedSectionId = _toInt(question?['section']);
+    if (selectedSectionId != null &&
+        !sections.any((section) => _toInt(section['id']) == selectedSectionId)) {
+      selectedSectionId = null;
+    }
     bool saving = false;
 
     await showDialog(
@@ -654,6 +692,41 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                                     answer = value;
                                   });
                                 }
+                              },
+                      ),
+                      const SizedBox(height: 15),
+                      DropdownButtonFormField<int?>(
+                        value: selectedSectionId,
+                        decoration: const InputDecoration(
+                          labelText: 'Section',
+                          helperText: 'Optional. You can assign or change this later.',
+                        ),
+                        items: <DropdownMenuItem<int?>>[
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text('No section / assign later'),
+                          ),
+                          ...sections.map((section) {
+                            final sectionId = _toInt(section['id']);
+                            final title =
+                                section['title']?.toString().trim().isNotEmpty == true
+                                    ? section['title'].toString().trim()
+                                    : 'Untitled Section';
+                            final order = _toInt(section['order']);
+                            return DropdownMenuItem<int?>(
+                              value: sectionId,
+                              child: Text(
+                                order == null ? title : '$order. $title',
+                              ),
+                            );
+                          }),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                setDialogState(() {
+                                  selectedSectionId = value;
+                                });
                               },
                       ),
                       const SizedBox(height: 15),
@@ -754,6 +827,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                                 choiceC: choiceC,
                                 choiceD: choiceD,
                                 correctAnswer: answer,
+                                sectionId: selectedSectionId,
                               );
                             } else {
                               savedQuestion = await InstructorService.updateQuestion(
@@ -765,6 +839,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                                 choiceC: choiceC,
                                 choiceD: choiceD,
                                 correctAnswer: answer,
+                                sectionId: selectedSectionId,
                                 order: _toInt(question?['order']),
                               );
                             }

@@ -21,7 +21,9 @@ from .omr import (
     REG_TOP_Y_PT,
     ANSWER_START_Y_PT,
     ANSWER_LABELS,
+    ANSWER_BUBBLE_OFFSETS_PT,
     _answer_page_layout,
+    _answer_separator_positions,
     _draw_answer_block_headers,
     _draw_question_answer_row,
     _read_answer,
@@ -123,38 +125,81 @@ def _section_summaries(questions):
     return summaries
 
 
-def _draw_section_legend(pdf, page_questions, width, height):
-    summaries = _section_summaries(page_questions)
-    if not summaries:
+def _section_identity(question):
+    section = getattr(question, 'section', None)
+    if section is None:
+        return None
+    return getattr(section, 'id', None) or id(section)
+
+
+def _section_title(question):
+    section = getattr(question, 'section', None)
+    if section is None:
+        return 'Unassigned'
+    return (getattr(section, 'title', '') or 'Untitled Section').strip()
+
+
+def _draw_inline_section_breaks(
+    pdf,
+    *,
+    all_questions,
+    page_questions,
+    page_start,
+    accent,
+):
+    """Draw each section name exactly where that section begins.
+
+    The OMR bubbles are NOT moved.  A small section label is placed in the
+    whitespace immediately above the first question of a section, matching
+    the old OSAS-style visual break while preserving scanner coordinates.
+    """
+    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+        len(page_questions)
+    )
+    if not base_positions or rows_per_column <= 0:
         return
 
+    for local_index, question in enumerate(page_questions):
+        global_index = page_start + local_index
+        current_key = _section_identity(question)
+
+        # A label is printed only when this question is the actual first item
+        # of a section in the complete exam, not merely the first row of a
+        # new physical answer column/page.
+        previous_key = None
+        if global_index > 0:
+            previous_key = _section_identity(all_questions[global_index - 1])
+
+        if global_index > 0 and current_key == previous_key:
+            continue
+
+        column = local_index // rows_per_column
+        row = local_index % rows_per_column
+        if column >= len(base_positions):
+            continue
+
+        base_x = base_positions[column]
+        question_y = ANSWER_START_Y_PT - (row * row_spacing)
+
+        # Keep the first-row label above the A/B/C/D header. For all other
+        # rows, put it in the gap directly above the question where the
+        # section starts. This is display-only; scanner geometry is unchanged.
+        if row == 0:
+            label_y = ANSWER_START_Y_PT + 25.0
+        else:
+            label_y = question_y + min(8.0, max(5.5, row_spacing * 0.38))
+
+        title = _short_text(_section_title(question).upper(), 22)
+
+        # Section title only: black text, no divider line.
+        pdf.setFillColor(black)
+        left_x = base_x + 23
+        pdf.setFont('Helvetica-Bold', 5.8)
+        pdf.drawString(left_x, label_y + 1.0, title)
+
     pdf.setFillColor(black)
-    pdf.setFont('Helvetica-Bold', 6.5)
-    pdf.drawString(50, height - 231, 'Exam Sections on this page:')
+    pdf.setStrokeColor(black)
 
-    y = height - 243
-    max_rows = 4
-    visible = summaries[:max_rows]
-
-    for row in visible:
-        start_item = row['start_item']
-        end_item = row['end_item']
-        item_text = (
-            f'Q{start_item}'
-            if start_item == end_item
-            else f'Q{start_item}-Q{end_item}'
-        )
-        details = f"{row['title']} ({item_text})"
-        if row['instructions']:
-            details += f" - {row['instructions']}"
-
-        pdf.setFont('Helvetica', 6.2)
-        pdf.drawString(58, y, _short_text(details, 92))
-        y -= 10.5
-
-    if len(summaries) > max_rows:
-        pdf.setFont('Helvetica-Oblique', 5.8)
-        pdf.drawString(58, y, f'+ {len(summaries) - max_rows} more section(s)')
 
 def _draw_registration_marks(pdf):
     pdf.setFillColor(black)
@@ -282,22 +327,11 @@ def _draw_academic_page(
     student_number = (student.student_number or student.username).strip()
     pdf.drawString(108, height - 160, student_number)
 
-    # Show the actual exam sections configured by the instructor instead of
-    # leaving a blank "Section Code" field. This is display-only and does
-    # not change the fixed OMR bubble coordinates.
-    exam_sections = _section_summaries(questions)
-    section_names = ', '.join(
-        row['title'] for row in exam_sections if row['title'] != 'Unassigned'
-    )
-
+    # Section names are printed inline at the exact question where each
+    # section begins, so there is no separate section summary in the header.
     pdf.setFont('Helvetica-Bold', 8.5)
-    pdf.drawString(50, height - 177, 'Sections:')
-    pdf.setFont('Helvetica', 8.0)
-    pdf.drawString(94, height - 177, _short_text(section_names or 'None', 32))
-
-    pdf.setFont('Helvetica-Bold', 8.5)
-    pdf.drawString(278, height - 177, 'Date:')
-    pdf.line(306, height - 179, 405, height - 179)
+    pdf.drawString(50, height - 177, 'Date:')
+    pdf.line(78, height - 179, 205, height - 179)
 
     _draw_qr(
         pdf,
@@ -323,9 +357,15 @@ def _draw_academic_page(
     page_start = (page_number - 1) * OMR_ITEMS_PER_PAGE
     page_questions = questions[page_start: page_start + OMR_ITEMS_PER_PAGE]
 
-    # Print section titles/ranges in the reserved header gap. The scanner
-    # still reads the same fixed bubble coordinates below this area.
-    _draw_section_legend(pdf, page_questions, width, height)
+    # Print each section title at the exact item where that section starts.
+    # The answer bubbles remain at their original scanner-safe coordinates.
+    _draw_inline_section_breaks(
+        pdf,
+        all_questions=questions,
+        page_questions=page_questions,
+        page_start=page_start,
+        accent=accent,
+    )
 
     base_positions, _, _ = _answer_page_layout(len(page_questions))
     for base_x in base_positions:
