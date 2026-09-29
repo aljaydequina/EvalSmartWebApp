@@ -1653,6 +1653,7 @@ class InstructorService {
     required String token,
     required Uint8List imageBytes,
     String filename = 'academic_omr_scan.jpg',
+    int? expectedTestId,
   }) async {
     final request = http.MultipartRequest(
       'POST',
@@ -1660,6 +1661,9 @@ class InstructorService {
     );
 
     request.headers['Authorization'] = 'Bearer $token';
+    if (expectedTestId != null) {
+      request.fields['expected_test_id'] = expectedTestId.toString();
+    }
     request.files.add(
       http.MultipartFile.fromBytes(
         'image',

@@ -22,11 +22,11 @@ from .omr import (
     ANSWER_START_Y_PT,
     ANSWER_LABELS,
     ANSWER_BUBBLE_OFFSETS_PT,
+    ANSWER_BUBBLE_RADIUS_PT,
     _answer_page_layout,
     _answer_separator_positions,
     _draw_answer_block_headers,
     _draw_question_answer_row,
-    _read_answer,
     _pt_to_px,
     total_omr_pages,
 )
@@ -44,6 +44,323 @@ class AcademicOMRScanError(Exception):
         self.message = message
         self.code = code
 
+
+# Academic sheets use empty A-D circles.  For phone-camera scanning we use
+# the centre of each bubble (not the printed outline) and compare it with
+# nearby paper brightness.  Classification is intentionally conservative:
+# an uncertain mark is returned as UNCLEAR instead of being guessed.
+ACADEMIC_MARK_THRESHOLD_MIN = 0.34
+ACADEMIC_MARK_THRESHOLD_MAX = 0.50
+ACADEMIC_UNCLEAR_THRESHOLD_MIN = 0.18
+ACADEMIC_MIN_MARK_MARGIN = 0.12
+
+# A true shaded answer should darken a meaningful portion of the bubble centre.
+# These guards are what stop dust, shadows, printed outlines, or tiny specks
+# from being interpreted as answers.
+ACADEMIC_MIN_MEDIAN_DROP = 28.0
+ACADEMIC_MIN_MEAN_DROP = 22.0
+ACADEMIC_MIN_DARK_RATIO = 0.16
+
+
+def _academic_bubble_metrics(gray, x_pt, y_pt, radius_pt):
+    """Measure one bubble while ignoring the printed circle outline."""
+    cx, cy = _pt_to_px(x_pt, y_pt)
+    radius_px = max(
+        5,
+        int(round((radius_pt / PAGE_WIDTH_PT) * OMR_CANONICAL_WIDTH)),
+    )
+
+    # Read nearby paper from an annulus around the bubble.  A high percentile
+    # estimates the local white-paper level while ignoring nearby print.
+    bg_radius = max(radius_px + 7, int(round(radius_px * 2.35)))
+    bx1 = max(0, cx - bg_radius)
+    bx2 = min(gray.shape[1], cx + bg_radius + 1)
+    by1 = max(0, cy - bg_radius)
+    by2 = min(gray.shape[0], cy + bg_radius + 1)
+    bg_roi = gray[by1:by2, bx1:bx2]
+
+    if bg_roi.size == 0:
+        return {
+            'score': 0.0,
+            'median_drop': 0.0,
+            'mean_drop': 0.0,
+            'dark_ratio': 0.0,
+        }
+
+    yy_bg, xx_bg = np.ogrid[:bg_roi.shape[0], :bg_roi.shape[1]]
+    bg_cx = (bg_roi.shape[1] - 1) / 2.0
+    bg_cy = (bg_roi.shape[0] - 1) / 2.0
+    distance_sq = (xx_bg - bg_cx) ** 2 + (yy_bg - bg_cy) ** 2
+    inner_bg = (radius_px * 1.25) ** 2
+    outer_bg = (bg_radius * 0.95) ** 2
+    annulus = bg_roi[(distance_sq >= inner_bg) & (distance_sq <= outer_bg)]
+
+    if annulus.size < 20:
+        annulus = bg_roi.reshape(-1)
+
+    local_background = float(np.percentile(annulus, 88))
+
+    # Only the inner centre is used.  The printed outline sits near radius_px,
+    # so this avoids treating the empty circle itself as a filled answer.
+    x1 = max(0, cx - radius_px)
+    x2 = min(gray.shape[1], cx + radius_px + 1)
+    y1 = max(0, cy - radius_px)
+    y2 = min(gray.shape[0], cy + radius_px + 1)
+    roi = gray[y1:y2, x1:x2]
+
+    if roi.size == 0:
+        return {
+            'score': 0.0,
+            'median_drop': 0.0,
+            'mean_drop': 0.0,
+            'dark_ratio': 0.0,
+        }
+
+    yy, xx = np.ogrid[:roi.shape[0], :roi.shape[1]]
+    center_x = (roi.shape[1] - 1) / 2.0
+    center_y = (roi.shape[0] - 1) / 2.0
+    core_radius = max(2.0, radius_px * 0.52)
+    core_mask = (
+        (xx - center_x) ** 2 + (yy - center_y) ** 2
+        <= core_radius ** 2
+    )
+    pixels = roi[core_mask].astype(np.float32)
+
+    if pixels.size == 0:
+        return {
+            'score': 0.0,
+            'median_drop': 0.0,
+            'mean_drop': 0.0,
+            'dark_ratio': 0.0,
+        }
+
+    median_value = float(np.median(pixels))
+    mean_value = float(np.mean(pixels))
+    median_drop = max(0.0, local_background - median_value)
+    mean_drop = max(0.0, local_background - mean_value)
+
+    dark_cutoff = max(55.0, min(205.0, local_background - 48.0))
+    dark_ratio = float(np.mean(pixels < dark_cutoff))
+
+    # Median contrast is resistant to isolated dark specks.  Mean contrast and
+    # coverage help retain properly filled pencil marks.
+    median_score = min(1.0, median_drop / 92.0)
+    mean_score = min(1.0, mean_drop / 86.0)
+    score = (
+        (median_score * 0.52)
+        + (mean_score * 0.28)
+        + (dark_ratio * 0.20)
+    )
+
+    return {
+        'score': float(min(1.0, max(0.0, score))),
+        'median_drop': median_drop,
+        'mean_drop': mean_drop,
+        'dark_ratio': dark_ratio,
+    }
+
+
+def _academic_answer_metrics(gray, local_index, page_question_count):
+    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+        page_question_count
+    )
+    if not base_positions or rows_per_column <= 0:
+        raise AcademicOMRScanError(
+            'The answer layout could not be determined.',
+            code='ANSWER_LAYOUT_INVALID',
+        )
+
+    column = local_index // rows_per_column
+    row = local_index % rows_per_column
+    base_x = base_positions[column]
+    y = ANSWER_START_Y_PT - (row * row_spacing)
+
+    metrics = []
+    for offset in ANSWER_BUBBLE_OFFSETS_PT:
+        candidates = []
+        for dx_pt, dy_pt in (
+            (0, 0),
+            (-0.8, 0),
+            (0.8, 0),
+            (0, -0.8),
+            (0, 0.8),
+        ):
+            candidates.append(
+                _academic_bubble_metrics(
+                    gray,
+                    base_x + offset + dx_pt,
+                    y + dy_pt,
+                    ANSWER_BUBBLE_RADIUS_PT,
+                )
+            )
+
+        best_metric = max(
+            candidates,
+            key=lambda item: (
+                item['score'],
+                item['median_drop'],
+                item['mean_drop'],
+            ),
+        )
+        metrics.append(best_metric)
+
+    return metrics
+
+
+def _academic_page_thresholds(gray, page_question_count):
+    """Estimate a blank/noise ceiling from this exact camera image."""
+    all_scores = []
+
+    for local_index in range(page_question_count):
+        metrics = _academic_answer_metrics(
+            gray,
+            local_index,
+            page_question_count,
+        )
+        all_scores.extend(item['score'] for item in metrics)
+
+    if not all_scores:
+        return {
+            'mark_threshold': ACADEMIC_MARK_THRESHOLD_MIN,
+            'unclear_threshold': ACADEMIC_UNCLEAR_THRESHOLD_MIN,
+            'margin': ACADEMIC_MIN_MARK_MARGIN,
+        }
+
+    # With one answer per item, at least ~75% of all A-D circles are blank.
+    # The 70th percentile therefore tracks photo noise without learning from
+    # the real shaded answers.
+    blank_ceiling = float(np.percentile(all_scores, 70))
+    mark_threshold = max(
+        ACADEMIC_MARK_THRESHOLD_MIN,
+        min(ACADEMIC_MARK_THRESHOLD_MAX, blank_ceiling + 0.14),
+    )
+    unclear_threshold = max(
+        ACADEMIC_UNCLEAR_THRESHOLD_MIN,
+        min(mark_threshold - 0.07, blank_ceiling + 0.06),
+    )
+
+    return {
+        'mark_threshold': mark_threshold,
+        'unclear_threshold': unclear_threshold,
+        'margin': ACADEMIC_MIN_MARK_MARGIN,
+    }
+
+
+def _metric_is_real_mark(metric, mark_threshold):
+    return (
+        metric['score'] >= mark_threshold
+        and metric['median_drop'] >= ACADEMIC_MIN_MEDIAN_DROP
+        and metric['mean_drop'] >= ACADEMIC_MIN_MEAN_DROP
+        and (
+            metric['dark_ratio'] >= ACADEMIC_MIN_DARK_RATIO
+            or metric['median_drop'] >= 42.0
+        )
+    )
+
+
+def _read_academic_answer(
+    gray,
+    local_index,
+    page_question_count,
+    *,
+    thresholds=None,
+):
+    metrics = _academic_answer_metrics(
+        gray,
+        local_index,
+        page_question_count,
+    )
+    scores = [item['score'] for item in metrics]
+
+    thresholds = thresholds or {
+        'mark_threshold': ACADEMIC_MARK_THRESHOLD_MIN,
+        'unclear_threshold': ACADEMIC_UNCLEAR_THRESHOLD_MIN,
+        'margin': ACADEMIC_MIN_MARK_MARGIN,
+    }
+    mark_threshold = float(thresholds['mark_threshold'])
+    unclear_threshold = float(thresholds['unclear_threshold'])
+    min_margin = float(thresholds['margin'])
+
+    order = sorted(
+        range(len(scores)),
+        key=lambda index: scores[index],
+        reverse=True,
+    )
+    best_index = order[0]
+    best = scores[best_index]
+    second = scores[order[1]] if len(order) > 1 else 0.0
+
+    marked = [
+        index
+        for index, metric in enumerate(metrics)
+        if _metric_is_real_mark(metric, mark_threshold)
+    ]
+
+    if len(marked) == 1:
+        selected_index = marked[0]
+        selected_score = scores[selected_index]
+        competing = max(
+            (
+                score
+                for index, score in enumerate(scores)
+                if index != selected_index
+            ),
+            default=0.0,
+        )
+
+        if (selected_score - competing) >= min_margin:
+            selected = ANSWER_LABELS[selected_index]
+            status = 'OK'
+            confidence = min(
+                1.0,
+                max(
+                    0.0,
+                    0.45
+                    + (selected_score - competing)
+                    + (selected_score * 0.30),
+                ),
+            )
+        else:
+            selected = None
+            status = 'UNCLEAR'
+            confidence = max(
+                0.0,
+                min(0.49, selected_score - competing),
+            )
+    elif len(marked) > 1:
+        selected = None
+        status = 'MULTIPLE'
+        confidence = 0.0
+    else:
+        best_metric = metrics[best_index]
+        has_weak_mark_evidence = (
+            best >= unclear_threshold
+            and (
+                best_metric['median_drop'] >= 18.0
+                or best_metric['mean_drop'] >= 16.0
+                or best_metric['dark_ratio'] >= 0.10
+            )
+        )
+
+        if has_weak_mark_evidence:
+            selected = None
+            status = 'UNCLEAR'
+            confidence = max(0.0, min(0.49, best - second))
+        else:
+            selected = None
+            status = 'BLANK'
+            confidence = min(1.0, max(0.0, 1.0 - best))
+
+    return {
+        'selected_answer': selected,
+        'status': status,
+        'confidence': round(confidence, 3),
+        'fill_ratios': {
+            label: round(scores[index], 3)
+            for index, label in enumerate(ANSWER_LABELS)
+        },
+        'mark_threshold': round(mark_threshold, 3),
+    }
 
 def _student_name(student):
     full_name = (
@@ -622,8 +939,21 @@ def scan_academic_omr_page(image_bytes, *, questions):
     issues = []
     page_score = 0
 
+    # Calibrate against blank/noise characteristics of this exact photo before
+    # classifying individual bubbles. This reduces false positives caused by
+    # shadows, printer darkness, and camera exposure differences.
+    thresholds = _academic_page_thresholds(
+        gray,
+        len(page_questions),
+    )
+
     for local_index, question in enumerate(page_questions):
-        detected = _read_answer(gray, local_index, len(page_questions))
+        detected = _read_academic_answer(
+            gray,
+            local_index,
+            len(page_questions),
+            thresholds=thresholds,
+        )
         is_correct = (
             detected['status'] == 'OK'
             and detected['selected_answer'] == question.correct_answer
@@ -638,9 +968,13 @@ def scan_academic_omr_page(image_bytes, *, questions):
             'section': getattr(section, 'id', None),
             'section_title': getattr(section, 'title', '') if section is not None else '',
             'selected_answer': detected['selected_answer'],
+            'correct_answer': question.correct_answer,
             'status': detected['status'],
             'confidence': detected['confidence'],
             'is_correct': is_correct,
+            # Useful during testing/tuning; values are normalized fill scores,
+            # not raw image pixels.
+            'fill_ratios': detected.get('fill_ratios', {}),
         }
         answers.append(answer)
 
@@ -660,6 +994,10 @@ def scan_academic_omr_page(image_bytes, *, questions):
         'page_score': page_score,
         'answers': answers,
         'issues': issues,
+        'detection': {
+            'mark_threshold': round(thresholds['mark_threshold'], 3),
+            'unclear_threshold': round(thresholds['unclear_threshold'], 3),
+        },
     }
 
 

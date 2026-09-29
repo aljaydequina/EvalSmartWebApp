@@ -501,6 +501,17 @@ class AcademicOMRScanView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        expected_test_raw = request.data.get('expected_test_id')
+        expected_test_id = None
+        if expected_test_raw not in (None, '', '0', 0):
+            try:
+                expected_test_id = int(expected_test_raw)
+            except (TypeError, ValueError):
+                return Response(
+                    {'error': 'The selected exam is invalid.', 'code': 'INVALID_EXPECTED_EXAM'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         image_bytes = image_file.read()
 
         try:
@@ -542,6 +553,22 @@ class AcademicOMRScanView(APIView):
 
         test = paper.test
         subject = test.subject
+
+        if expected_test_id is not None and test.id != expected_test_id:
+            return Response(
+                {
+                    'error': (
+                        f'This paper belongs to {test.title}, not the exam selected in the scanner.'
+                    ),
+                    'code': 'WRONG_EXAM',
+                    'detected_test': {
+                        'id': test.id,
+                        'title': test.title,
+                        'subject_code': subject.code,
+                    },
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         if subject.instructor_id != request.user.id:
             return Response(

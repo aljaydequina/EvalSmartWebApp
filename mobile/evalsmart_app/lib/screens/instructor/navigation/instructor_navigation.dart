@@ -1,22 +1,21 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorNavigationActions on _InstructorDashboardState {
-  Widget _buildMobileScaffold() {
-    if (_selectedSubject != null) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        body: SafeArea(child: _buildMobileSubjectDetails()),
-      );
-    }
+  // =========================================================
+  // MOBILE: intentionally limited to the tasks that make sense
+  // on a phone. Full exam/question/subject management remains
+  // available on the web/desktop Instructor portal.
+  // =========================================================
 
+  Widget _buildMobileScaffold() {
     Widget content;
 
     switch (_selectedMenu) {
-      case 'My Subjects':
-        content = _buildMobileMySubjects();
-        break;
       case 'OMR Scanner':
         content = InstructorAcademicScannerScreen(token: widget.token);
+        break;
+      case 'Results':
+        content = _buildMobileResults();
         break;
       case 'Settings':
         content = _buildMobileSettings();
@@ -26,9 +25,297 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(child: content),
+      backgroundColor: AppColors.adminBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.adminPrimary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            const Icon(
+              Icons.school_rounded,
+              size: 21,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                _selectedMenu == 'Dashboard'
+                    ? 'EvalSmart Instructor'
+                    : _mobileMenuLabel(_selectedMenu),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      drawer: Drawer(
+        width: 290,
+        backgroundColor: AppColors.adminPrimary,
+        child: SafeArea(child: _buildMobileDrawer()),
+      ),
+      body: SafeArea(
+        top: false,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: KeyedSubtree(
+            key: ValueKey<String>(
+              '${_selectedMenu}-${_selectedSubject?['id'] ?? 'none'}',
+            ),
+            child: content,
+          ),
+        ),
+      ),
       bottomNavigationBar: _buildMobileBottomNavigation(),
+    );
+  }
+
+  String _mobileMenuLabel(String menu) {
+    switch (menu) {
+      case 'OMR Scanner':
+        return 'OMR Scanner';
+      case 'Results':
+        return 'Results';
+      case 'Settings':
+        return 'Settings';
+      default:
+        return 'Dashboard';
+    }
+  }
+
+  Widget _buildMobileDrawer() {
+    return Container(
+      color: AppColors.adminPrimary,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EvalSmart',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Instructor Portal',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFFEDC8D0),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          _mobileDrawerItem(
+            icon: Icons.dashboard_outlined,
+            label: 'Dashboard',
+            menu: 'Dashboard',
+          ),
+          _mobileDrawerItem(
+            icon: Icons.document_scanner_outlined,
+            label: 'OMR Scanner',
+            menu: 'OMR Scanner',
+          ),
+          _mobileDrawerItem(
+            icon: Icons.fact_check_outlined,
+            label: 'Results',
+            menu: 'Results',
+          ),
+          _mobileDrawerItem(
+            icon: Icons.settings_outlined,
+            label: 'Settings',
+            menu: 'Settings',
+          ),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.person_outline_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Instructor',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.68),
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
+                Future.microtask(_confirmLogout);
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      size: 19,
+                      color: Colors.white.withValues(alpha: 0.90),
+                    ),
+                    const SizedBox(width: 11),
+                    Text(
+                      'Log Out',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.90),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mobileDrawerItem({
+    required IconData icon,
+    required String label,
+    required String menu,
+  }) {
+    final active = _selectedMenu == menu;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Navigator.of(context).pop();
+            setState(() {
+              _selectedMenu = menu;
+              _selectedSubject = null;
+              _selectedSubjectTab = 'Overview';
+            });
+            if (menu == 'Dashboard') {
+              _loadSubjects();
+            }
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            decoration: BoxDecoration(
+              color: active ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 19,
+                  color: active
+                      ? AppColors.adminPrimary
+                      : Colors.white.withValues(alpha: 0.88),
+                ),
+                const SizedBox(width: 11),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    color: active
+                        ? AppColors.adminPrimary
+                        : Colors.white.withValues(alpha: 0.88),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -36,241 +323,102 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     final visibleSubjects = _subjects.take(3).toList();
 
     return RefreshIndicator(
+      color: AppColors.adminPrimary,
       onRefresh: () => _loadSubjects(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-              decoration: const BoxDecoration(
-                color: AppColors.sidebarBg,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(26),
-                  bottomRight: Radius.circular(26),
+            Text(
+              'Welcome, ${widget.username}',
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.adminText,
+                height: 1.15,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Use the mobile app for scanning and checking recorded results.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.adminTextMuted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _mobileStatCard(
+                    title: 'Subjects',
+                    value: _isLoadingSubjects ? '...' : '${_subjects.length}',
+                    icon: Icons.menu_book_outlined,
+                  ),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _mobileStatCard(
+                    title: 'Students',
+                    value: _isLoadingSubjects ? '...' : '${_totalStudents()}',
+                    icon: Icons.people_outline_rounded,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _buildMobileScanAction(),
+            const SizedBox(height: 14),
+            _buildMobileQuickTools(),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryStart,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.school_outlined,
-                          color: Colors.white,
-                          size: 21,
+                      Text(
+                        'Assigned Subjects',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.adminText,
                         ),
                       ),
-                      const SizedBox(width: 11),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EvalSmart',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'Instructor Portal',
-                              style: TextStyle(
-                                color: AppColors.sidebarText,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
+                      SizedBox(height: 2),
+                      Text(
+                        'Read-only summary on mobile',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.adminTextMuted,
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh',
-                        onPressed: _isRefreshingSubjects
-                            ? null
-                            : () => _loadSubjects(),
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.10),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: _isRefreshingSubjects
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.refresh_rounded, size: 21),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 26),
+                ),
+                if (_subjects.length > 3)
                   Text(
-                    'Welcome back,',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.username,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    '${_subjects.length} total',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.adminPrimary,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Instructor',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _mobileStatCard(
-                          title: 'Subjects',
-                          value: '${_subjects.length}',
-                          icon: Icons.menu_book_outlined,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _mobileStatCard(
-                          title: 'Students',
-                          value: '${_totalStudents()}',
-                          icon: Icons.people_outline_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'My Subjects',
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textDark,
-                              ),
-                            ),
-                            SizedBox(height: 3),
-                            Text(
-                              'Your assigned classes',
-                              style: TextStyle(
-                                color: AppColors.textGray,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_subjects.length > 3)
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _selectedMenu = 'My Subjects';
-                            });
-                          },
-                          child: const Text('View all'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (_isLoadingSubjects)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_subjectError != null && _subjects.isEmpty)
-                    _mobileEmptyCard(
-                      icon: Icons.cloud_off_outlined,
-                      title: 'Unable to load subjects',
-                      subtitle: _subjectError!,
-                    )
-                  else if (_subjects.isEmpty)
-                    _mobileEmptyCard(
-                      icon: Icons.menu_book_outlined,
-                      title: 'No assigned subjects',
-                      subtitle: 'Your assigned subjects will appear here.',
-                    )
-                  else
-                    ...visibleSubjects.map(
-                      (subject) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _mobileSubjectCard(subject),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobileMySubjects() {
-    return RefreshIndicator(
-      onRefresh: () => _loadSubjects(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _mobilePageHeader(
-              title: 'My Subjects',
-              subtitle: 'Subjects assigned to you',
-              icon: Icons.menu_book_outlined,
-            ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 10),
             if (_isLoadingSubjects)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 50),
-                child: Center(child: CircularProgressIndicator()),
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.adminPrimary,
+                  ),
+                ),
               )
             else if (_subjectError != null && _subjects.isEmpty)
               _mobileEmptyCard(
@@ -285,10 +433,10 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 subtitle: 'Your assigned subjects will appear here.',
               )
             else
-              ..._subjects.map(
+              ...visibleSubjects.map(
                 (subject) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _mobileSubjectCard(subject),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _mobileSubjectSummaryCard(subject),
                 ),
               ),
           ],
@@ -297,98 +445,48 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     );
   }
 
-  Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
+  Widget _mobileStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 104),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.adminBorder),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _mobilePageHeader(
-            title: 'Profile',
-            subtitle: 'Instructor account',
-            icon: Icons.person_outline_rounded,
-          ),
-          const SizedBox(height: 22),
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE3E7EF)),
+              color: AppColors.adminPrimarySoft,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryStart.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_outline_rounded,
-                    color: AppColors.primaryStart,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Instructor',
-                        style: TextStyle(
-                          color: AppColors.textGray,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            child: Icon(icon, size: 18, color: AppColors.adminPrimary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+              height: 1,
             ),
           ),
-          const SizedBox(height: 18),
-          InkWell(
-            onTap: _confirmLogout,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E7EF)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.logout_rounded, color: AppColors.error),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Logout',
-                      style: TextStyle(
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: AppColors.textGray),
-                ],
-              ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.adminTextMuted,
             ),
           ),
         ],
@@ -396,13 +494,340 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     );
   }
 
-  Widget _buildMobileSubjectDetails() {
-    final subject = _selectedSubject!;
+  Widget _buildMobileScanAction() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedMenu = 'OMR Scanner';
+            _selectedSubject = null;
+          });
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: AppColors.adminPrimary,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.adminPrimary.withValues(alpha: 0.18),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.document_scanner_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Scan Answer Sheet',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Use the phone camera to scan academic OMR sheets.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFFF5DDE3),
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.adminPrimary,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileQuickTools() {
+    return Row(
+      children: [
+        Expanded(
+          child: _mobileToolCard(
+            icon: Icons.fact_check_outlined,
+            title: 'View',
+            subtitle: 'Results',
+            menu: 'Results',
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _mobileToolCard(
+            icon: Icons.settings_outlined,
+            title: 'Account',
+            subtitle: 'Settings',
+            menu: 'Settings',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _mobileToolCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String menu,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedMenu = menu;
+            _selectedSubject = null;
+          });
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.adminBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.adminPrimarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: AppColors.adminPrimary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: AppColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.adminTextMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mobileSubjectSummaryCard(Map<String, dynamic> subject) {
     final code = subject['code']?.toString() ?? '';
-    final name = subject['name']?.toString() ?? '';
+    final name = subject['name']?.toString() ?? 'Subject';
+    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
+    final subjectId = _toInt(subject['id']);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: subjectId == null
+            ? null
+            : () {
+                setState(() {
+                  _selectedMenu = 'Results';
+                  _selectedSubject = subject;
+                  _selectedSubjectTab = 'Results';
+                });
+                _loadAcademicResultsForSubject(subjectId);
+              },
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.adminBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.adminPrimarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.menu_book_outlined,
+                  color: AppColors.adminPrimary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (code.isNotEmpty)
+                      Text(
+                        code,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.adminPrimary,
+                        ),
+                      ),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.adminText,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$enrolled enrolled student${enrolled == 1 ? '' : 's'}',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.adminTextMuted,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileResults() {
+    final selected = _selectedSubject;
+
+    if (selected == null) {
+      return RefreshIndicator(
+        color: AppColors.adminPrimary,
+        onRefresh: () => _loadSubjects(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Academic Results',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.adminText,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Choose a subject to view confirmed OMR scores and analytics.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.adminTextMuted,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (_isLoadingSubjects)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.adminPrimary,
+                    ),
+                  ),
+                )
+              else if (_subjects.isEmpty)
+                _mobileEmptyCard(
+                  icon: Icons.menu_book_outlined,
+                  title: 'No assigned subjects',
+                  subtitle: 'There are no subjects available for results yet.',
+                )
+              else
+                ..._subjects.map(
+                  (subject) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _mobileSubjectSummaryCard(subject),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final code = selected['code']?.toString() ?? '';
+    final name = selected['name']?.toString() ?? 'Subject';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -413,11 +838,14 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                   setState(() {
                     _selectedSubject = null;
                     _selectedSubjectTab = 'Overview';
+                    _academicResults = [];
+                    _academicResultsError = null;
                   });
                 },
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE3E7EF)),
+                  foregroundColor: AppColors.adminPrimary,
+                  side: const BorderSide(color: AppColors.adminBorder),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
@@ -426,23 +854,23 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        color: AppColors.primaryStart,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                    if (code.isNotEmpty)
+                      Text(
+                        code,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.adminPrimary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
                     Text(
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 20,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
                       ),
                     ),
                   ],
@@ -450,176 +878,169 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          _buildAcademicResults(selected),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileSettings() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Account',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppColors.adminText,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Instructor profile and session controls.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: AppColors.adminTextMuted,
+            ),
+          ),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(4),
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF1F6),
-              borderRadius: BorderRadius.circular(13),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.adminBorder),
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Overview',
-                    Icons.dashboard_outlined,
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(
+                    color: AppColors.adminPrimarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person_outline_rounded,
+                    color: AppColors.adminPrimary,
+                    size: 26,
                   ),
                 ),
+                const SizedBox(width: 13),
                 Expanded(
-                  child: _mobileSubjectTab(
-                    'Students',
-                    Icons.people_outline,
-                  ),
-                ),
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Tests',
-                    Icons.assignment_outlined,
-                  ),
-                ),
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Question Bank',
-                    Icons.inventory_2_outlined,
-                  ),
-                ),
-                Expanded(
-                  child: _mobileSubjectTab(
-                    'Results',
-                    Icons.bar_chart_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.adminText,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Instructor',
+                        style: TextStyle(
+                          color: AppColors.adminTextMuted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          if (_selectedSubjectTab == 'Overview') _buildOverview(subject),
-          if (_selectedSubjectTab == 'Students') _buildStudents(subject),
-          if (_selectedSubjectTab == 'Tests') _buildTests(subject),
-          if (_selectedSubjectTab == 'Question Bank')
-            _buildQuestionBank(subject),
-          if (_selectedSubjectTab == 'Results')
-            _buildAcademicResults(subject),
-        ],
-      ),
-    );
-  }
-
-  Widget _mobileSubjectTab(String label, IconData icon) {
-    final selected = _selectedSubjectTab == label;
-
-    return InkWell(
-      onTap: () => _selectSubjectTab(label),
-      borderRadius: BorderRadius.circular(10),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? AppColors.primaryStart : AppColors.textGray,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: selected ? AppColors.primaryStart : AppColors.textGray,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          const SizedBox(height: 12),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _confirmLogout,
+              borderRadius: BorderRadius.circular(14),
+              child: Ink(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.adminBorder),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.logout_rounded, color: AppColors.adminDanger),
+                    SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        'Log Out',
+                        style: TextStyle(
+                          color: AppColors.adminText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.adminTextMuted,
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildMobileBottomNavigation() {
-    int currentIndex;
-
-    switch (_selectedMenu) {
-      case 'My Subjects':
-        currentIndex = 1;
-        break;
-      case 'OMR Scanner':
-        currentIndex = 2;
-        break;
-      case 'Settings':
-        currentIndex = 3;
-        break;
-      default:
-        currentIndex = 0;
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE8EAF0))),
-      ),
-      child: SafeArea(
-        top: false,
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          elevation: 0,
-          selectedItemColor: AppColors.primaryStart,
-          unselectedItemColor: AppColors.textGray,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          onTap: (index) {
-            final label = switch (index) {
-              1 => 'My Subjects',
-              2 => 'OMR Scanner',
-              3 => 'Settings',
-              _ => 'Dashboard',
-            };
-
-            setState(() {
-              _selectedMenu = label;
-              _selectedSubject = null;
-              _selectedSubjectTab = 'Overview';
-            });
-          },
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 9),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(
+            top: BorderSide(color: AppColors.adminBorder),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, -4),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined),
-              activeIcon: Icon(Icons.menu_book_rounded),
-              label: 'Subjects',
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _mobileBottomNavItem(
+                icon: Icons.home_rounded,
+                label: 'Home',
+                menu: 'Dashboard',
+              ),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.document_scanner_outlined),
-              activeIcon: Icon(Icons.document_scanner_rounded),
-              label: 'Scanner',
+            Expanded(
+              child: _mobileBottomNavItem(
+                icon: Icons.document_scanner_rounded,
+                label: 'Scan',
+                menu: 'OMR Scanner',
+              ),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings_outlined),
-              activeIcon: Icon(Icons.settings_rounded),
-              label: 'Settings',
+            Expanded(
+              child: _mobileBottomNavItem(
+                icon: Icons.fact_check_rounded,
+                label: 'Results',
+                menu: 'Results',
+              ),
             ),
           ],
         ),
@@ -627,205 +1048,64 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     );
   }
 
-  Widget _mobilePageHeader({
-    required String title,
-    required String subtitle,
+  Widget _mobileBottomNavItem({
     required IconData icon,
+    required String label,
+    required String menu,
   }) {
-    return Row(
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.primaryStart.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: AppColors.primaryStart, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textDark,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  color: AppColors.textGray,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _mobileStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primaryStart.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: AppColors.primaryStart, size: 19),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.textDark,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.textGray,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _mobileSubjectCard(Map<String, dynamic> subject) {
-    final code = subject['code']?.toString() ?? '';
-    final name = subject['name']?.toString() ?? '';
-    final schedule = subject['schedule']?.toString() ?? '';
-    final enrolled = _toInt(subject['enrolled_students']) ?? 0;
+    final active = _selectedMenu == menu;
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
       child: InkWell(
-        onTap: () => _openSubject(subject),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE3E7EF)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        onTap: () {
+          setState(() {
+            _selectedMenu = menu;
+            _selectedSubject = null;
+            _selectedSubjectTab = 'Overview';
+          });
+          if (menu == 'Dashboard') {
+            _loadSubjects();
+          }
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 44,
-                height: 44,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryStart.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
+                  color: active
+                      ? AppColors.adminPrimary.withValues(alpha: 0.10)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
-                  Icons.menu_book_outlined,
-                  color: AppColors.primaryStart,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        color: AppColors.primaryStart,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 7,
-                      children: [
-                        _mobileMeta(
-                          Icons.people_outline_rounded,
-                          '$enrolled student${enrolled == 1 ? '' : 's'}',
-                        ),
-                        if (schedule.isNotEmpty)
-                          _mobileMeta(Icons.schedule_outlined, schedule),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
                 child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textGray,
+                  icon,
+                  size: 21,
+                  color: active
+                      ? AppColors.adminPrimary
+                      : AppColors.adminTextMuted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  color: active
+                      ? AppColors.adminPrimary
+                      : AppColors.adminTextMuted,
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _mobileMeta(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppColors.textGray),
-        const SizedBox(width: 5),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 210),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textGray,
-              fontSize: 11,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -840,36 +1120,37 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        border: Border.all(color: AppColors.adminBorder),
       ),
       child: Column(
         children: [
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.primaryStart.withValues(alpha: 0.08),
+            decoration: const BoxDecoration(
+              color: AppColors.adminPrimarySoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primaryStart, size: 22),
+            child: Icon(icon, color: AppColors.adminPrimary, size: 22),
           ),
           const SizedBox(height: 12),
           Text(
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: AppColors.textDark,
+              color: AppColors.adminText,
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             subtitle,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: AppColors.textGray,
-              fontSize: 12,
+              color: AppColors.adminTextMuted,
+              fontSize: 11,
+              height: 1.4,
             ),
           ),
         ],

@@ -27,6 +27,10 @@ class _InstructorAcademicScannerScreenState
 
   bool _scanning = false;
   bool _saving = false;
+  bool _loadingExams = true;
+
+  final List<Map<String, dynamic>> _examOptions = [];
+  int _selectedExamId = 0; // 0 = auto-detect from QR
 
   String? _activePaperToken;
   int _expectedPages = 0;
@@ -50,6 +54,51 @@ class _InstructorAcademicScannerScreenState
     return true;
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _loadExamOptions();
+  }
+
+  Future<void> _loadExamOptions() async {
+    try {
+      final subjects = await InstructorService.getMySubjects(token: widget.token);
+      final tests = <Map<String, dynamic>>[];
+
+      for (final subject in subjects) {
+        final subjectId = _toInt(subject['id']);
+        if (subjectId == null) continue;
+
+        try {
+          final rows = await InstructorService.getTests(
+            token: widget.token,
+            subjectId: subjectId,
+          );
+          tests.addAll(rows.where((row) => row['is_active'] != false));
+        } catch (_) {
+          // One inaccessible subject must not block the scanner.
+        }
+      }
+
+      tests.sort((a, b) {
+        final aLabel = '${a['subject_code'] ?? ''} ${a['title'] ?? ''}'.toLowerCase();
+        final bLabel = '${b['subject_code'] ?? ''} ${b['title'] ?? ''}'.toLowerCase();
+        return aLabel.compareTo(bLabel);
+      });
+
+      if (!mounted) return;
+      setState(() {
+        _examOptions
+          ..clear()
+          ..addAll(tests);
+        _loadingExams = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingExams = false);
+    }
+  }
+
   Future<void> _captureAndScan() async {
     if (_busy) return;
 
@@ -58,9 +107,9 @@ class _InstructorAcademicScannerScreenState
     try {
       image = await _picker.pickImage(
         source: ImageSource.camera,
-        imageQuality: 95,
-        maxWidth: 2400,
-        maxHeight: 3200,
+        imageQuality: 100,
+        maxWidth: 3000,
+        maxHeight: 4200,
         preferredCameraDevice: _preferredCameraDevice,
       );
     } catch (e) {
@@ -84,6 +133,7 @@ class _InstructorAcademicScannerScreenState
         token: widget.token,
         imageBytes: imageBytes,
         filename: image.name.isEmpty ? 'academic_omr_scan.jpg' : image.name,
+        expectedTestId: _selectedExamId == 0 ? null : _selectedExamId,
       );
 
       if (!mounted) return;
@@ -578,13 +628,59 @@ class _InstructorAcademicScannerScreenState
           ),
           const SizedBox(height: 5),
           const Text(
-            'No gallery upload. Use the camera and keep the QR plus all four corner markers visible.',
+            'No gallery upload. Keep the paper flat, fill most of the camera frame, avoid shadows, and keep the QR plus all four corner markers visible.',
             style: TextStyle(
               color: AppColors.textGray,
               fontSize: 11.5,
               height: 1.4,
             ),
           ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<int>(
+            value: _selectedExamId,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Exam Detection',
+              helperText: _selectedExamId == 0
+                  ? 'Recommended: the QR automatically identifies the exam.'
+                  : 'Only papers for the selected exam will be accepted.',
+              prefixIcon: const Icon(Icons.assignment_turned_in_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            items: [
+              const DropdownMenuItem<int>(
+                value: 0,
+                child: Text('Auto-detect from QR (Recommended)'),
+              ),
+              ..._examOptions.map((test) {
+                final id = _toInt(test['id']);
+                if (id == null) return null;
+                final code = test['subject_code']?.toString().trim() ?? '';
+                final title = test['title']?.toString().trim() ?? 'Academic Exam';
+                return DropdownMenuItem<int>(
+                  value: id,
+                  child: Text(
+                    code.isEmpty ? title : '$code — $title',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).whereType<DropdownMenuItem<int>>(),
+            ],
+            onChanged: (_busy || _activePaperToken != null || _loadingExams)
+                ? null
+                : (value) {
+                    if (value != null) {
+                      setState(() => _selectedExamId = value);
+                    }
+                  },
+          ),
+          if (_loadingExams) ...[
+            const SizedBox(height: 7),
+            const LinearProgressIndicator(minHeight: 2),
+          ],
           const SizedBox(height: 14),
           DropdownButtonFormField<CameraDevice>(
             value: _preferredCameraDevice,

@@ -5,13 +5,26 @@ import numpy as np
 CANONICAL_WIDTH = 1200
 CANONICAL_HEIGHT = 1650
 
-# The official DAT sheet already contains letters inside the bubbles. Reading
-# raw darkness alone can confuse a printed "A" or "B" with a shaded answer.
-# We therefore remove thin printed strokes with a small morphology operation
-# and only treat a bubble as marked when a larger dark region remains.
-MARK_THRESHOLD = 0.56
-UNCLEAR_THRESHOLD = 0.30
-MIN_MARK_MARGIN = 0.16
+# The official DAT sheet already contains letters inside the bubbles. A blank
+# bubble therefore contains some dark ink even when the applicant did not mark
+# it. Detection is intentionally conservative: printed letters, circle outlines,
+# shadows, dust, and tiny specks should remain BLANK; weak evidence becomes
+# UNCLEAR instead of being guessed as an answer.
+MARK_THRESHOLD_MIN = 0.42
+MARK_THRESHOLD_MAX = 0.58
+UNCLEAR_THRESHOLD_MIN = 0.20
+MIN_MARK_MARGIN = 0.12
+
+# Additional evidence required for a real mark. A filled/shaded bubble changes
+# a meaningful part of the bubble centre, whereas the pre-printed option letter
+# usually changes only thin strokes.
+MIN_MEDIAN_DROP = 24.0
+MIN_MEAN_DROP = 18.0
+MIN_CLEAN_COVERAGE = 0.22
+
+# Extremely blurry captures are rejected before answer extraction. The existing
+# template-match guard remains the primary alignment check.
+MIN_FOCUS_SCORE = 28.0
 
 # Bubble-outline detection is used only to refine/snap the stored template
 # coordinates after the photographed page has been perspective corrected.
@@ -504,119 +517,390 @@ def _snap_bubble_centre(x, y, centres):
     return float(x), float(y), False
 
 
-def _bubble_fill_score(gray, x, y, *, radius=9):
+def _bubble_metrics(gray, x, y, *, radius=9):
     """
-    Estimate whether the bubble contains a real shaded region.
+    Measure one standardized bubble while ignoring the printed option letter
+    and the circle outline as much as possible.
 
-    The DAT photos can contain strong shadows. Using one global gray threshold
-    would mistake a shadow for a marked answer, so the threshold is calculated
-    from the local paper brightness around each bubble. Thin printed letters
-    and the circle outline are then removed with morphology.
+    We combine:
+      * local paper-to-centre contrast,
+      * median/mean darkness change in the bubble centre,
+      * cleaned dark-pixel coverage after morphology, and
+      * the largest connected dark region.
+
+    A printed A/B/C/D/F/G/H/J/K is thin, so it normally has a low median drop
+    and low cleaned coverage. A genuinely shaded response darkens a much larger
+    area and scores high on several independent signals.
     """
     x = int(round(x))
     y = int(round(y))
     radius = int(radius)
 
-    background_radius = 15
+    background_radius = max(radius + 7, int(round(radius * 2.30)))
     bx1 = max(0, x - background_radius)
     bx2 = min(gray.shape[1], x + background_radius + 1)
     by1 = max(0, y - background_radius)
     by2 = min(gray.shape[0], y + background_radius + 1)
     background_roi = gray[by1:by2, bx1:bx2]
-    if background_roi.size == 0:
-        return 0.0
 
-    local_background = float(np.percentile(background_roi, 80))
-    threshold = max(25.0, min(210.0, local_background - 45.0))
+    empty = {
+        'score': 0.0,
+        'median_drop': 0.0,
+        'mean_drop': 0.0,
+        'clean_coverage': 0.0,
+        'soft_coverage': 0.0,
+        'largest_component': 0.0,
+    }
+    if background_roi.size == 0:
+        return empty
+
+    yy_bg, xx_bg = np.ogrid[
+        :background_roi.shape[0],
+        :background_roi.shape[1],
+    ]
+    bg_cx = (background_roi.shape[1] - 1) / 2.0
+    bg_cy = (background_roi.shape[0] - 1) / 2.0
+    bg_distance_sq = (
+        (xx_bg - bg_cx) ** 2 + (yy_bg - bg_cy) ** 2
+    )
+    annulus = background_roi[
+        (bg_distance_sq >= (radius * 1.25) ** 2)
+        & (bg_distance_sq <= (background_radius * 0.95) ** 2)
+    ]
+    if annulus.size < 20:
+        annulus = background_roi.reshape(-1)
+
+    local_background = float(np.percentile(annulus, 88))
 
     x1 = max(0, x - radius)
     x2 = min(gray.shape[1], x + radius + 1)
     y1 = max(0, y - radius)
     y2 = min(gray.shape[0], y + radius + 1)
-
     roi = gray[y1:y2, x1:x2]
     if roi.size == 0:
-        return 0.0
+        return empty
 
     yy, xx = np.ogrid[:roi.shape[0], :roi.shape[1]]
     cx = (roi.shape[1] - 1) / 2.0
     cy = (roi.shape[0] - 1) / 2.0
 
-    interior = (
+    # Ignore most of the printed circle outline. The option letter remains
+    # inside this region, so morphology and median contrast are both used.
+    core = (
         (xx - cx) ** 2 + (yy - cy) ** 2
-        <= (radius * 0.72) ** 2
-    ).astype(np.uint8)
+        <= (radius * 0.70) ** 2
+    )
+    core_pixels = roi[core].astype(np.float32)
+    if core_pixels.size == 0:
+        return empty
 
-    dark = ((roi < threshold).astype(np.uint8) * interior) * 255
-    opened = cv2.morphologyEx(
+    median_value = float(np.median(core_pixels))
+    mean_value = float(np.mean(core_pixels))
+    median_drop = max(0.0, local_background - median_value)
+    mean_drop = max(0.0, local_background - mean_value)
+
+    dark_threshold = max(
+        45.0,
+        min(210.0, local_background - 45.0),
+    )
+    dark = (
+        (roi < dark_threshold).astype(np.uint8)
+        * core.astype(np.uint8)
+        * 255
+    )
+
+    # 3x3 retains lighter pencil shading. 5x5 aggressively removes thin
+    # pre-printed letter strokes and is the stronger mark signal.
+    opened_soft = cv2.morphologyEx(
+        dark,
+        cv2.MORPH_OPEN,
+        np.ones((3, 3), np.uint8),
+    )
+    opened_clean = cv2.morphologyEx(
         dark,
         cv2.MORPH_OPEN,
         np.ones((5, 5), np.uint8),
     )
 
-    denominator = int(interior.sum())
+    denominator = int(core.sum())
     if denominator <= 0:
-        return 0.0
+        return empty
 
-    return float(np.count_nonzero(opened) / denominator)
+    soft_coverage = float(
+        np.count_nonzero(opened_soft) / denominator
+    )
+    clean_coverage = float(
+        np.count_nonzero(opened_clean) / denominator
+    )
 
-
-def _read_choice(gray, centres, item_number, xs, y, label_mode):
-    if label_mode == 'position':
-        labels = tuple(str(i + 1) for i in range(len(xs)))
+    component_count, _, stats, _ = cv2.connectedComponentsWithStats(
+        (opened_soft > 0).astype(np.uint8),
+        8,
+    )
+    if component_count <= 1:
+        largest_component = 0.0
     else:
-        labels = _regular_labels(item_number, len(xs))
+        largest_component = float(
+            stats[1:, cv2.CC_STAT_AREA].max() / denominator
+        )
 
-    scores = []
+    median_score = min(1.0, median_drop / 95.0)
+    mean_score = min(1.0, mean_drop / 85.0)
+
+    # A true fill should score highly on multiple signals. Keeping the score
+    # bounded to 0..1 also makes page-adaptive thresholds stable.
+    score = (
+        (median_score * 0.42)
+        + (mean_score * 0.23)
+        + (clean_coverage * 0.25)
+        + (largest_component * 0.10)
+    )
+
+    return {
+        'score': float(min(1.0, max(0.0, score))),
+        'median_drop': median_drop,
+        'mean_drop': mean_drop,
+        'clean_coverage': clean_coverage,
+        'soft_coverage': soft_coverage,
+        'largest_component': largest_component,
+    }
+
+
+def _choice_metrics(gray, centres, xs, y):
+    metrics = []
     snapped_count = 0
 
     for x in xs:
         sx, sy, snapped = _snap_bubble_centre(x, y, centres)
         snapped_count += int(snapped)
-        scores.append(_bubble_fill_score(gray, sx, sy))
 
-    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+        # A tiny local search compensates for sub-pixel perspective/template
+        # differences after snapping. We keep the strongest nearby candidate.
+        candidates = []
+        for dx, dy in (
+            (0.0, 0.0),
+            (-1.0, 0.0),
+            (1.0, 0.0),
+            (0.0, -1.0),
+            (0.0, 1.0),
+        ):
+            candidates.append(
+                _bubble_metrics(gray, sx + dx, sy + dy)
+            )
+
+        metrics.append(
+            max(
+                candidates,
+                key=lambda row: (
+                    row['score'],
+                    row['median_drop'],
+                    row['clean_coverage'],
+                ),
+            )
+        )
+
+    return metrics, snapped_count
+
+
+def _metric_is_real_mark(metric, mark_threshold):
+    strong_coverage = (
+        metric['clean_coverage'] >= MIN_CLEAN_COVERAGE
+        or metric['soft_coverage'] >= (MIN_CLEAN_COVERAGE + 0.10)
+    )
+    strong_contrast = (
+        metric['median_drop'] >= MIN_MEDIAN_DROP
+        and metric['mean_drop'] >= MIN_MEAN_DROP
+    )
+
+    # Allow a heavily scribbled/filled mark even when the centre median is
+    # slightly affected by glare, but never accept contrast alone.
+    return (
+        metric['score'] >= mark_threshold
+        and (
+            (strong_contrast and strong_coverage)
+            or (
+                metric['clean_coverage'] >= 0.36
+                and metric['mean_drop'] >= 26.0
+            )
+        )
+    )
+
+
+def _page_choice_thresholds(gray, centres, template, page_number):
+    """
+    Estimate the blank/noise ceiling from this exact captured page.
+
+    A multiple-choice item can contain at most one intended answer, therefore
+    most printed bubbles on a page are blank. The 70th percentile is a robust
+    estimate of the page's blank/noise level and adapts to phone exposure,
+    shadows, paper tone, and print darkness.
+    """
+    scores = []
+
+    for section in template['sections']:
+        if section['page_number'] != page_number:
+            continue
+
+        for block in section['blocks']:
+            for offset in range(block['count']):
+                y = block['y_start'] + (offset * block['y_step'])
+                metrics, _ = _choice_metrics(
+                    gray,
+                    centres,
+                    block['xs'],
+                    y,
+                )
+                scores.extend(metric['score'] for metric in metrics)
+
+    if not scores:
+        return {
+            'mark_threshold': MARK_THRESHOLD_MIN,
+            'unclear_threshold': UNCLEAR_THRESHOLD_MIN,
+            'margin': MIN_MARK_MARGIN,
+            'blank_ceiling': 0.0,
+        }
+
+    blank_ceiling = float(np.percentile(scores, 70))
+    mark_threshold = max(
+        MARK_THRESHOLD_MIN,
+        min(MARK_THRESHOLD_MAX, blank_ceiling + 0.16),
+    )
+    unclear_threshold = max(
+        UNCLEAR_THRESHOLD_MIN,
+        min(mark_threshold - 0.08, blank_ceiling + 0.07),
+    )
+
+    return {
+        'mark_threshold': mark_threshold,
+        'unclear_threshold': unclear_threshold,
+        'margin': MIN_MARK_MARGIN,
+        'blank_ceiling': blank_ceiling,
+    }
+
+
+def _read_choice(
+    gray,
+    centres,
+    item_number,
+    xs,
+    y,
+    label_mode,
+    *,
+    thresholds=None,
+):
+    if label_mode == 'position':
+        labels = tuple(str(i + 1) for i in range(len(xs)))
+    else:
+        labels = _regular_labels(item_number, len(xs))
+
+    metrics, snapped_count = _choice_metrics(
+        gray,
+        centres,
+        xs,
+        y,
+    )
+    scores = [metric['score'] for metric in metrics]
+
+    thresholds = thresholds or {
+        'mark_threshold': MARK_THRESHOLD_MIN,
+        'unclear_threshold': UNCLEAR_THRESHOLD_MIN,
+        'margin': MIN_MARK_MARGIN,
+        'blank_ceiling': 0.0,
+    }
+    mark_threshold = float(thresholds['mark_threshold'])
+    unclear_threshold = float(thresholds['unclear_threshold'])
+    min_margin = float(thresholds['margin'])
+
+    order = sorted(
+        range(len(scores)),
+        key=lambda index: scores[index],
+        reverse=True,
+    )
     best_index = order[0]
     best = scores[best_index]
     second = scores[order[1]] if len(order) > 1 else 0.0
 
     marked = [
         index
-        for index, value in enumerate(scores)
-        if value >= MARK_THRESHOLD
+        for index, metric in enumerate(metrics)
+        if _metric_is_real_mark(metric, mark_threshold)
     ]
 
-    if len(marked) == 1 and (best - second) >= MIN_MARK_MARGIN:
+    if len(marked) == 1:
         selected_index = marked[0]
-        selected = labels[selected_index]
-        result_status = 'OK'
+        selected_score = scores[selected_index]
+        competing = max(
+            (
+                score
+                for index, score in enumerate(scores)
+                if index != selected_index
+            ),
+            default=0.0,
+        )
+
+        if (selected_score - competing) >= min_margin:
+            selected = labels[selected_index]
+            result_status = 'OK'
+            confidence = min(
+                1.0,
+                max(
+                    0.0,
+                    0.45
+                    + (selected_score - competing)
+                    + (selected_score * 0.30),
+                ),
+            )
+        else:
+            selected = None
+            result_status = 'UNCLEAR'
+            confidence = max(
+                0.0,
+                min(0.49, selected_score - competing),
+            )
     elif len(marked) > 1:
         selected = None
         result_status = 'MULTIPLE'
-    elif best >= UNCLEAR_THRESHOLD:
-        selected = None
-        result_status = 'UNCLEAR'
+        confidence = 0.0
     else:
-        selected = None
-        result_status = 'BLANK'
+        best_metric = metrics[best_index]
 
-    confidence = 0.0
-    if result_status == 'OK':
-        confidence = min(1.0, max(0.0, (best - second) + best * 0.35))
-    elif result_status == 'BLANK':
-        confidence = min(1.0, max(0.0, 1.0 - best))
+        # Weak evidence is deliberately sent for review instead of guessed.
+        # Thin pre-printed option letters generally fail the median/coverage
+        # conditions below and remain BLANK.
+        weak_evidence = (
+            best >= unclear_threshold
+            and (
+                best_metric['median_drop'] >= 15.0
+                or best_metric['clean_coverage'] >= 0.12
+                or best_metric['soft_coverage'] >= 0.20
+            )
+        )
+
+        if weak_evidence:
+            selected = None
+            result_status = 'UNCLEAR'
+            confidence = max(0.0, min(0.49, best - second))
+        else:
+            selected = None
+            result_status = 'BLANK'
+            confidence = min(1.0, max(0.0, 1.0 - best))
 
     return {
         'item': item_number,
         'selected_answer': selected,
-        'selected_index': (labels.index(selected) + 1) if selected else None,
+        'selected_index': (
+            labels.index(selected) + 1
+            if selected
+            else None
+        ),
         'status': result_status,
         'confidence': round(confidence, 3),
         'bubble_snap_count': snapped_count,
         'fill_scores': {
-            labels[i]: round(scores[i], 3)
-            for i in range(len(labels))
+            labels[index]: round(scores[index], 3)
+            for index in range(len(labels))
         },
+        'mark_threshold': round(mark_threshold, 3),
     }
 
 
@@ -652,6 +936,24 @@ def _detect_standardized_page(centres, template):
     return detected_page, matches
 
 
+
+def _scan_focus_score(gray):
+    """Return a simple sharpness score for the perspective-corrected page."""
+    resized = gray
+    if gray.shape[1] > 900:
+        scale = 900.0 / gray.shape[1]
+        resized = cv2.resize(
+            gray,
+            (
+                int(round(gray.shape[1] * scale)),
+                int(round(gray.shape[0] * scale)),
+            ),
+            interpolation=cv2.INTER_AREA,
+        )
+
+    return float(cv2.Laplacian(resized, cv2.CV_64F).var())
+
+
 def scan_standardized_omr_page(
     image_bytes,
     *,
@@ -684,6 +986,18 @@ def scan_standardized_omr_page(
 
     warped = _warp_document(image)
     gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+
+    focus_score = _scan_focus_score(gray)
+    if focus_score < MIN_FOCUS_SCORE:
+        raise StandardizedOMRScanError(
+            (
+                'The photo is too blurry for reliable OMR reading. '
+                'Hold the phone steady, use the rear camera, tap to focus, '
+                'and retake the complete page.'
+            ),
+            code='STANDARDIZED_IMAGE_BLURRY',
+        )
+
     centres = _detect_bubble_centres(gray)
 
     detected_page, page_matches = _detect_standardized_page(
@@ -726,6 +1040,13 @@ def scan_standardized_omr_page(
             code='LOW_TEMPLATE_MATCH',
         )
 
+    thresholds = _page_choice_thresholds(
+        gray,
+        centres,
+        template,
+        page_number,
+    )
+
     section_results = []
     all_issues = []
     total_items = 0
@@ -749,6 +1070,7 @@ def scan_standardized_omr_page(
                     block['xs'],
                     y,
                     block['label_mode'],
+                    thresholds=thresholds,
                 )
                 answers.append(answer)
 
@@ -797,6 +1119,22 @@ def scan_standardized_omr_page(
         'total_pages': template['page_count'],
         'item_count_on_page': total_items,
         'template_match': round(snap_ratio, 3),
+        'scan_quality': {
+            'status': 'GOOD' if not all_issues else 'REVIEW',
+            'focus_score': round(focus_score, 1),
+            'mark_threshold': round(
+                float(thresholds['mark_threshold']),
+                3,
+            ),
+            'unclear_threshold': round(
+                float(thresholds['unclear_threshold']),
+                3,
+            ),
+            'blank_ceiling': round(
+                float(thresholds['blank_ceiling']),
+                3,
+            ),
+        },
         'sections': section_results,
         'issues': all_issues,
     }

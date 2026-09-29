@@ -330,11 +330,16 @@ class _StandardizedAdmissionScannerScreenState
 
       final issues = (response['issues'] as List?) ?? const [];
       final match = _toDouble(response['template_match']);
+      final quality = response['scan_quality'] is Map
+          ? Map<String, dynamic>.from(response['scan_quality'] as Map)
+          : <String, dynamic>{};
+      final qualityStatus = quality['status']?.toString() ?? 'GOOD';
 
       if (issues.isEmpty) {
         _showMessage(
           'Page $pageToScan scanned successfully'
-          '${match == null ? '.' : ' (template match ${(match * 100).toStringAsFixed(0)}%).'}',
+          '${match == null ? '.' : ' • template ${(match * 100).toStringAsFixed(0)}%'}'
+          ' • $qualityStatus.',
         );
       } else {
         _showMessage(
@@ -431,6 +436,32 @@ class _StandardizedAdmissionScannerScreenState
                                 color: AppColors.textGray,
                               ),
                             ),
+                            const SizedBox(height: 3),
+                            Builder(
+                              builder: (_) {
+                                final quality = scan['scan_quality'] is Map
+                                    ? Map<String, dynamic>.from(
+                                        scan['scan_quality'] as Map,
+                                      )
+                                    : <String, dynamic>{};
+                                final status =
+                                    quality['status']?.toString() ?? '—';
+                                final focus =
+                                    _toDouble(quality['focus_score']);
+
+                                return Text(
+                                  'Scan quality: $status'
+                                  '${focus == null ? '' : ' • Focus ${focus.toStringAsFixed(0)}'}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: status == 'GOOD'
+                                        ? const Color(0xFF15803D)
+                                        : const Color(0xFFB45309),
+                                  ),
+                                );
+                              },
+                            ),
                           ],
                         ),
                       ),
@@ -500,6 +531,8 @@ class _StandardizedAdmissionScannerScreenState
                                     answer['selected_answer']?.toString();
                                 final needsReview = status == 'UNCLEAR' ||
                                     status == 'MULTIPLE';
+                                final confidence =
+                                    _toDouble(answer['confidence']);
 
                                 return Container(
                                   padding: const EdgeInsets.symmetric(
@@ -530,10 +563,11 @@ class _StandardizedAdmissionScannerScreenState
                                           needsReview
                                               ? status == 'MULTIPLE'
                                                   ? 'Multiple marks detected'
-                                                  : 'Mark is unclear'
+                                                  : 'Mark is unclear — retake if needed'
                                               : status == 'BLANK'
                                                   ? 'Blank'
-                                                  : 'Detected normally',
+                                                  : 'Detected normally'
+                                                      '${confidence == null ? '' : ' • ${(confidence * 100).toStringAsFixed(0)}% confidence'}',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: needsReview
@@ -1102,7 +1136,7 @@ class _StandardizedAdmissionScannerScreenState
           ),
           const SizedBox(height: 8),
           const Text(
-            'Keep the whole standardized page visible, use good lighting, and avoid strong shadows across the bubble areas.',
+            'For accurate OMR: keep all four paper corners visible, hold the phone parallel to the page, use the rear camera, avoid glare/shadows, and make sure answers are properly shaded instead of checked or crossed.',
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textGray,
@@ -1237,6 +1271,11 @@ class _StandardizedAdmissionScannerScreenState
                 ? ((scan['issues'] as List?) ?? const []).length
                 : 0;
             final match = scanned ? _toDouble(scan['template_match']) : null;
+            final quality = scanned && scan['scan_quality'] is Map
+                ? Map<String, dynamic>.from(scan['scan_quality'] as Map)
+                : <String, dynamic>{};
+            final qualityStatus =
+                quality['status']?.toString() ?? (scanned ? '—' : '');
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1274,10 +1313,12 @@ class _StandardizedAdmissionScannerScreenState
                           ),
                           if (scanned)
                             Text(
-                              'Template match ${match == null ? '—' : '${(match * 100).toStringAsFixed(0)}%'} • $issues review item(s)',
-                              style: const TextStyle(
+                              'Quality $qualityStatus • Template ${match == null ? '—' : '${(match * 100).toStringAsFixed(0)}%'} • $issues review item(s)',
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textGray,
+                                color: issues > 0
+                                    ? const Color(0xFFB45309)
+                                    : AppColors.textGray,
                               ),
                             ),
                         ],
