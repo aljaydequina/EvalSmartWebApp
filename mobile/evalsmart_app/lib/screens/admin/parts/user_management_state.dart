@@ -9,6 +9,12 @@ class _UserManagementState extends State<UserManagement> {
   bool _isLoadingDepartments = false;
   String searchText = '';
 
+  // These filters are applied locally to the users already returned by the
+  // existing API. No endpoint or server-side behavior is changed.
+  String selectedDepartmentFilter = 'ALL';
+  String selectedRoleFilter = 'ALL';
+  String selectedStatusFilter = 'ALL';
+
   final TextEditingController searchController = TextEditingController();
 
   @override
@@ -83,11 +89,31 @@ class _UserManagementState extends State<UserManagement> {
     });
   }
 
-  List<Map<String, dynamic>> _applySearch(List<Map<String, dynamic>> source) {
-    if (searchText.isEmpty) {
-      return List<Map<String, dynamic>>.from(source);
-    }
+  void _applyUserFilters({
+    String? department,
+    String? role,
+    String? status,
+  }) {
+    setState(() {
+      if (department != null) selectedDepartmentFilter = department;
+      if (role != null) selectedRoleFilter = role;
+      if (status != null) selectedStatusFilter = status;
+      filteredUsers = _applySearch(users);
+    });
+  }
 
+  void _clearUserFilters() {
+    searchController.clear();
+    setState(() {
+      searchText = '';
+      selectedDepartmentFilter = 'ALL';
+      selectedRoleFilter = 'ALL';
+      selectedStatusFilter = 'ALL';
+      filteredUsers = _applySearch(users);
+    });
+  }
+
+  List<Map<String, dynamic>> _applySearch(List<Map<String, dynamic>> source) {
     return source.where((user) {
       final firstName = (user['first_name'] ?? '').toString().toLowerCase();
 
@@ -101,12 +127,39 @@ class _UserManagementState extends State<UserManagement> {
       final schoolEmail =
           (user['school_email'] ?? '').toString().toLowerCase();
 
-      return firstName.contains(searchText) ||
+      final normalizedRole =
+          (user['role'] ?? '').toString().trim().toUpperCase();
+      final departmentCode =
+          (user['department_code'] ?? '').toString().trim().toUpperCase();
+      final departmentName =
+          (user['department_name'] ?? '').toString().trim().toUpperCase();
+      final isActive = user['is_active'] == true;
+
+      final matchesSearch = searchText.isEmpty ||
+          firstName.contains(searchText) ||
           lastName.contains(searchText) ||
           email.contains(searchText) ||
           studentNumber.contains(searchText) ||
           schoolEmail.contains(searchText) ||
-          role.contains(searchText);
+          role.contains(searchText) ||
+          departmentCode.toLowerCase().contains(searchText) ||
+          departmentName.toLowerCase().contains(searchText);
+
+      final matchesDepartment = selectedDepartmentFilter == 'ALL' ||
+          departmentCode == selectedDepartmentFilter.toUpperCase() ||
+          departmentName == selectedDepartmentFilter.toUpperCase();
+
+      final matchesRole = selectedRoleFilter == 'ALL' ||
+          normalizedRole == selectedRoleFilter.toUpperCase();
+
+      final matchesStatus = selectedStatusFilter == 'ALL' ||
+          (selectedStatusFilter == 'ACTIVE' && isActive) ||
+          (selectedStatusFilter == 'INACTIVE' && !isActive);
+
+      return matchesSearch &&
+          matchesDepartment &&
+          matchesRole &&
+          matchesStatus;
     }).toList();
   }
 
@@ -1547,116 +1600,108 @@ class _UserManagementState extends State<UserManagement> {
 
             Container(
               width: double.infinity,
-              padding:
-                  const EdgeInsets.all(
-                12,
-              ),
-              decoration:
-                  BoxDecoration(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius:
-                    BorderRadius.circular(
-                  14,
-                ),
-                border: Border.all(
-                  color: AppColors
-                      .adminBorder,
-                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.adminBorder),
               ),
-              child: TextField(
-                controller:
-                    searchController,
-                onChanged: searchUsers,
-                decoration:
-                    InputDecoration(
-                  hintText:
-                      'Search users by name, email, or role...',
-                  hintStyle:
-                      const TextStyle(
-                    color: AppColors
-                        .adminTextMuted,
-                    fontSize: 12,
-                  ),
-                  prefixIcon:
-                      const Icon(
-                    Icons
-                        .search_rounded,
-                    size: 20,
-                    color: AppColors
-                        .adminTextMuted,
-                  ),
-                  suffixIcon:
-                      searchText.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip:
-                                  'Clear search',
-                              onPressed:
-                                  () {
-                                searchController
-                                    .clear();
-                                searchUsers(
-                                  '',
-                                );
-                              },
-                              icon:
-                                  const Icon(
-                                Icons
-                                    .close_rounded,
-                                size: 18,
-                              ),
+              child: isMobile
+                  ? Column(
+                      children: [
+                        _buildUserSearchField(),
+                        const SizedBox(height: 10),
+                        _buildFilterDropdown(
+                          label: 'Department',
+                          value: selectedDepartmentFilter,
+                          items: _departmentFilterItems(),
+                          icon: Icons.account_balance_outlined,
+                          onChanged: (value) => _applyUserFilters(
+                            department: value ?? 'ALL',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildFilterDropdown(
+                          label: 'Role',
+                          value: selectedRoleFilter,
+                          items: _roleFilterItems(),
+                          icon: Icons.badge_outlined,
+                          onChanged: (value) => _applyUserFilters(
+                            role: value ?? 'ALL',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildFilterDropdown(
+                          label: 'Status',
+                          value: selectedStatusFilter,
+                          items: _statusFilterItems(),
+                          icon: Icons.toggle_on_outlined,
+                          onChanged: (value) => _applyUserFilters(
+                            status: value ?? 'ALL',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildClearFiltersButton(),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: _buildUserSearchField(),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildFilterDropdown(
+                            label: 'Department',
+                            value: selectedDepartmentFilter,
+                            items: _departmentFilterItems(),
+                            icon: Icons.account_balance_outlined,
+                            onChanged: (value) => _applyUserFilters(
+                              department: value ?? 'ALL',
                             ),
-                  filled: true,
-                  fillColor:
-                      const Color(
-                    0xFFFAFAFB,
-                  ),
-                  contentPadding:
-                      const EdgeInsets
-                          .symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  border:
-                      OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius
-                            .circular(
-                      10,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildFilterDropdown(
+                            label: 'Role',
+                            value: selectedRoleFilter,
+                            items: _roleFilterItems(),
+                            icon: Icons.badge_outlined,
+                            onChanged: (value) => _applyUserFilters(
+                              role: value ?? 'ALL',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildFilterDropdown(
+                            label: 'Status',
+                            value: selectedStatusFilter,
+                            items: _statusFilterItems(),
+                            icon: Icons.toggle_on_outlined,
+                            onChanged: (value) => _applyUserFilters(
+                              status: value ?? 'ALL',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _buildClearFiltersButton(),
+                      ],
                     ),
-                    borderSide:
-                        const BorderSide(
-                      color: AppColors
-                          .adminBorder,
-                    ),
-                  ),
-                  enabledBorder:
-                      OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius
-                            .circular(
-                      10,
-                    ),
-                    borderSide:
-                        const BorderSide(
-                      color: AppColors
-                          .adminBorder,
-                    ),
-                  ),
-                  focusedBorder:
-                      OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius
-                            .circular(
-                      10,
-                    ),
-                    borderSide:
-                        const BorderSide(
-                      color: AppColors
-                          .adminPrimary,
-                      width: 1.4,
-                    ),
-                  ),
+            ),
+
+            const SizedBox(height: 7),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Showing ${filteredUsers.length} of ${users.length} users',
+                style: const TextStyle(
+                  color: AppColors.adminTextMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -1687,6 +1732,182 @@ class _UserManagementState extends State<UserManagement> {
     );
   }
 
+  Widget _buildUserSearchField() {
+    return TextField(
+      controller: searchController,
+      onChanged: searchUsers,
+      decoration: InputDecoration(
+        hintText: 'Search users...',
+        hintStyle: const TextStyle(
+          color: AppColors.adminTextMuted,
+          fontSize: 12,
+        ),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          size: 20,
+          color: AppColors.adminTextMuted,
+        ),
+        suffixIcon: searchText.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                onPressed: () => _clearUserFilters(),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+        filled: true,
+        fillColor: const Color(0xFFFAFAFB),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.adminBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.adminBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(
+            color: AppColors.adminPrimary,
+            width: 1.4,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterDropdown({
+    required String label,
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required IconData icon,
+    required ValueChanged<String?> onChanged,
+  }) {
+    final availableValues = items.map((item) => item.value).toSet();
+    final safeValue = availableValues.contains(value) ? value : 'ALL';
+
+    return DropdownButtonFormField<String>(
+      value: safeValue,
+      isExpanded: true,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 18, color: AppColors.adminTextMuted),
+        filled: true,
+        fillColor: const Color(0xFFFAFAFB),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 10,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.adminBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.adminBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(
+            color: AppColors.adminPrimary,
+            width: 1.4,
+          ),
+        ),
+      ),
+      style: const TextStyle(
+        color: AppColors.adminText,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+      items: items,
+      onChanged: onChanged,
+    );
+  }
+
+  Widget _buildClearFiltersButton() {
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton.icon(
+        onPressed: _clearUserFilters,
+        icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+        label: const Text('Clear filters'),
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: AppColors.adminPrimary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<DropdownMenuItem<String>> _departmentFilterItems() {
+    final items = <DropdownMenuItem<String>>[
+      const DropdownMenuItem(
+        value: 'ALL',
+        child: Text('All Departments'),
+      ),
+    ];
+
+    final seen = <String>{};
+    for (final department in departments) {
+      if (department is! Map) continue;
+
+      final code = (department['code'] ?? '').toString().trim();
+      final name = (department['name'] ?? '').toString().trim();
+      final value = code.isNotEmpty ? code.toUpperCase() : name.toUpperCase();
+      if (value.isEmpty || !seen.add(value)) continue;
+
+      items.add(
+        DropdownMenuItem(
+          value: value,
+          child: Text(
+            code.isEmpty ? name : '$code - $name',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+
+    return items;
+  }
+
+  List<DropdownMenuItem<String>> _roleFilterItems() {
+    const roles = <Map<String, String>>[
+      {'value': 'ALL', 'label': 'All Roles'},
+      {'value': 'ADMIN', 'label': 'Administrator'},
+      {'value': 'OSAS', 'label': 'OSAS Officer'},
+      {'value': 'DEPT_HEAD', 'label': 'Department Head'},
+      {'value': 'INSTRUCTOR', 'label': 'Faculty / Professor'},
+      {'value': 'STUDENT', 'label': 'Student'},
+      {'value': 'APPLICANT', 'label': 'Applicant'},
+    ];
+
+    return roles
+        .map(
+          (role) => DropdownMenuItem<String>(
+            value: role['value'],
+            child: Text(role['label']!),
+          ),
+        )
+        .toList();
+  }
+
+  List<DropdownMenuItem<String>> _statusFilterItems() {
+    return const [
+      DropdownMenuItem(value: 'ALL', child: Text('All Status')),
+      DropdownMenuItem(value: 'ACTIVE', child: Text('Active')),
+      DropdownMenuItem(value: 'INACTIVE', child: Text('Inactive')),
+    ];
+  }
+
   Widget _buildUserManagementHeader({
     required bool isMobile,
   }) {
@@ -1700,16 +1921,7 @@ class _UserManagementState extends State<UserManagement> {
       clipBehavior:
           Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient:
-            const LinearGradient(
-          begin: Alignment.topLeft,
-          end:
-              Alignment.bottomRight,
-          colors: [
-            AppColors.adminPrimary,
-            Color(0xFF7A001F),
-          ],
-        ),
+        color: AppColors.adminPrimary,
         borderRadius:
             BorderRadius.circular(
           18,
@@ -1717,6 +1929,31 @@ class _UserManagementState extends State<UserManagement> {
       ),
       child: Stack(
         children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.20,
+              child: Image.asset(
+                'assets/images/enverga_login_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.adminPrimary,
+                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.48, 1],
+                ),
+              ),
+            ),
+          ),
           Positioned(
             right: -24,
             top: -42,
@@ -1794,7 +2031,7 @@ class _UserManagementState extends State<UserManagement> {
                         height: 5,
                       ),
                       Text(
-                        'Manage System Users',
+                        'User Management',
                         style:
                             TextStyle(
                           color:
@@ -1813,7 +2050,7 @@ class _UserManagementState extends State<UserManagement> {
                         height: 6,
                       ),
                       Text(
-                        'Manage EvalSmart accounts, roles, departments, and access status.',
+                        'Manage system users, roles, and department assignments.',
                         maxLines:
                             isMobile
                                 ? 2
@@ -2368,7 +2605,7 @@ class _UserManagementState extends State<UserManagement> {
                   ),
                 ),
                 Expanded(
-                  flex: 4,
+                  flex: 3,
                   child: Text(
                     'EMAIL',
                     style: TextStyle(
@@ -2392,6 +2629,18 @@ class _UserManagementState extends State<UserManagement> {
                       letterSpacing: 0.4,
                       color: AppColors
                           .adminTextMuted,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'DEPARTMENT',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: AppColors.adminTextMuted,
                     ),
                   ),
                 ),
@@ -2465,6 +2714,14 @@ class _UserManagementState extends State<UserManagement> {
                     (user['role'] ??
                             'STUDENT')
                         .toString();
+
+                final departmentCode =
+                    (user['department_code'] ?? '').toString();
+                final departmentName =
+                    (user['department_name'] ?? '').toString();
+                final departmentLabel = departmentCode.isNotEmpty
+                    ? departmentCode
+                    : (departmentName.isNotEmpty ? departmentName : '—');
 
                 final isActive =
                     user['is_active'] ==
@@ -2563,7 +2820,7 @@ class _UserManagementState extends State<UserManagement> {
                       ),
 
                       Expanded(
-                        flex: 4,
+                        flex: 3,
                         child: Text(
                           email,
                           overflow:
@@ -2588,6 +2845,19 @@ class _UserManagementState extends State<UserManagement> {
                           child:
                               _roleBadge(
                             role,
+                          ),
+                        ),
+                      ),
+
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          departmentLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.adminTextMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),

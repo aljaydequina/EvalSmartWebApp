@@ -2420,21 +2420,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
         if (stacked) {
           return Column(
             children: [
+              _buildQuickActionsPanel(),
+              const SizedBox(
+                height: 12,
+              ),
               recent,
               const SizedBox(
                 height: 12,
               ),
               calendar,
-              const SizedBox(
-                height: 12,
-              ),
-              _buildQuickActionsPanel(),
             ],
           );
         }
 
         return Column(
           children: [
+            _buildQuickActionsPanel(),
+            const SizedBox(
+              height: 12,
+            ),
             Row(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
@@ -2452,10 +2456,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
               ],
             ),
-            const SizedBox(
-              height: 12,
-            ),
-            _buildQuickActionsPanel(),
           ],
         );
       },

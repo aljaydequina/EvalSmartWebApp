@@ -976,32 +976,24 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   // =========================================================
 
   Widget _buildSidebar() {
-    const sidebarColor = Color(0xFF650014);
-    const primaryMaroon = Color(0xFF7A0019);
-    const softBorder = Color(0x33FFFFFF);
-
     return Container(
-      width: 255,
+      width: 250,
       decoration: const BoxDecoration(
-        color: sidebarColor,
+        color: Color(0xFF7A0019),
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(32),
+          bottomRight: Radius.circular(32),
+        ),
       ),
+      padding: const EdgeInsets.fromLTRB(12, 18, 0, 16),
       child: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(
-                22,
-                26,
-                18,
-                24,
-              ),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: softBorder,
-                  ),
-                ),
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 10,
+                right: 18,
               ),
               child: Row(
                 children: [
@@ -1009,15 +1001,15 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Colors.white.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(
                         12,
                       ),
                     ),
                     child: const Icon(
                       Icons.school_rounded,
-                      color: primaryMaroon,
-                      size: 23,
+                      color: Colors.white,
+                      size: 24,
                     ),
                   ),
                   const SizedBox(
@@ -1032,10 +1024,9 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                           'EvalSmart',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 18,
+                            fontSize: 19,
                             fontWeight:
                                 FontWeight.w800,
-                            letterSpacing: -0.2,
                           ),
                         ),
                         SizedBox(
@@ -1044,12 +1035,8 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         Text(
                           'Instructor Portal',
                           style: TextStyle(
-                            color: Color(
-                              0xFFD9B8C0,
-                            ),
-                            fontSize: 11,
-                            fontWeight:
-                                FontWeight.w500,
+                            color: Color(0xFFEDC8D0),
+                            fontSize: 10.5,
                           ),
                         ),
                       ],
@@ -1059,33 +1046,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               ),
             ),
 
-            const SizedBox(
-              height: 18,
-            ),
-
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                0,
-                24,
-                8,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'MENU',
-                  style: TextStyle(
-                    color: Color(
-                      0xFFCAA6AE,
-                    ),
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w700,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-              ),
-            ),
+            const SizedBox(height: 18),
 
             _sidebarItem(
               Icons.dashboard_rounded,
@@ -1109,102 +1070,89 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
 
             const Spacer(),
 
-            Container(
-              margin: const EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                18,
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 8,
+                right: 16,
+                bottom: 10,
               ),
-              padding: const EdgeInsets.all(
-                14,
-              ),
+              child: Container(
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(
-                  alpha: 0.07,
-                ),
-                borderRadius:
-                    BorderRadius.circular(
-                  14,
-                ),
+                color: Colors.white.withValues(alpha: 0.10),
                 border: Border.all(
-                  color: Colors.white.withValues(
-                    alpha: 0.10,
-                  ),
+                  color: Colors.white.withValues(alpha: 0.12),
                 ),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  const Text(
-                    'SIGNED IN AS',
-                    style: TextStyle(
-                      color: Color(
-                        0xFFD7B6BE,
-                      ),
-                      fontSize: 9,
-                      fontWeight:
-                          FontWeight.w700,
-                      letterSpacing: 0.8,
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
                     ),
-                  ),
-                  const SizedBox(
-                    height: 7,
-                  ),
-                  Text(
-                    widget.username,
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    child: const Icon(
+                      Icons.person_outline_rounded,
                       color: Colors.white,
-                      fontSize: 14,
-                      fontWeight:
-                          FontWeight.w700,
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(
-                    height: 12,
-                  ),
-                  InkWell(
-                    onTap: _confirmLogout,
-                    borderRadius:
-                        BorderRadius.circular(
-                      9,
-                    ),
-                    child: const Padding(
-                      padding:
-                          EdgeInsets.symmetric(
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons
-                                .logout_rounded,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             color: Colors.white,
-                            size: 18,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                           ),
-                          SizedBox(
-                            width: 9,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Instructor',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.68),
+                            fontSize: 10.5,
                           ),
-                          Text(
-                            'Logout',
-                            style: TextStyle(
-                              color:
-                                  Colors.white,
-                              fontSize: 13,
-                              fontWeight:
-                                  FontWeight
-                                      .w600,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
+              ),
+            ),
+            ),
+            InkWell(
+              onTap: _confirmLogout,
+              borderRadius: BorderRadius.circular(9),
+              child: const Padding(
+                padding: EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Logout',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -1377,116 +1325,133 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               crossAxisAlignment:
                   CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-                        children: [
-                          const Text(
-                            'INSTRUCTOR PORTAL',
-                            style: TextStyle(
-                              color:
-                                  primaryMaroon,
-                              fontSize: 11,
-                              fontWeight:
-                                  FontWeight.w800,
-                              letterSpacing: 1,
-                            ),
+                Container(
+                  width: double.infinity,
+                  height: 124,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: primaryMaroon,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: 0.20,
+                          child: Image.asset(
+                            'assets/images/enverga_login_background.png',
+                            fit: BoxFit.cover,
+                            alignment: Alignment.centerRight,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
                           ),
-                          const SizedBox(
-                            height: 7,
-                          ),
-                          const Text(
-                            'Instructor Dashboard',
-                            style: TextStyle(
-                              color: darkText,
-                              fontSize: 28,
-                              height: 1.1,
-                              fontWeight:
-                                  FontWeight.w800,
-                              letterSpacing:
-                                  -0.5,
-                            ),
-                          ),
-                          const SizedBox(
-                            height: 8,
-                          ),
-                          Text(
-                            'Welcome back, ${widget.username}. Manage your subjects, students, and assessments here.',
-                            style:
-                                const TextStyle(
-                              color: mutedText,
-                              fontSize: 13,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(
-                      width: 24,
-                    ),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _isRefreshingSubjects
-                              ? null
-                              : () {
-                                  _loadSubjects();
-                                },
-                      icon: _isRefreshingSubjects
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child:
-                                  CircularProgressIndicator(
-                                strokeWidth: 2,
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                primaryMaroon,
+                                primaryMaroon.withValues(alpha: 0.88),
+                                Colors.transparent,
+                              ],
+                              stops: const [0, 0.48, 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 17,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'INSTRUCTOR PORTAL',
+                                    style: TextStyle(
+                                      color: Color(0xFFEDC8D0),
+                                      fontSize: 10.5,
+                                      letterSpacing: 0.7,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Welcome back, ${widget.username}!',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 28,
+                                      height: 1.05,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Manage your subjects, students, and assessments in one place.',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            )
-                          : const Icon(
-                              Icons
-                                  .refresh_rounded,
-                              size: 18,
                             ),
-                      label: const Text(
-                        'Refresh',
+                            const SizedBox(width: 18),
+                            OutlinedButton.icon(
+                              onPressed: _isRefreshingSubjects
+                                  ? null
+                                  : () {
+                                      _loadSubjects();
+                                    },
+                              icon: _isRefreshingSubjects
+                                  ? const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 17,
+                                    ),
+                              label: const Text('Refresh'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.45),
+                                ),
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      style:
-                          OutlinedButton.styleFrom(
-                        foregroundColor:
-                            primaryMaroon,
-                        side: const BorderSide(
-                          color: Color(
-                            0xFFD9DDE5,
-                          ),
-                        ),
-                        backgroundColor:
-                            Colors.white,
-                        padding:
-                            const EdgeInsets
-                                .symmetric(
-                          horizontal: 16,
-                          vertical: 15,
-                        ),
-                        shape:
-                            RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius
-                                  .circular(
-                            10,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
                 const SizedBox(
-                  height: 28,
+                  height: 16,
                 ),
 
                 Row(

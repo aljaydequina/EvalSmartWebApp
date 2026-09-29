@@ -416,7 +416,14 @@ extension _AdminSharedActions on _AdminDashboardState {
             crossAxisCount: columns,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: columns == 1 ? 3.2 : 2.75,
+            // Keep the overview cards compact: their contents only need one
+            // short value/title row, so they should not stretch to fill a
+            // large empty vertical area on desktop.
+            mainAxisExtent: columns == 1
+                ? 82
+                : columns == 2
+                    ? 96
+                    : 108,
           ),
           itemBuilder: (context, index) {
             return _buildStatisticCard(
