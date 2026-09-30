@@ -7,7 +7,7 @@ import 'package:evalsmart_app/utils/download_helper.dart';
 import 'package:printing/printing.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:evalsmart_app/screens/instructor/scanner/instructor_academic_scanner.dart';
-
+import 'package:evalsmart_app/screens/instructor/results/academic_answer_review.dart';
 
 part 'parts/instructor_dashboard_state.dart';
 part 'subjects/instructor_subjects.dart';

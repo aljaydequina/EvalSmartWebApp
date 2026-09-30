@@ -436,103 +436,133 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     final passed = status.toUpperCase() == 'PASSED';
 
     final studentName = result['student_name']?.toString().trim();
-    final studentNo = (
-      result['student_number'] ?? result['student_username'] ?? ''
-    ).toString();
+    final studentNo =
+        (result['student_number'] ?? result['student_username'] ?? '')
+            .toString();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8E8EC),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: primaryMaroon,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  (studentName == null || studentName.isEmpty)
-                      ? studentNo
-                      : studentName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: darkText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8E8EC),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  studentNo,
-                  style: const TextStyle(
-                    color: mutedText,
-                    fontSize: 10,
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: primaryMaroon,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (studentName == null || studentName.isEmpty)
+                          ? studentNo
+                          : studentName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: darkText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      studentNo,
+                      style: const TextStyle(color: mutedText, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 92,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$score / $total',
+                      style: const TextStyle(
+                        color: primaryMaroon,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${percentage.toStringAsFixed(1)}%',
+                      style: const TextStyle(color: mutedText, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+              if (status.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: passed
+                        ? AppColors.adminSuccessSoft
+                        : AppColors.adminDangerSoft,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    status,
+                    style: TextStyle(
+                      color: passed
+                          ? AppColors.adminSuccess
+                          : AppColors.adminDanger,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12, bottom: 8),
+            child: TextButton.icon(
+              onPressed: _toInt(result['id']) == null
+                  ? null
+                  : () => _showAcademicAnswerReview(result),
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: const Text('View Answers'),
+              style: TextButton.styleFrom(foregroundColor: primaryMaroon),
             ),
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 92,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$score / $total',
-                  style: const TextStyle(
-                    color: primaryMaroon,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${percentage.toStringAsFixed(1)}%',
-                  style: const TextStyle(
-                    color: mutedText,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (status.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: passed
-                    ? AppColors.adminSuccessSoft
-                    : AppColors.adminDangerSoft,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                status,
-                style: TextStyle(
-                  color: passed
-                      ? AppColors.adminSuccess
-                      : AppColors.adminDanger,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showAcademicAnswerReview(Map<String, dynamic> result) async {
+    final resultId = _toInt(result['id']);
+    if (resultId == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AcademicAnswerReviewDialog(
+        result: result,
+        loadResult: () => InstructorService.getAcademicResultDetails(
+          token: widget.token,
+          resultId: resultId,
+        ),
       ),
     );
   }

@@ -1523,6 +1523,24 @@ class InstructorService {
   // CREATE / SAVE RESULT
   // =========================================================
 
+  static Future<Map<String, dynamic>> getAcademicResultDetails({
+    required String token,
+    required int resultId,
+  }) async {
+    final response = await http
+        .get(
+          Uri.parse('$baseUrl/exams/academic-results/$resultId/'),
+          headers: _headers(token),
+        )
+        .timeout(const Duration(seconds: 20));
+
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+
+    throw Exception(_getErrorMessage(response, 'Failed to load item answers.'));
+  }
+
   static Future<Map<String, dynamic>> createAcademicResult({
     required String token,
     required int testId,

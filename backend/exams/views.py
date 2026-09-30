@@ -96,6 +96,7 @@ from .serializers import (
     AcademicTestScheduleSerializer,
     AcademicTestParticipantSerializer,
     AcademicResultSerializer,
+    AcademicResultDetailSerializer,
     AcademicTestSectionSerializer,
 )
 
@@ -6386,6 +6387,12 @@ class AcademicResultDetailView(
         permissions.IsAuthenticated,
     ]
 
+    def get_serializer_class(self):
+        # Item keys are exposed only in the instructor's result detail view.
+        if self.request.user.role == User.Role.INSTRUCTOR:
+            return AcademicResultDetailSerializer
+        return AcademicResultSerializer
+
     def get_queryset(self):
         user = (
             self.request.user
@@ -6407,7 +6414,7 @@ class AcademicResultDetailView(
             return queryset.filter(
                 test__subject__instructor=
                     user
-            )
+            ).prefetch_related('answers')
 
         if (
             user.role

@@ -26,6 +26,7 @@ from .models import (
     AcademicTestSchedule,
     AcademicTestParticipant,
     AcademicResult,
+    AcademicResultAnswer,
     AcademicTestSection,
 )
 from accounts.models import ApplicantApplication
@@ -2772,3 +2773,23 @@ class AcademicResultSerializer(
                 })
 
         return attrs
+
+
+class AcademicResultAnswerSerializer(serializers.ModelSerializer):
+    """The answer/key snapshot recorded when the instructor saved the scan."""
+
+    class Meta:
+        model = AcademicResultAnswer
+        fields = [
+            'question', 'question_order', 'selected_answer', 'correct_answer',
+            'is_correct', 'detection_status', 'confidence',
+        ]
+        read_only_fields = fields
+
+
+class AcademicResultDetailSerializer(AcademicResultSerializer):
+    answers = AcademicResultAnswerSerializer(many=True, read_only=True)
+
+    class Meta(AcademicResultSerializer.Meta):
+        fields = [*AcademicResultSerializer.Meta.fields, 'answers']
+        read_only_fields = [*AcademicResultSerializer.Meta.read_only_fields, 'answers']

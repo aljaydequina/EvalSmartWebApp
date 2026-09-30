@@ -1,4 +1,5 @@
 import math
+from itertools import product
 from io import BytesIO
 
 import cv2
@@ -23,10 +24,11 @@ from .omr import (
     ANSWER_LABELS,
     ANSWER_BUBBLE_OFFSETS_PT,
     ANSWER_BUBBLE_RADIUS_PT,
+    ANSWER_LAYOUT_LEFT_PT,
+    ANSWER_LAYOUT_RIGHT_PT,
     _answer_page_layout,
     _answer_separator_positions,
     _draw_answer_block_headers,
-    _draw_question_answer_row,
     _pt_to_px,
     total_omr_pages,
 )
@@ -60,6 +62,98 @@ ACADEMIC_MIN_MARK_MARGIN = 0.12
 ACADEMIC_MIN_MEDIAN_DROP = 28.0
 ACADEMIC_MIN_MEAN_DROP = 22.0
 ACADEMIC_MIN_DARK_RATIO = 0.16
+
+# Keep academic answer sheets on a stable grid instead of changing the bubble
+# geometry aggressively when the number of questions changes. The previous
+# 50-item sheet used 13 rows per column and was reliable in camera testing.
+# Reusing that geometry for shorter academic exams means Q1-Q30 are printed
+# and scanned at the same coordinates they would occupy on the proven
+# 50-item layout. Regular exams and Board Exam Practice both use this helper.
+ACADEMIC_STABLE_ROWS = 13
+ACADEMIC_MAX_COLUMNS = 4
+ACADEMIC_STABLE_ROW_SPACING_PT = 30.0
+
+
+def _academic_answer_page_layout(page_question_count):
+    """Return stable academic-only OMR geometry.
+
+    Up to 52 items use the same 13-row grid as the known-good 50-item paper:
+      1-13  -> first column
+      14-26 -> second column
+      27-39 -> third column
+      40-52 -> fourth column
+
+    Longer pages keep four fixed columns and reduce vertical row spacing only
+    when necessary. This helper is intentionally separate from admission OMR
+    so OSAS paper geometry is not changed.
+    """
+    count = max(0, min(int(page_question_count or 0), OMR_ITEMS_PER_PAGE))
+    if count == 0:
+        return [], 0, ACADEMIC_STABLE_ROW_SPACING_PT
+
+    max_offset = max(ANSWER_BUBBLE_OFFSETS_PT)
+    min_base = ANSWER_LAYOUT_LEFT_PT
+    max_base = PAGE_WIDTH_PT - ANSWER_LAYOUT_RIGHT_PT - max_offset
+    full_spacing = (max_base - min_base) / (ACADEMIC_MAX_COLUMNS - 1)
+    full_positions = [
+        min_base + (index * full_spacing)
+        for index in range(ACADEMIC_MAX_COLUMNS)
+    ]
+
+    if count <= ACADEMIC_STABLE_ROWS * ACADEMIC_MAX_COLUMNS:
+        rows_per_column = ACADEMIC_STABLE_ROWS
+        active_columns = max(1, math.ceil(count / rows_per_column))
+        row_spacing = ACADEMIC_STABLE_ROW_SPACING_PT
+    else:
+        active_columns = ACADEMIC_MAX_COLUMNS
+        rows_per_column = math.ceil(count / active_columns)
+        usable_height = 388.0
+        row_spacing = min(
+            ACADEMIC_STABLE_ROW_SPACING_PT,
+            usable_height / max(1, rows_per_column - 1),
+        )
+
+    return full_positions[:active_columns], rows_per_column, row_spacing
+
+
+def _draw_academic_question_answer_row(
+    pdf,
+    question,
+    local_index,
+    page_question_count,
+):
+    base_positions, rows_per_column, row_spacing = (
+        _academic_answer_page_layout(page_question_count)
+    )
+    if not base_positions or rows_per_column <= 0:
+        return
+
+    column = local_index // rows_per_column
+    row = local_index % rows_per_column
+    if column >= len(base_positions):
+        return
+
+    base_x = base_positions[column]
+    y = ANSWER_START_Y_PT - (row * row_spacing)
+
+    pdf.setFillColor(black)
+    pdf.setStrokeColor(black)
+    pdf.setLineWidth(0.7)
+    pdf.setFont('Helvetica-Bold', 6.4)
+    pdf.drawRightString(
+        base_x + 27,
+        y - 2.1,
+        f'{question.order}.',
+    )
+
+    for offset in ANSWER_BUBBLE_OFFSETS_PT:
+        pdf.circle(
+            base_x + offset,
+            y,
+            ANSWER_BUBBLE_RADIUS_PT,
+            stroke=1,
+            fill=0,
+        )
 
 
 def _academic_bubble_metrics(gray, x_pt, y_pt, radius_pt):
@@ -160,8 +254,77 @@ def _academic_bubble_metrics(gray, x_pt, y_pt, radius_pt):
     }
 
 
-def _academic_answer_metrics(gray, local_index, page_question_count):
-    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+def _academic_circle_centers(gray):
+    """Locate printed bubbles independently of how many answers are shaded."""
+    radius_px = ANSWER_BUBBLE_RADIUS_PT * OMR_CANONICAL_WIDTH / PAGE_WIDTH_PT
+    _, top = _pt_to_px(0, ANSWER_START_Y_PT + ANSWER_BUBBLE_RADIUS_PT * 2)
+    _, bottom = _pt_to_px(0, ANSWER_START_Y_PT - 388.0 - ANSWER_BUBBLE_RADIUS_PT * 2)
+    top = max(0, top)
+    bottom = min(gray.shape[0], bottom)
+    binary = cv2.adaptiveThreshold(
+        gray[top:bottom], 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV, 41, 10,
+    )
+    contours, _ = cv2.findContours(binary, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    candidates = []
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        perimeter = cv2.arcLength(contour, True)
+        if area < math.pi * (radius_px * 0.62) ** 2 or perimeter <= 0:
+            continue
+        _, _, width, height = cv2.boundingRect(contour)
+        if not 0.72 <= width / float(height) <= 1.38:
+            continue
+        if 4 * math.pi * area / (perimeter * perimeter) < 0.65:
+            continue
+        (cx, cy), radius = cv2.minEnclosingCircle(contour)
+        if radius_px * 0.65 <= radius <= radius_px * 1.45:
+            candidates.append((area, cx, cy + top))
+
+    # Inner and outer contours of an empty circle describe the same bubble.
+    centers = []
+    for _, cx, cy in sorted(candidates, reverse=True):
+        if all(math.hypot(cx - x, cy - y) > radius_px * 0.8 for x, y in centers):
+            centers.append((cx, cy))
+    return np.asarray(centers, dtype=np.float32).reshape(-1, 2)
+
+
+def _academic_aligned_center(bubble_centers, x_pt, y_pt):
+    if bubble_centers is None or len(bubble_centers) == 0:
+        return None
+    expected = np.asarray(_pt_to_px(x_pt, y_pt), dtype=np.float32)
+    distances = np.sum((bubble_centers - expected) ** 2, axis=1)
+    index = int(np.argmin(distances))
+    search_radius = (
+        ANSWER_BUBBLE_RADIUS_PT * OMR_CANONICAL_WIDTH / PAGE_WIDTH_PT * 1.35
+    )
+    if distances[index] > search_radius ** 2:
+        return None
+    return bubble_centers[index]
+
+
+def _academic_layout_support(bubble_centers, page_question_count, layout_fn):
+    bases, rows, spacing = layout_fn(page_question_count)
+    matched = 0
+    for index in range(page_question_count):
+        base_x = bases[index // rows]
+        y = ANSWER_START_Y_PT - (index % rows) * spacing
+        for offset in ANSWER_BUBBLE_OFFSETS_PT:
+            if _academic_aligned_center(bubble_centers, base_x + offset, y) is not None:
+                matched += 1
+    total = page_question_count * len(ANSWER_LABELS)
+    return matched, matched / max(1, total)
+
+
+def _academic_answer_metrics(
+    gray,
+    local_index,
+    page_question_count,
+    *,
+    layout_fn=_academic_answer_page_layout,
+    bubble_centers=None,
+):
+    base_positions, rows_per_column, row_spacing = layout_fn(
         page_question_count
     )
     if not base_positions or rows_per_column <= 0:
@@ -177,6 +340,13 @@ def _academic_answer_metrics(gray, local_index, page_question_count):
 
     metrics = []
     for offset in ANSWER_BUBBLE_OFFSETS_PT:
+        x_pt, y_pt = base_x + offset, y
+        center = _academic_aligned_center(bubble_centers, x_pt, y_pt)
+        if center is not None:
+            # Use the circle's actual centre after page registration. A small
+            # local paper bend must not move our sampling onto its dark outline.
+            x_pt = float(center[0]) * PAGE_WIDTH_PT / OMR_CANONICAL_WIDTH
+            y_pt = PAGE_HEIGHT_PT - float(center[1]) * PAGE_HEIGHT_PT / OMR_CANONICAL_HEIGHT
         candidates = []
         for dx_pt, dy_pt in (
             (0, 0),
@@ -188,8 +358,8 @@ def _academic_answer_metrics(gray, local_index, page_question_count):
             candidates.append(
                 _academic_bubble_metrics(
                     gray,
-                    base_x + offset + dx_pt,
-                    y + dy_pt,
+                    x_pt + dx_pt,
+                    y_pt + dy_pt,
                     ANSWER_BUBBLE_RADIUS_PT,
                 )
             )
@@ -207,7 +377,13 @@ def _academic_answer_metrics(gray, local_index, page_question_count):
     return metrics
 
 
-def _academic_page_thresholds(gray, page_question_count):
+def _academic_page_thresholds(
+    gray,
+    page_question_count,
+    *,
+    layout_fn=_academic_answer_page_layout,
+    bubble_centers=None,
+):
     """Estimate a blank/noise ceiling from this exact camera image."""
     all_scores = []
 
@@ -216,6 +392,8 @@ def _academic_page_thresholds(gray, page_question_count):
             gray,
             local_index,
             page_question_count,
+            layout_fn=layout_fn,
+            bubble_centers=bubble_centers,
         )
         all_scores.extend(item['score'] for item in metrics)
 
@@ -264,11 +442,15 @@ def _read_academic_answer(
     page_question_count,
     *,
     thresholds=None,
+    layout_fn=_academic_answer_page_layout,
+    bubble_centers=None,
 ):
     metrics = _academic_answer_metrics(
         gray,
         local_index,
         page_question_count,
+        layout_fn=layout_fn,
+        bubble_centers=bubble_centers,
     )
     scores = [item['score'] for item in metrics]
 
@@ -361,6 +543,101 @@ def _read_academic_answer(
         },
         'mark_threshold': round(mark_threshold, 3),
     }
+
+def _scan_academic_layout_candidate(
+    gray,
+    page_questions,
+    *,
+    layout_name,
+    layout_fn,
+    bubble_centers=None,
+):
+    """Classify answers after the printed circles have identified the grid."""
+    page_question_count = len(page_questions)
+    thresholds = _academic_page_thresholds(
+        gray,
+        page_question_count,
+        layout_fn=layout_fn,
+        bubble_centers=bubble_centers,
+    )
+
+    detected_rows = []
+    ok_count = 0
+    unclear_count = 0
+    multiple_count = 0
+
+    for local_index, question in enumerate(page_questions):
+        detected = _read_academic_answer(
+            gray,
+            local_index,
+            page_question_count,
+            thresholds=thresholds,
+            layout_fn=layout_fn,
+            bubble_centers=bubble_centers,
+        )
+        detected_rows.append(detected)
+
+        status = detected['status']
+        if status == 'OK':
+            ok_count += 1
+        elif status == 'MULTIPLE':
+            multiple_count += 1
+        elif status == 'UNCLEAR':
+            unclear_count += 1
+
+    return {
+        'layout_name': layout_name,
+        'layout_fn': layout_fn,
+        'thresholds': thresholds,
+        'rows': detected_rows,
+        'ok_count': ok_count,
+        'unclear_count': unclear_count,
+        'multiple_count': multiple_count,
+    }
+
+
+def _choose_academic_layout(gray, page_questions):
+    """Choose and align the grid using printed circles, independent of answers."""
+    page_question_count = len(page_questions)
+
+    stable_geometry = _academic_answer_page_layout(page_question_count)
+    legacy_geometry = _answer_page_layout(page_question_count)
+
+    bubble_centers = _academic_circle_centers(gray)
+    stable_matches, stable_support = _academic_layout_support(
+        bubble_centers, page_question_count, _academic_answer_page_layout,
+    )
+    layout_name = 'STABLE_50_GRID'
+    layout_fn = _academic_answer_page_layout
+    matches, support = stable_matches, stable_support
+
+    if stable_geometry != legacy_geometry:
+        legacy_matches, legacy_support = _academic_layout_support(
+            bubble_centers, page_question_count, _answer_page_layout,
+        )
+        if legacy_support > stable_support:
+            layout_name, layout_fn = 'LEGACY_RESPONSIVE', _answer_page_layout
+            matches, support = legacy_matches, legacy_support
+        if support >= 0.60 and abs(legacy_support - stable_support) < 0.02:
+            raise AcademicOMRScanError(
+                'The printed answer layout is unclear. Flatten the paper and retake the photo in focus.',
+                code='ANSWER_LAYOUT_UNCLEAR',
+            )
+
+    if support < 0.60:
+        raise AcademicOMRScanError(
+            'The answer circles are not aligned clearly enough. Flatten the paper and keep all four corner marks visible.',
+            code='ANSWER_GRID_NOT_ALIGNED',
+        )
+
+    candidate = _scan_academic_layout_candidate(
+        gray, page_questions, layout_name=layout_name, layout_fn=layout_fn,
+        bubble_centers=bubble_centers,
+    )
+    candidate['matched_bubbles'] = matches
+    candidate['grid_support'] = support
+    return candidate
+
 
 def _student_name(student):
     full_name = (
@@ -470,7 +747,7 @@ def _draw_inline_section_breaks(
     whitespace immediately above the first question of a section, matching
     the old OSAS-style visual break while preserving scanner coordinates.
     """
-    base_positions, rows_per_column, row_spacing = _answer_page_layout(
+    base_positions, rows_per_column, row_spacing = _academic_answer_page_layout(
         len(page_questions)
     )
     if not base_positions or rows_per_column <= 0:
@@ -504,7 +781,13 @@ def _draw_inline_section_breaks(
         if row == 0:
             label_y = ANSWER_START_Y_PT + 25.0
         else:
-            label_y = question_y + min(8.0, max(5.5, row_spacing * 0.38))
+            label_y = question_y + min(13.0, max(10.5, row_spacing * 0.43))
+            # Dense pages need a lower baseline to keep the title clear of
+            # the previous row's bubble centres and printed outlines.
+            label_y = min(
+                label_y,
+                question_y + row_spacing - ANSWER_BUBBLE_RADIUS_PT - 5.8 - 2.0,
+            )
 
         title = _short_text(_section_title(question).upper(), 22)
 
@@ -684,12 +967,12 @@ def _draw_academic_page(
         accent=accent,
     )
 
-    base_positions, _, _ = _answer_page_layout(len(page_questions))
+    base_positions, _, _ = _academic_answer_page_layout(len(page_questions))
     for base_x in base_positions:
         _draw_answer_block_headers(pdf, base_x)
 
     for local_index, question in enumerate(page_questions):
-        _draw_question_answer_row(
+        _draw_academic_question_answer_row(
             pdf,
             question,
             local_index,
@@ -756,10 +1039,9 @@ def _find_registration_centers(image):
     height, width = gray.shape[:2]
     min_side = min(width, height)
 
-    # In a camera frame the paper does not need to touch the image edges.
-    # Select the small square that is closest to each IMAGE corner; the
-    # printed registration marks are always farther outward than the QR and
-    # answer bubbles.
+    # A marker must be a solid quadrilateral, and the four selected squares
+    # must have the sizes predicted by their shared page geometry. Selecting
+    # each corner independently can accidentally pick a square on the desk.
     expected = {
         'tl': (0.0, 0.0),
         'tr': (1.0, 0.0),
@@ -787,6 +1069,14 @@ def _find_registration_centers(image):
         if size_ratio < 0.006 or size_ratio > 0.055:
             continue
 
+        polygon = cv2.approxPolyDP(
+            contour, 0.035 * cv2.arcLength(contour, True), True,
+        )
+        if len(polygon) != 4 or not cv2.isContourConvex(polygon):
+            continue
+        if area / float(w * h) < 0.55:
+            continue
+
         cx = x + (w / 2.0)
         cy = y + (h / 2.0)
         nx = cx / width
@@ -796,7 +1086,7 @@ def _find_registration_centers(image):
         if not near_corner:
             continue
 
-        candidates.append((cx, cy, nx, ny))
+        candidates.append((cx, cy, nx, ny, area))
 
     if len(candidates) < 4:
         raise AcademicOMRScanError(
@@ -804,40 +1094,58 @@ def _find_registration_centers(image):
             code='REGISTRATION_MARKS_NOT_FOUND',
         )
 
-    selected = {}
-    used = set()
-
-    for key, target in expected.items():
-        ranked = []
-        for index, candidate in enumerate(candidates):
-            if index in used:
-                continue
-            _, _, nx, ny = candidate
-            distance = math.hypot(nx - target[0], ny - target[1])
-            ranked.append((distance, index, candidate))
-
-        if not ranked:
+    groups = {}
+    for key in ('tl', 'tr', 'br', 'bl'):
+        tx, ty = expected[key]
+        groups[key] = sorted(
+            (candidate for candidate in candidates
+             if (candidate[2] >= 0.5) == bool(tx)
+             and (candidate[3] >= 0.5) == bool(ty)),
+            key=lambda candidate: math.hypot(candidate[2] - tx, candidate[3] - ty),
+        )[:6]
+        if not groups[key]:
             raise AcademicOMRScanError(
                 'One or more corner markers are outside the camera frame.',
                 code='REGISTRATION_MARKS_INCOMPLETE',
             )
 
-        distance, index, candidate = min(ranked, key=lambda item: item[0])
-        if distance > 0.52:
-            raise AcademicOMRScanError(
-                'The paper is not aligned clearly enough. Keep all four corner markers visible.',
-                code='REGISTRATION_MARKS_INCOMPLETE',
-            )
+    marker_area_ratio = REG_MARK_SIZE_PT ** 2 / (
+        (REG_RIGHT_X_PT - REG_LEFT_X_PT) * (REG_TOP_Y_PT - REG_BOTTOM_Y_PT)
+    )
+    best_points = None
+    best_cost = float('inf')
+    for group in product(*(groups[key] for key in ('tl', 'tr', 'br', 'bl'))):
+        points = np.float32([[candidate[0], candidate[1]] for candidate in group])
+        if not cv2.isContourConvex(points.reshape(-1, 1, 2)):
+            continue
+        if cv2.contourArea(points) < width * height * 0.15:
+            continue
 
-        used.add(index)
-        selected[key] = candidate
+        ratios = []
+        for index, candidate in enumerate(group):
+            side_a = points[(index + 1) % 4] - points[index]
+            side_b = points[(index - 1) % 4] - points[index]
+            expected_area = abs(float(side_a[0] * side_b[1] - side_a[1] * side_b[0])) * marker_area_ratio
+            ratios.append(candidate[4] / max(1.0, expected_area))
+        if min(ratios) < 0.45 or max(ratios) > 2.2:
+            continue
 
-    return np.float32([
-        [selected['tl'][0], selected['tl'][1]],
-        [selected['tr'][0], selected['tr'][1]],
-        [selected['br'][0], selected['br'][1]],
-        [selected['bl'][0], selected['bl'][1]],
-    ])
+        size_cost = sum(abs(math.log(ratio)) for ratio in ratios) / 4
+        top_edge = float(np.linalg.norm(points[1] - points[0]))
+        bottom_edge = float(np.linalg.norm(points[2] - points[3]))
+        left_edge = float(np.linalg.norm(points[3] - points[0]))
+        right_edge = float(np.linalg.norm(points[2] - points[1]))
+        shape_cost = abs(math.log(top_edge / bottom_edge)) + abs(math.log(left_edge / right_edge))
+        cost = size_cost + shape_cost * 0.25
+        if cost < best_cost:
+            best_points, best_cost = points, cost
+
+    if best_points is None:
+        raise AcademicOMRScanError(
+            'The four corner markers do not form a clear answer sheet. Keep the full paper visible and retake the scan.',
+            code='REGISTRATION_MARKS_INCOMPLETE',
+        )
+    return best_points
 
 
 def _warp_to_canonical(image):
@@ -939,21 +1247,16 @@ def scan_academic_omr_page(image_bytes, *, questions):
     issues = []
     page_score = 0
 
-    # Calibrate against blank/noise characteristics of this exact photo before
-    # classifying individual bubbles. This reduces false positives caused by
-    # shadows, printer darkness, and camera exposure differences.
-    thresholds = _academic_page_thresholds(
-        gray,
-        len(page_questions),
-    )
+    # New papers use the stable 50-item grid. During rollout, instructors may
+    # still have already-printed shorter papers that used the older responsive
+    # geometry. Detect which grid actually matches the photographed sheet so a
+    # 30-item legacy print does not become BLANK simply because the backend was
+    # updated after it was printed.
+    layout_candidate = _choose_academic_layout(gray, page_questions)
+    thresholds = layout_candidate['thresholds']
 
     for local_index, question in enumerate(page_questions):
-        detected = _read_academic_answer(
-            gray,
-            local_index,
-            len(page_questions),
-            thresholds=thresholds,
-        )
+        detected = layout_candidate['rows'][local_index]
         is_correct = (
             detected['status'] == 'OK'
             and detected['selected_answer'] == question.correct_answer
@@ -995,8 +1298,14 @@ def scan_academic_omr_page(image_bytes, *, questions):
         'answers': answers,
         'issues': issues,
         'detection': {
+            'layout': layout_candidate['layout_name'],
+            'matched_bubbles': layout_candidate['matched_bubbles'],
+            'grid_support': round(layout_candidate['grid_support'], 3),
             'mark_threshold': round(thresholds['mark_threshold'], 3),
             'unclear_threshold': round(thresholds['unclear_threshold'], 3),
+            'ok_count': layout_candidate['ok_count'],
+            'unclear_count': layout_candidate['unclear_count'],
+            'multiple_count': layout_candidate['multiple_count'],
         },
     }
 
