@@ -612,16 +612,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient:
-            const LinearGradient(
-          begin: Alignment.topLeft,
-          end:
-              Alignment.bottomRight,
-          colors: [
-            AppColors.adminPrimary,
-            Color(0xFF7A001F),
-          ],
-        ),
+        color: AppColors.adminPrimary,
         borderRadius:
             BorderRadius.circular(
           18,
@@ -629,37 +620,28 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -26,
-            top: -42,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration:
-                  BoxDecoration(
-                shape:
-                    BoxShape.circle,
-                color: Colors.white
-                    .withValues(
-                  alpha: 0.055,
-                ),
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.20,
+              child: Image.asset(
+                'assets/images/enverga_login_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) =>
+                    const SizedBox.shrink(),
               ),
             ),
           ),
-
-          Positioned(
-            right: 72,
-            bottom: -66,
-            child: Container(
-              width: 130,
-              height: 130,
-              decoration:
-                  BoxDecoration(
-                shape:
-                    BoxShape.circle,
-                color: Colors.white
-                    .withValues(
-                  alpha: 0.035,
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.adminPrimary,
+                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.48, 1],
                 ),
               ),
             ),
