@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -20,7 +21,6 @@ class StandardizedAdmissionScannerScreen extends StatefulWidget {
 
 class _StandardizedAdmissionScannerScreenState
     extends State<StandardizedAdmissionScannerScreen> {
-  final ImagePicker _picker = ImagePicker();
   CameraDevice _preferredCameraDevice = CameraDevice.rear;
 
   bool _loadingExams = true;
@@ -289,18 +289,16 @@ class _StandardizedAdmissionScannerScreenState
       return;
     }
 
-    final image = await _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 95,
-      preferredCameraDevice: _preferredCameraDevice,
-    );
-
-    if (image == null) return;
-
+    if (_scanning) return;
     setState(() => _scanning = true);
-
     try {
-      final bytes = await image.readAsBytes();
+      final bytes = await captureGuidedPaper(context, token: widget.token,
+        mode: 'standardized', pageNumber: pageToScan, templateCode: _templateCode,
+        front: _preferredCameraDevice == CameraDevice.front);
+      if (bytes == null || !mounted) {
+        if (mounted) setState(() => _scanning = false);
+        return;
+      }
       final response = await AuthService.scanAdmissionStandardizedOmrPage(
         widget.token,
         examId: examId,
@@ -308,9 +306,7 @@ class _StandardizedAdmissionScannerScreenState
         applicantId: applicantId,
         pageNumber: pageToScan,
         imageBytes: bytes,
-        filename: image.name.isEmpty
-            ? 'standardized_page_$pageToScan.jpg'
-            : image.name,
+        filename: 'standardized_page_$pageToScan.jpg',
         templateCode: _templateCode,
       );
 

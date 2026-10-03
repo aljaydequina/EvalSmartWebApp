@@ -90,6 +90,7 @@ from .student_views import (
 )
 
 from .scanner_views import (
+    CameraCaptureCheckView,
     AdmissionScannerContextView,
     AdmissionOMRScanView,
     AdmissionStandardizedOMRScanView,
@@ -100,6 +101,8 @@ from .scanner_views import (
 
 
 urlpatterns = [
+    path('omr/capture-check/', CameraCaptureCheckView.as_view(),
+         name='camera-capture-check'),
     # =========================================================
     # =========================================================
     # ADMISSION

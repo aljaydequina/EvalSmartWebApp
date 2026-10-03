@@ -1,11 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:convert';
-import 'dart:html' as html;
-import 'dart:typed_data';
-import 'dart:ui_web' as ui_web;
-
 import 'package:flutter/material.dart';
+import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/screens/admission/standardized_score_review.dart';
@@ -26,25 +22,10 @@ class StandardizedWebcamScannerScreen extends StatefulWidget {
 
 class _StandardizedWebcamScannerScreenState
     extends State<StandardizedWebcamScannerScreen> {
-  late final String _cameraViewType;
-  late final html.VideoElement _videoElement;
-
-  html.MediaStream? _cameraStream;
-
-  bool _checkingCamera = true;
-  bool _cameraReady = false;
-  bool _cameraDialogOpen = false;
   bool _loadingExams = true;
   bool _loadingSchedules = false;
   bool _loadingContext = false;
   bool _scanning = false;
-
-  String? _cameraError;
-  String? _cameraLabel;
-
-  List<html.MediaDeviceInfo> _availableCameras = [];
-  String? _selectedCameraDeviceId;
-  int _cameraRequestId = 0;
 
   List<dynamic> _exams = [];
   List<dynamic> _schedules = [];
@@ -60,35 +41,7 @@ class _StandardizedWebcamScannerScreenState
   @override
   void initState() {
     super.initState();
-
-    _cameraViewType =
-        'evalsmart-external-camera-${DateTime.now().microsecondsSinceEpoch}';
-
-    _videoElement = html.VideoElement()
-      ..autoplay = true
-      ..muted = true
-      ..setAttribute('playsinline', 'true')
-      ..style.width = '100%'
-      ..style.height = '100%'
-      ..style.objectFit = 'contain'
-      ..style.backgroundColor = '#111111';
-
-    ui_web.platformViewRegistry.registerViewFactory(
-      _cameraViewType,
-      (int viewId) => _videoElement,
-    );
-
     _loadExams();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeExternalCamera();
-    });
-  }
-
-  @override
-  void dispose() {
-    _stopCamera();
-    super.dispose();
   }
 
   Future<void> _loadExams() async {
@@ -286,310 +239,14 @@ class _StandardizedWebcamScannerScreenState
     );
   }
 
-  Future<void> _initializeExternalCamera({String? preferredDeviceId}) async {
-    final requestId = ++_cameraRequestId;
-    final requestedDeviceId = preferredDeviceId ?? _selectedCameraDeviceId;
-
-    // Fully release the previous USB camera before reopening it.
-    // Insta360 devices can freeze when Chrome closes and immediately reopens
-    // the same camera stream.
-    _stopCamera();
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-
-    if (!mounted || requestId != _cameraRequestId) return;
-
-    setState(() {
-      _checkingCamera = true;
-      _cameraReady = false;
-      _cameraError = null;
-      _cameraLabel = null;
-    });
-
-    try {
-      final mediaDevices = html.window.navigator.mediaDevices;
-
-      if (mediaDevices == null) {
-        throw StateError(
-          'Camera access is not supported by this browser.',
-        );
-      }
-
-      // Enumerate first. Do not open a temporary permission stream and then
-      // immediately stop/reopen it because some Insta360 cameras freeze when
-      // initialized twice in quick succession.
-      final devices = await mediaDevices.enumerateDevices();
-      final List<html.MediaDeviceInfo> videoInputs = devices
-          .where((device) => device.kind == 'videoinput')
-          .cast<html.MediaDeviceInfo>()
-          .toList(growable: false);
-
-      if (videoInputs.isEmpty) {
-        throw StateError(
-          'No camera was detected. Connect the Insta360 camera and press Retry.',
-        );
-      }
-
-      html.MediaDeviceInfo? selectedCamera;
-
-      // Keep the manually selected camera if it is still connected.
-      if (requestedDeviceId != null) {
-        for (final device in videoInputs) {
-          if (device.deviceId == requestedDeviceId) {
-            selectedCamera = device;
-            break;
-          }
-        }
-      }
-
-      // Prefer the physical Insta360 camera, never its Virtual Camera source.
-      if (selectedCamera == null) {
-        for (final device in videoInputs) {
-          final label = (device.label ?? '').toLowerCase();
-          if (label.contains('insta360') && !label.contains('virtual')) {
-            selectedCamera = device;
-            break;
-          }
-        }
-      }
-
-      // Otherwise prefer another physical external/document camera.
-      if (selectedCamera == null) {
-        for (final device in videoInputs) {
-          if (_looksLikeExternalCamera(device.label)) {
-            selectedCamera = device;
-            break;
-          }
-        }
-      }
-
-      // Fall back to the browser's first available camera.
-      final activeCamera = selectedCamera ?? videoInputs.first;
-
-      if (!mounted || requestId != _cameraRequestId) return;
-
-      setState(() {
-        _availableCameras = videoInputs;
-        _selectedCameraDeviceId = activeCamera.deviceId;
-      });
-
-      // Lower preview load for Insta360. OMR needs a clear still frame, not
-      // high-frame-rate video, so 720p at 10-15 FPS is much more stable.
-      final stream = await mediaDevices.getUserMedia({
-        'video': {
-          'deviceId': {'exact': activeCamera.deviceId},
-          'width': {'ideal': 1280},
-          'height': {'ideal': 720},
-          'frameRate': {
-            'ideal': 10,
-            'max': 15,
-          },
-        },
-        'audio': false,
-      });
-
-      if (!mounted || requestId != _cameraRequestId) {
-        for (final track in stream.getTracks()) {
-          track.stop();
-        }
-        return;
-      }
-
-      _cameraStream = stream;
-      _videoElement.srcObject = stream;
-      await _videoElement.play();
-
-      // Give the browser time to receive a real frame before marking the
-      // preview as ready. This avoids showing a black/frozen frame as ready.
-      for (var attempt = 0; attempt < 20; attempt++) {
-        if (_videoElement.videoWidth > 0 && _videoElement.videoHeight > 0) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-
-      if (_videoElement.videoWidth <= 0 || _videoElement.videoHeight <= 0) {
-        throw StateError(
-          'The camera opened but no video frame was received. Close Insta360 Link Controller or other apps using the camera, then press Retry.',
-        );
-      }
-
-      // Refresh camera names after permission has been granted. The stream is
-      // kept open; this does not restart the Insta360 camera.
-      final refreshedDevices = await mediaDevices.enumerateDevices();
-      final List<html.MediaDeviceInfo> refreshedVideoInputs = refreshedDevices
-          .where((device) => device.kind == 'videoinput')
-          .cast<html.MediaDeviceInfo>()
-          .toList(growable: false);
-
-      html.MediaDeviceInfo activeCameraInfo = activeCamera;
-      for (final device in refreshedVideoInputs) {
-        if (device.deviceId == activeCamera.deviceId) {
-          activeCameraInfo = device;
-          break;
-        }
-      }
-
-      for (final track in stream.getVideoTracks()) {
-        track.onEnded.listen((_) {
-          if (!mounted || requestId != _cameraRequestId) return;
-          setState(() {
-            _cameraReady = false;
-            _cameraError =
-                'The selected camera stopped or was disconnected. Choose another camera or press Retry.';
-          });
-          _showCameraNotConnectedDialog();
-        });
-      }
-
-      final detectedCameraLabel = (activeCameraInfo.label ?? '').trim();
-      final currentList = refreshedVideoInputs.isEmpty
-          ? videoInputs
-          : refreshedVideoInputs;
-      final selectedIndex = currentList.indexWhere(
-        (device) => device.deviceId == activeCamera.deviceId,
-      );
-
-      if (!mounted || requestId != _cameraRequestId) return;
-
-      setState(() {
-        _availableCameras = currentList;
-        _checkingCamera = false;
-        _cameraReady = true;
-        _cameraError = null;
-        _cameraLabel = detectedCameraLabel.isEmpty
-            ? 'Camera ${selectedIndex < 0 ? 1 : selectedIndex + 1}'
-            : detectedCameraLabel;
-      });
-    } catch (e) {
-      if (!mounted || requestId != _cameraRequestId) return;
-
-      _stopCamera();
-      final error = _cameraErrorText(e);
-      setState(() {
-        _checkingCamera = false;
-        _cameraReady = false;
-        _cameraError = error;
-      });
-
-      _showCameraNotConnectedDialog();
-    }
-  }
-
-  Future<void> _selectCamera(String? deviceId) async {
-    if (deviceId == null || deviceId == _selectedCameraDeviceId) return;
-
-    setState(() => _selectedCameraDeviceId = deviceId);
-    await _initializeExternalCamera(preferredDeviceId: deviceId);
-  }
-
-  String _cameraOptionLabel(html.MediaDeviceInfo device, int index) {
-    final label = (device.label ?? '').trim();
-    if (label.isEmpty) return 'Camera ${index + 1}';
-
-    final lower = label.toLowerCase();
-    if (lower.contains('insta360') && !lower.contains('virtual')) {
-      return '$label • Recommended';
-    }
-    if (lower.contains('virtual')) {
-      return '$label • Virtual';
-    }
-    return label;
-  }
-
-  bool _looksLikeIntegratedCamera(String? label) {
-    final value = (label ?? '').toLowerCase();
-
-    return value.contains('integrated') ||
-        value.contains('built-in') ||
-        value.contains('builtin') ||
-        value.contains('facetime') ||
-        value.contains('front camera') ||
-        value.contains('laptop camera');
-  }
-
-  bool _looksLikeExternalCamera(String? label) {
-    final value = (label ?? '').toLowerCase();
-
-    if (_looksLikeIntegratedCamera(value) || value.contains('virtual')) {
-      return false;
-    }
-
-    return value.contains('insta360') ||
-        value.contains('usb') ||
-        value.contains('external') ||
-        value.contains('webcam') ||
-        value.contains('logitech') ||
-        value.contains('a4tech') ||
-        value.contains('rapoo') ||
-        value.contains('document camera') ||
-        value.contains('c270') ||
-        value.contains('c920') ||
-        value.contains('hd pro');
-  }
-
-  void _stopCamera() {
-    final stream = _cameraStream;
-    if (stream != null) {
-      for (final track in stream.getTracks()) {
-        track.stop();
-      }
-    }
-
-    _cameraStream = null;
-    _videoElement.srcObject = null;
-  }
-
-  Future<Uint8List> _captureCurrentFrame() async {
-    if (!_cameraReady) {
-      throw StateError(
-        'No camera is connected.',
-      );
-    }
-
-    final width = _videoElement.videoWidth;
-    final height = _videoElement.videoHeight;
-
-    if (width <= 0 || height <= 0) {
-      throw StateError(
-        'The camera is connected but the video is not ready yet. Please try again.',
-      );
-    }
-
-    final canvas = html.CanvasElement(
-      width: width,
-      height: height,
-    );
-
-    canvas.context2D.drawImageScaled(
-      _videoElement,
-      0,
-      0,
-      width,
-      height,
-    );
-
-    final dataUrl = canvas.toDataUrl(
-      'image/jpeg',
-      0.95,
-    );
-
-    final commaIndex = dataUrl.indexOf(',');
-    if (commaIndex < 0) {
-      throw StateError('Failed to capture the answer sheet image.');
-    }
-
-    return base64Decode(dataUrl.substring(commaIndex + 1));
-  }
 
   Future<void> _scanSelectedPage() async {
+    if (_scanning) return;
     final examId = _selectedExamId;
     final scheduleId = _selectedScheduleId;
     final applicantId = _selectedApplicantId;
-
-    if (!_cameraReady) {
-      _showCameraNotConnectedDialog();
-      return;
-    }
+    final pageNumber = _selectedPage;
+    final templateCode = _templateCode;
 
     if (examId == null || scheduleId == null) {
       _showMessage(
@@ -618,23 +275,28 @@ class _StandardizedWebcamScannerScreenState
     setState(() => _scanning = true);
 
     try {
-      final bytes = await _captureCurrentFrame();
+      final bytes = await captureGuidedPaper(context, token: widget.token,
+        mode: 'standardized', pageNumber: pageNumber, templateCode: templateCode);
+      if (bytes == null || !mounted) {
+        if (mounted) setState(() => _scanning = false);
+        return;
+      }
 
       final response = await AuthService.scanAdmissionStandardizedOmrPage(
         widget.token,
         examId: examId,
         scheduleId: scheduleId,
         applicantId: applicantId,
-        pageNumber: _selectedPage,
+        pageNumber: pageNumber,
         imageBytes: bytes,
-        filename: 'standardized_page_$_selectedPage.jpg',
-        templateCode: _templateCode,
+        filename: 'standardized_page_$pageNumber.jpg',
+        templateCode: templateCode,
       );
 
       if (!mounted) return;
 
       setState(() {
-        _scannedPages[_selectedPage] = response;
+        _scannedPages[pageNumber] = response;
         _scanning = false;
       });
 
@@ -643,12 +305,12 @@ class _StandardizedWebcamScannerScreenState
 
       if (issues.isEmpty) {
         _showMessage(
-          'Page $_selectedPage scanned successfully'
+          'Page $pageNumber scanned successfully'
           '${match == null ? '.' : ' (template match ${(match * 100).toStringAsFixed(0)}%).'}',
         );
       } else {
         _showMessage(
-          'Page $_selectedPage scanned with ${issues.length} item(s) to review.',
+          'Page $pageNumber scanned with ${issues.length} item(s) to review.',
           isError: true,
         );
       }
@@ -659,65 +321,6 @@ class _StandardizedWebcamScannerScreenState
     }
   }
 
-  Future<void> _showCameraNotConnectedDialog() async {
-    if (!mounted || _cameraDialogOpen) return;
-
-    _cameraDialogOpen = true;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Row(
-            children: [
-              Icon(
-                Icons.videocam_off_outlined,
-                color: AppColors.adminPrimary,
-              ),
-              SizedBox(width: 10),
-              Text(
-                'Camera Not Connected',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.adminText,
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            _cameraError ??
-                'Connect or select a camera to continue.',
-            style: const TextStyle(
-              color: AppColors.adminTextMuted,
-              height: 1.45,
-            ),
-          ),
-          actions: [
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                Future.microtask(_initializeExternalCamera);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.adminPrimary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-              ),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
-            ),
-          ],
-        );
-      },
-    );
-
-    _cameraDialogOpen = false;
-  }
 
   Future<void> _reviewScannedPage(int pageNumber) async {
     final scan = _scannedPages[pageNumber];
@@ -976,231 +579,19 @@ class _StandardizedWebcamScannerScreenState
     );
   }
 
-  Widget _buildCameraCard() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Camera',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.adminText,
-                  ),
-                ),
-              ),
-              _cameraStatusChip(),
-            ],
-          ),
-          if (_availableCameras.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _availableCameras.any(
-                      (camera) => camera.deviceId == _selectedCameraDeviceId,
-                    )
-                        ? _selectedCameraDeviceId
-                        : null,
-                    decoration: InputDecoration(
-                      labelText: 'Camera Source',
-                      prefixIcon: const Icon(Icons.videocam_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 11,
-                      ),
-                    ),
-                    isExpanded: true,
-                    items: _availableCameras.asMap().entries.map((entry) {
-                      final camera = entry.value;
-                      return DropdownMenuItem<String>(
-                        value: camera.deviceId,
-                        child: Text(
-                          _cameraOptionLabel(camera, entry.key),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: _checkingCamera || _scanning
-                        ? null
-                        : _selectCamera,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: 'Refresh camera list',
-                  child: IconButton.outlined(
-                    onPressed: _checkingCamera || _scanning
-                        ? null
-                        : () => _initializeExternalCamera(),
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'External USB or document cameras are preferred for OMR, but you can choose any detected camera.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.adminTextMuted,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: AspectRatio(
-              aspectRatio: 4 / 3,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ColoredBox(color: Color(0xFF111111)),
-                  if (_cameraReady)
-                    HtmlElementView(viewType: _cameraViewType)
-                  else
-                    _cameraPlaceholder(),
-                  if (_cameraReady)
-                    const IgnorePointer(
-                      child: _PortraitPaperGuide(),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(
-                _cameraReady
-                    ? Icons.videocam_outlined
-                    : Icons.videocam_off_outlined,
-                size: 17,
-                color: _cameraReady
-                    ? const Color(0xFF15803D)
-                    : AppColors.adminTextMuted,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  _cameraReady
-                      ? (_cameraLabel ?? 'Selected Camera')
-                      : (_cameraError ??
-                          'No camera is currently connected.'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.adminTextMuted,
-                  ),
-                ),
-              ),
-              if (!_cameraReady && !_checkingCamera)
-                TextButton.icon(
-                  onPressed: () => _initializeExternalCamera(),
-                  icon: const Icon(Icons.refresh_rounded, size: 17),
-                  label: const Text('Retry'),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildCameraCard() => Container(
+    width: double.infinity, padding: const EdgeInsets.all(18),
+    decoration: _cardDecoration(),
+    child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Portrait Auto-Capture', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      SizedBox(height: 8),
+      Text('Select the applicant and page below, then open the live camera. '
+        'Keep all paper edges visible and hold steady. The camera checks the '
+        'standardized template before capture. Review is still required before saving.'),
+    ]),
+  );
 
-  Widget _cameraStatusChip() {
-    final connected = _cameraReady;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: _checkingCamera
-            ? const Color(0xFFF3F4F6)
-            : connected
-                ? const Color(0xFFE7F7EC)
-                : const Color(0xFFFFECEC),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_checkingCamera)
-            const SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            Icon(
-              connected ? Icons.circle : Icons.circle_outlined,
-              size: 10,
-              color: connected
-                  ? const Color(0xFF15803D)
-                  : const Color(0xFFB42318),
-            ),
-          const SizedBox(width: 6),
-          Text(
-            _checkingCamera
-                ? 'Checking'
-                : connected
-                    ? 'Connected'
-                    : 'Not Connected',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: connected
-                  ? const Color(0xFF166534)
-                  : AppColors.adminTextMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cameraPlaceholder() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_checkingCamera)
-              const CircularProgressIndicator(color: Colors.white)
-            else
-              const Icon(
-                Icons.videocam_off_outlined,
-                size: 48,
-                color: Colors.white70,
-              ),
-            const SizedBox(height: 14),
-            Text(
-              _checkingCamera
-                  ? 'Checking camera...'
-                  : 'Connect or select a camera to continue.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _cameraStatusChip() => const Chip(label: Text('Auto-capture'));
 
   Widget _buildControlCard() {
     return Container(
@@ -1346,7 +737,7 @@ class _StandardizedWebcamScannerScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton.icon(
-              onPressed: _scanning || !_cameraReady || !_selectedProgramHasSections
+              onPressed: _scanning || !_selectedProgramHasSections
                   ? null
                   : _scanSelectedPage,
               style: ElevatedButton.styleFrom(
@@ -1612,25 +1003,6 @@ class _StandardizedWebcamScannerScreenState
     return applicant['email']?.toString() ?? 'Applicant';
   }
 
-  String _cameraErrorText(Object error) {
-    final value = error.toString();
-    final lower = value.toLowerCase();
-
-    if (lower.contains('notallowed') ||
-        lower.contains('permission') ||
-        lower.contains('denied')) {
-      return 'Camera permission was denied. Allow camera access in the browser, then press Retry.';
-    }
-
-    if (lower.contains('notfound') || lower.contains('devicesnotfound')) {
-      return 'No camera was detected. Connect a camera and press Retry.';
-    }
-
-    return value
-        .replaceFirst('Bad state: ', '')
-        .replaceFirst('StateError: ', '')
-        .replaceFirst('Exception: ', '');
-  }
 
   String _cleanError(Object error) {
     return error
@@ -1669,127 +1041,4 @@ class _StandardizedWebcamScannerScreenState
   }
 }
 
-class _PortraitPaperGuide extends StatelessWidget {
-  const _PortraitPaperGuide();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const paperAspectRatio = 1200 / 1650;
-        final guideHeight = constraints.maxHeight * 0.86;
-        final guideWidth = guideHeight * paperAspectRatio;
-        final left = (constraints.maxWidth - guideWidth) / 2;
-        final top = (constraints.maxHeight - guideHeight) / 2;
-
-        return Stack(
-          children: [
-            // Dim only the area outside the portrait paper guide.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: top,
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.18),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: top + guideHeight,
-              bottom: 0,
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.18),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              top: top,
-              width: left,
-              height: guideHeight,
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.18),
-              ),
-            ),
-            Positioned(
-              left: left + guideWidth,
-              right: 0,
-              top: top,
-              height: guideHeight,
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.18),
-              ),
-            ),
-            Positioned(
-              left: left,
-              top: top,
-              width: guideWidth,
-              height: guideHeight,
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.92),
-                    width: 2.2,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            Positioned(
-              left: left,
-              top: top + 10,
-              width: guideWidth,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.58),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    'PORTRAIT',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.9,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: left + 12,
-              right: constraints.maxWidth - (left + guideWidth) + 12,
-              bottom: constraints.maxHeight - (top + guideHeight) + 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.58),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'Keep all 4 corners visible',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
 

@@ -1,6 +1,8 @@
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework import permissions
+from rest_framework.throttling import UserRateThrottle
 
 from accounts.permissions import IsOSASOrAdmin
 from accounts.models import ApplicantApplication
@@ -42,6 +44,43 @@ def _uploaded_scan_is_image(image_file):
         return filename.endswith(('.jpg', '.jpeg', '.png', '.webp'))
 
     return False
+
+
+class CaptureCheckThrottle(UserRateThrottle):
+    scope = 'camera_capture'
+    rate = '90/min'
+
+
+class CameraCaptureCheckView(APIView):
+    """A preview check only; personalized ownership is rechecked at final scan."""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [CaptureCheckThrottle]
+
+    def post(self, request):
+        mode = request.data.get('mode')
+        roles = {'academic': {'INSTRUCTOR'}, 'standardized': {'OSAS', 'ADMIN'}}
+        if mode not in roles:
+            return Response({'error': 'Invalid capture mode.'}, status=400)
+        if request.user.role not in roles[mode]:
+            return Response({'error': 'You cannot use this scanner.'}, status=403)
+        image = request.FILES.get('image')
+        if image is None or not _uploaded_scan_is_image(image):
+            return Response({'error': 'A camera preview image is required.'}, status=400)
+        if image.size > 3 * 1024 * 1024:
+            return Response({'error': 'The preview must be 3 MB or smaller.'}, status=400)
+        from .capture_readiness import check_capture
+        try:
+            data = check_capture(
+                image.read(), mode=mode,
+                page_number=request.data.get('page_number', 1),
+                template_code=request.data.get('template_code', 'DAT_L2_FORM_C'),
+            )
+            return Response(data)
+        except (ValueError, TypeError) as exc:
+            return Response({'error': str(exc)}, status=400)
+        except Exception:
+            return Response({'ready': False, 'message': 'Show a clear, complete page.',
+                             'code': 'PREVIEW_PROCESSING_FAILED'})
 
 
 class AdmissionScannerContextView(APIView):
@@ -423,7 +462,6 @@ class AdmissionStandardizedOMRScanView(APIView):
 # =========================================================
 
 from django.db import transaction
-from rest_framework import permissions
 
 from accounts.models import User
 from subjects.models import Enrollment

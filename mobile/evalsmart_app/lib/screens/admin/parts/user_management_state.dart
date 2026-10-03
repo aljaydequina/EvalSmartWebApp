@@ -1,6 +1,19 @@
 part of '../user_management.dart';
 
 class _UserManagementState extends State<UserManagement> {
+  String? _studentNumberError(String value) {
+    final number = value.trim().toUpperCase();
+    if (number.isEmpty) {
+      return 'Enter the official student number issued by the school.';
+    }
+    if (number.length > 20 ||
+        !RegExp(r'^[ABCT][0-9]{2}-[0-9]+$').hasMatch(number)) {
+      return 'Use A/B/C/T + two-digit entry year + hyphen + numeric ID '
+          '(example: A23-36156; maximum 20 characters).';
+    }
+    return null;
+  }
+
   List<Map<String, dynamic>> users = [];
   List<Map<String, dynamic>> filteredUsers = [];
   List<dynamic> departments = [];
@@ -938,6 +951,7 @@ class _UserManagementState extends State<UserManagement> {
     final studentNumberController = TextEditingController();
     int? selectedDepartmentId;
     bool saving = false;
+    bool studentNumberSubmitted = false;
 
     final firstName = (user['first_name'] ?? '').toString().trim();
     final lastName = (user['last_name'] ?? '').toString().trim();
@@ -1012,10 +1026,27 @@ class _UserManagementState extends State<UserManagement> {
                         textCapitalization: TextCapitalization.characters,
                         onChanged: (_) => setDialogState(() {}),
                         decoration: _inputDecoration(
-                          label: 'Student Number',
+                          label: 'Official Student Number',
                           icon: Icons.badge_outlined,
                         ).copyWith(
                           hintText: 'Example: A23-36156',
+                          helperText: 'Enter the number issued by the school.',
+                          errorText: studentNumberSubmitted || studentNumber.isNotEmpty
+                              ? _studentNumberError(studentNumber)
+                              : null,
+                          errorMaxLines: 4,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'A = first-semester entry; B = second-semester entry; '
+                        'C = summer entry; T = transferee.\n'
+                        '23 means entry year 2023. Copy the assigned digits '
+                        'after the hyphen exactly, including leading zeros.',
+                        style: TextStyle(
+                          color: AppColors.adminTextMuted,
+                          fontSize: 12,
+                          height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -1119,11 +1150,13 @@ class _UserManagementState extends State<UserManagement> {
                               .trim()
                               .toUpperCase();
 
-                          if (number.isEmpty || selectedDepartmentId == null) {
+                          final numberError = _studentNumberError(number);
+                          setDialogState(() => studentNumberSubmitted = true);
+                          if (numberError != null || selectedDepartmentId == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Enter the student number and select a department.',
+                                  numberError ?? 'Select a department.',
                                 ),
                                 backgroundColor: AppColors.adminDanger,
                               ),

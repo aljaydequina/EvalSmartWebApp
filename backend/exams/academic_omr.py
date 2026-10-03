@@ -1032,7 +1032,10 @@ def _find_registration_centers(image):
 
     contours, _ = cv2.findContours(
         binary,
-        cv2.RETR_EXTERNAL,
+        # A dark desk can form an outer contour around the entire white page.
+        # Keep its nested marker contours, then apply the same strict four-mark
+        # shape/size/geometry checks below; the enclosing desk is not a marker.
+        cv2.RETR_LIST,
         cv2.CHAIN_APPROX_SIMPLE,
     )
 
@@ -1148,8 +1151,9 @@ def _find_registration_centers(image):
     return best_points
 
 
-def _warp_to_canonical(image):
-    source = _find_registration_centers(image)
+def _warp_to_canonical(image, source=None):
+    if source is None:
+        source = _find_registration_centers(image)
 
     marker_half = REG_MARK_SIZE_PT / 2.0
     tl = _pt_to_px(REG_LEFT_X_PT + marker_half, REG_TOP_Y_PT + marker_half)
@@ -1171,7 +1175,25 @@ def _warp_to_canonical(image):
 
 def _decode_qr(image):
     detector = cv2.QRCodeDetector()
-    data, points, _ = detector.detectAndDecode(image)
+    # A QR in the opposite corner means the page is upside down. Do not use
+    # that alignment for answers even when the QR itself remains readable.
+    height, width = image.shape[:2]
+    roi = image[:int(height * 0.28), int(width * 0.60):]
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    variants = [
+        roi, gray,
+        cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC),
+        cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray),
+    ]
+    data = ''
+    for variant in variants:
+        padded = cv2.copyMakeBorder(
+            variant, 32, 32, 32, 32, cv2.BORDER_CONSTANT,
+            value=(255, 255, 255) if variant.ndim == 3 else 255,
+        )
+        data, _, _ = detector.detectAndDecode(padded)
+        if data:
+            break
 
     if not data:
         raise AcademicOMRScanError(
@@ -1203,6 +1225,61 @@ def _decode_qr(image):
     }
 
 
+def _registered_academic_image(image):
+    """Find all four real markers and an upright QR, never guess alignment."""
+    marker_error = None
+    qr_error = None
+    for turns in range(4):
+        rotated = np.ascontiguousarray(np.rot90(image, turns))
+        views = [(rotated, 0, 0)]
+        try:
+            _find_registration_centers(rotated)
+        except AcademicOMRScanError as exc:
+            marker_error = marker_error or exc
+            # Search relative to an off-centre paper boundary. The four-square
+            # shape, size and shared geometry requirements remain unchanged.
+            try:
+                from .standardized_omr import _paper_mask
+                mask = _paper_mask(rotated)
+                # Marker geometry, not proximity to the camera's edges, is
+                # authoritative for academic sheets. A wider webcam frame
+                # can place a perfectly complete paper far from its centre.
+                x, y, w, h = cv2.boundingRect(cv2.findNonZero(mask))
+                margin = max(12, int(min(w, h) * 0.025))
+                right = min(rotated.shape[1], x + w + margin)
+                bottom = min(rotated.shape[0], y + h + margin)
+                x, y = max(0, x - margin), max(0, y - margin)
+                views = [(rotated[y:bottom, x:right], x, y)]
+            except Exception:
+                continue
+        for view, offset_x, offset_y in views:
+            try:
+                source = _find_registration_centers(view)
+                warped = _warp_to_canonical(view, source)
+                qr = _decode_qr(warped)
+                full_source = source + np.float32([offset_x, offset_y])
+                normalized = full_source / np.float32([
+                    rotated.shape[1], rotated.shape[0],
+                ])
+                return warped, qr, normalized
+            except AcademicOMRScanError as exc:
+                if exc.code.startswith('QR'):
+                    qr_error = exc
+                else:
+                    marker_error = marker_error or exc
+    raise qr_error or marker_error or AcademicOMRScanError(
+        'Keep the QR and all four corner marks visible.',
+        code='REGISTRATION_MARKS_NOT_FOUND',
+    )
+
+
+def _academic_focus_score(warped):
+    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+    roi = gray[int(gray.shape[0] * 0.26):int(gray.shape[0] * 0.91)]
+    roi = cv2.resize(roi, (900, int(roi.shape[0] * 900 / roi.shape[1])))
+    return float(cv2.Laplacian(roi, cv2.CV_64F).var())
+
+
 def scan_academic_omr_page(image_bytes, *, questions):
     questions = list(questions)
     expected_total_pages = total_omr_pages(len(questions))
@@ -1221,8 +1298,12 @@ def scan_academic_omr_page(image_bytes, *, questions):
             code='INVALID_IMAGE',
         )
 
-    warped = _warp_to_canonical(image)
-    qr = _decode_qr(warped)
+    warped, qr, _ = _registered_academic_image(image)
+    if _academic_focus_score(warped) < 28.0:
+        raise AcademicOMRScanError(
+            'The answer area is too blurry. Hold steady and focus on the paper.',
+            code='ACADEMIC_IMAGE_BLURRY',
+        )
 
     if qr['total_pages'] != expected_total_pages:
         raise AcademicOMRScanError(
@@ -1319,5 +1400,5 @@ def decode_academic_paper_qr(image_bytes):
             code='INVALID_IMAGE',
         )
 
-    warped = _warp_to_canonical(image)
-    return _decode_qr(warped)
+    _, qr, _ = _registered_academic_image(image)
+    return qr

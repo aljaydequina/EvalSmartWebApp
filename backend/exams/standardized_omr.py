@@ -954,6 +954,40 @@ def _scan_focus_score(gray):
     return float(cv2.Laplacian(resized, cv2.CV_64F).var())
 
 
+def _registered_standardized_image(image, template):
+    """Try physical rotation without weakening the existing template guards."""
+    best = None
+    last_error = None
+    for turns in range(4):
+        rotated = np.ascontiguousarray(np.rot90(image, turns))
+        try:
+            source = _detect_page_quad(rotated)
+            warped = _warp_document(rotated)
+            gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+            focus = _scan_focus_score(gray)
+            if focus < MIN_FOCUS_SCORE:
+                last_error = StandardizedOMRScanError(
+                    'The answer area is blurry. Hold steady and focus on the paper.',
+                    code='STANDARDIZED_IMAGE_BLURRY',
+                )
+                continue
+            centres = _detect_bubble_centres(gray)
+            detected, matches = _detect_standardized_page(centres, template)
+            candidate = (warped, gray, centres, detected, matches, focus,
+                         source / np.float32([rotated.shape[1], rotated.shape[0]]))
+            if best is None or matches[detected] > best[4][best[3]]:
+                best = candidate
+            if matches[detected] >= MIN_TEMPLATE_MATCH:
+                return candidate
+        except StandardizedOMRScanError as exc:
+            last_error = exc
+    if best is not None:
+        return best
+    raise last_error or StandardizedOMRScanError(
+        'Keep all four paper corners visible.', code='DOCUMENT_NOT_FOUND',
+    )
+
+
 def scan_standardized_omr_page(
     image_bytes,
     *,
@@ -984,10 +1018,9 @@ def scan_standardized_omr_page(
             code='INVALID_IMAGE',
         )
 
-    warped = _warp_document(image)
-    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
-
-    focus_score = _scan_focus_score(gray)
+    warped, gray, centres, detected_page, page_matches, focus_score, _ = (
+        _registered_standardized_image(image, template)
+    )
     if focus_score < MIN_FOCUS_SCORE:
         raise StandardizedOMRScanError(
             (
@@ -998,12 +1031,6 @@ def scan_standardized_omr_page(
             code='STANDARDIZED_IMAGE_BLURRY',
         )
 
-    centres = _detect_bubble_centres(gray)
-
-    detected_page, page_matches = _detect_standardized_page(
-        centres,
-        template,
-    )
     detected_match = page_matches.get(detected_page, 0.0)
     requested_match = page_matches.get(page_number, 0.0)
 

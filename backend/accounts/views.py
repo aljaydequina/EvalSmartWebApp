@@ -90,7 +90,23 @@ from .activity import (
 
 
 def _normalize_student_number(value):
-    return (value or '').strip().upper()
+    return value.strip().upper() if isinstance(value, str) else ''
+
+
+def _student_number_error(student_number):
+    if not student_number:
+        return 'Enter the official student number issued by the school.'
+    # The school assigns the numeric suffix. Preserve its leading zeros and
+    # length; the existing database field supports up to 20 characters total.
+    if len(student_number) > 20 or not re.fullmatch(
+        r'[ABCT][0-9]{2}-[0-9]+', student_number,
+    ):
+        return (
+            'Use A, B, C, or T, followed by the two-digit entry year, '
+            'a hyphen, and the school-assigned numeric ID '
+            '(example: A23-36156; maximum 20 characters).'
+        )
+    return None
 
 
 def _student_school_email(student_number):
@@ -681,22 +697,10 @@ class AdminConvertApplicantToStudentView(APIView):
             request.data.get('student_number')
         )
 
-        if not student_number:
+        student_number_error = _student_number_error(student_number)
+        if student_number_error:
             return Response(
-                {'error': 'Student number is required.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Keep this permissive because MSEUF may use more than one prefix.
-        # Known examples such as A23-36156 are accepted.
-        if not re.fullmatch(r'[A-Z0-9-]{5,20}', student_number):
-            return Response(
-                {
-                    'error': (
-                        'Student number may only contain letters, numbers, '
-                        'and hyphens.'
-                    )
-                },
+                {'error': student_number_error},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

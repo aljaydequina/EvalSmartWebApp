@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
@@ -21,10 +22,9 @@ class InstructorAcademicScannerScreen extends StatefulWidget {
 
 class _InstructorAcademicScannerScreenState
     extends State<InstructorAcademicScannerScreen> {
-  final ImagePicker _picker = ImagePicker();
-
   CameraDevice _preferredCameraDevice = CameraDevice.rear;
 
+  bool _capturing = false;
   bool _scanning = false;
   bool _saving = false;
   bool _loadingExams = true;
@@ -38,7 +38,7 @@ class _InstructorAcademicScannerScreenState
   final Map<int, Map<String, dynamic>> _scannedPages = {};
   Map<String, dynamic>? _lastScan;
 
-  bool get _busy => _scanning || _saving;
+  bool get _busy => _capturing || _scanning || _saving;
 
   bool get _allPagesScanned {
     if (_activePaperToken == null || _expectedPages <= 0) {
@@ -102,37 +102,26 @@ class _InstructorAcademicScannerScreenState
   Future<void> _captureAndScan() async {
     if (_busy) return;
 
-    XFile? image;
-
+    Uint8List? imageBytes;
+    setState(() => _capturing = true);
     try {
-      image = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 100,
-        maxWidth: 3000,
-        maxHeight: 4200,
-        preferredCameraDevice: _preferredCameraDevice,
-      );
+      imageBytes = await captureGuidedPaper(context,
+        token: widget.token, mode: 'academic',
+        front: _preferredCameraDevice == CameraDevice.front);
     } catch (e) {
-      _showMessage(
-        'Unable to open the camera. ${_cleanError(e)}',
-        isError: true,
-      );
+      _showMessage('Unable to open the camera. ${_cleanError(e)}', isError: true);
       return;
+    } finally {
+      if (mounted) setState(() => _capturing = false);
     }
-
-    if (image == null || !mounted) {
-      return;
-    }
-
+    if (imageBytes == null || !mounted) return;
     setState(() => _scanning = true);
-
     try {
-      final Uint8List imageBytes = await image.readAsBytes();
 
       final scan = await InstructorService.scanAcademicOmr(
         token: widget.token,
         imageBytes: imageBytes,
-        filename: image.name.isEmpty ? 'academic_omr_scan.jpg' : image.name,
+        filename: 'academic_omr_scan.jpg',
         expectedTestId: _selectedExamId == 0 ? null : _selectedExamId,
       );
 
@@ -737,7 +726,7 @@ class _InstructorAcademicScannerScreenState
                 _scanning
                     ? 'Processing Scan...'
                     : _activePaperToken == null
-                        ? 'Open Camera & Scan'
+                        ? 'Open Auto-Capture'
                         : 'Capture Next / Retake Page',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
