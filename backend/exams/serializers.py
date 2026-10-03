@@ -1474,6 +1474,8 @@ class AcademicTestSectionSerializer(
     question_count = (
         serializers.SerializerMethodField()
     )
+    start_item = serializers.SerializerMethodField()
+    end_item = serializers.SerializerMethodField()
 
     class Meta:
         model = AcademicTestSection
@@ -1485,12 +1487,16 @@ class AcademicTestSectionSerializer(
             'instructions',
             'order',
             'question_count',
+            'start_item',
+            'end_item',
         ]
 
         read_only_fields = [
             'id',
             'test',
             'question_count',
+            'start_item',
+            'end_item',
         ]
 
     def get_question_count(
@@ -1498,6 +1504,24 @@ class AcademicTestSectionSerializer(
         obj,
     ):
         return obj.questions.count()
+
+    @staticmethod
+    def _orders(obj):
+        cached = getattr(obj, '_serialized_question_orders', None)
+        if cached is None:
+            cached = list(
+                obj.questions.order_by('order', 'id').values_list('order', flat=True)
+            )
+            obj._serialized_question_orders = cached
+        return cached
+
+    def get_start_item(self, obj):
+        orders = self._orders(obj)
+        return orders[0] if orders else None
+
+    def get_end_item(self, obj):
+        orders = self._orders(obj)
+        return orders[-1] if orders else None
     
 # =========================================================
 # ACADEMIC TEST

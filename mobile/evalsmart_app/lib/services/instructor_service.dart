@@ -111,7 +111,6 @@ class InstructorService {
     );
   }
 
-
   // =========================================================
   // CREATE OWN SUBJECT
   // =========================================================
@@ -125,9 +124,7 @@ class InstructorService {
     required String scheduleEndTime,
   }) async {
     final response = await http.post(
-      Uri.parse(
-        '$baseUrl/subjects/',
-      ),
+      Uri.parse('$baseUrl/subjects/'),
       headers: _headers(token),
       body: jsonEncode({
         'code': code.trim().toUpperCase(),
@@ -138,21 +135,11 @@ class InstructorService {
       }),
     );
 
-    if (
-      response.statusCode == 200 ||
-      response.statusCode == 201
-    ) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
-    throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to create subject.',
-      ),
-    );
+    throw Exception(_getErrorMessage(response, 'Failed to create subject.'));
   }
 
   // =========================================================
@@ -309,7 +296,8 @@ class InstructorService {
     required int testId,
     required String title,
     required String instructions,
-    required int order,
+    required int startItem,
+    required int endItem,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/exams/academic/tests/$testId/sections/'),
@@ -320,7 +308,9 @@ class InstructorService {
       body: jsonEncode({
         'title': title,
         'instructions': instructions,
-        'order': order,
+        'order': startItem,
+        'start_item': startItem,
+        'end_item': endItem,
       }),
     );
 
@@ -336,7 +326,8 @@ class InstructorService {
     required int sectionId,
     required String title,
     required String instructions,
-    required int order,
+    required int startItem,
+    required int endItem,
   }) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/exams/academic/sections/$sectionId/'),
@@ -347,7 +338,9 @@ class InstructorService {
       body: jsonEncode({
         'title': title,
         'instructions': instructions,
-        'order': order,
+        'order': startItem,
+        'start_item': startItem,
+        'end_item': endItem,
       }),
     );
 
@@ -408,9 +401,7 @@ class InstructorService {
     required int subjectId,
   }) async {
     final response = await http.get(
-      Uri.parse(
-        '$baseUrl/exams/academic/subjects/$subjectId/question-bank/',
-      ),
+      Uri.parse('$baseUrl/exams/academic/subjects/$subjectId/question-bank/'),
       headers: _headers(token),
     );
 
@@ -439,9 +430,7 @@ class InstructorService {
     String rationale = '',
   }) async {
     final response = await http.post(
-      Uri.parse(
-        '$baseUrl/exams/academic/subjects/$subjectId/question-bank/',
-      ),
+      Uri.parse('$baseUrl/exams/academic/subjects/$subjectId/question-bank/'),
       headers: _headers(token),
       body: jsonEncode({
         'question_text': questionText,
@@ -463,9 +452,7 @@ class InstructorService {
       return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
-    throw Exception(
-      _getErrorMessage(response, 'Failed to save the question.'),
-    );
+    throw Exception(_getErrorMessage(response, 'Failed to save the question.'));
   }
 
   static Future<Map<String, dynamic>> updateQuestionBankItem({
@@ -799,16 +786,11 @@ class InstructorService {
     );
 
     if (response.statusCode == 200) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
     throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to load Bloom taxonomy blueprint.',
-      ),
+      _getErrorMessage(response, 'Failed to load Bloom taxonomy blueprint.'),
     );
   }
 
@@ -826,28 +808,38 @@ class InstructorService {
         'bloom-blueprint/',
       ),
       headers: _headers(token),
-      body: jsonEncode({
-        'targets': targets,
-      }),
+      body: jsonEncode({'targets': targets}),
     );
 
     if (response.statusCode == 200) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
     throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to save Bloom taxonomy blueprint.',
-      ),
+      _getErrorMessage(response, 'Failed to save Bloom taxonomy blueprint.'),
     );
   }
 
   // =========================================================
   // CREATE QUESTION
   // =========================================================
+
+  static Future<Map<String, dynamic>> refreshBloomLabels({
+    required String token,
+    required int testId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/exams/academic/tests/$testId/bloom-blueprint/'),
+      headers: _headers(token),
+      body: jsonEncode({'action': 'reclassify'}),
+    );
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(response.body));
+    }
+    throw Exception(
+      _getErrorMessage(response, 'Failed to refresh Bloom labels.'),
+    );
+  }
 
   static Future<Map<String, dynamic>> createQuestion({
     required String token,
@@ -1415,9 +1407,7 @@ class InstructorService {
         'paper/',
       ),
       headers: _headers(token),
-      body: jsonEncode({
-        if (studentIds != null) 'student_ids': studentIds,
-      }),
+      body: jsonEncode({if (studentIds != null) 'student_ids': studentIds}),
     );
 
     if (response.statusCode == 200) {
@@ -1643,23 +1633,16 @@ class InstructorService {
     required int testId,
   }) async {
     final response = await http.get(
-      Uri.parse(
-        '$baseUrl/exams/academic/tests/$testId/analytics/',
-      ),
+      Uri.parse('$baseUrl/exams/academic/tests/$testId/analytics/'),
       headers: _headers(token),
     );
 
     if (response.statusCode == 200) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
     throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to load academic analytics.',
-      ),
+      _getErrorMessage(response, 'Failed to load academic analytics.'),
     );
   }
 
@@ -1683,11 +1666,7 @@ class InstructorService {
       request.fields['expected_test_id'] = expectedTestId.toString();
     }
     request.files.add(
-      http.MultipartFile.fromBytes(
-        'image',
-        imageBytes,
-        filename: filename,
-      ),
+      http.MultipartFile.fromBytes('image', imageBytes, filename: filename),
     );
 
     final streamed = await request.send();
@@ -1698,10 +1677,7 @@ class InstructorService {
     }
 
     throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to scan academic answer sheet.',
-      ),
+      _getErrorMessage(response, 'Failed to scan academic answer sheet.'),
     );
   }
 
@@ -1728,19 +1704,12 @@ class InstructorService {
     if (response.statusCode == 409) {
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {
-        return {
-          ...Map<String, dynamic>.from(decoded),
-          '_conflict': true,
-        };
+        return {...Map<String, dynamic>.from(decoded), '_conflict': true};
       }
     }
 
     throw Exception(
-      _getErrorMessage(
-        response,
-        'Failed to save academic OMR result.',
-      ),
+      _getErrorMessage(response, 'Failed to save academic OMR result.'),
     );
   }
-
 }

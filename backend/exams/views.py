@@ -100,7 +100,7 @@ from .serializers import (
     AcademicTestSectionSerializer,
 )
 
-from .bloom_classifier import classify_bloom_question
+from .bloom_classifier import CLASSIFIER_VERSION, classify_bloom_question
 
 from .omr import draw_admission_omr_pages
 from .academic_omr import draw_academic_omr_pages
@@ -4325,161 +4325,208 @@ class AcademicUploadQuestionsView(
             ),
         )
 
-class AcademicTestSectionListCreateView(
-    generics.ListCreateAPIView
-):
-    serializer_class = (
-        AcademicTestSectionSerializer
-    )
+def _parse_academic_section_range(data, *, required):
+    start_present = 'start_item' in data
+    end_present = 'end_item' in data
+    if not start_present and not end_present and not required:
+        return None, None, None
+    if not start_present or not end_present:
+        return None, None, 'Both start item and end item are required.'
 
-    permission_classes = [
-        permissions.IsAuthenticated,
+    values = []
+    for label, raw_value in (
+        ('Start item', data.get('start_item')),
+        ('End item', data.get('end_item')),
+    ):
+        if isinstance(raw_value, (bool, float)):
+            return None, None, f'{label} must be a whole number.'
+        text = str(raw_value or '').strip()
+        if not text.isdigit():
+            return None, None, f'{label} must be a whole number.'
+        value = int(text)
+        if value <= 0 or value > 2147483647:
+            return None, None, f'{label} must be between 1 and 2147483647.'
+        values.append(value)
+
+    start_item, end_item = values
+    if end_item < start_item:
+        return None, None, 'End item must be equal to or greater than start item.'
+    return start_item, end_item, None
+
+
+def _academic_section_range_questions(test, start_item, end_item, *, current_section=None):
+    # Lock every item in the exam so two range edits cannot silently overlap.
+    all_questions = list(
+        AcademicQuestion.objects.select_for_update()
+        .filter(test=test)
+        .order_by('order', 'id')
+    )
+    selected = [
+        question for question in all_questions
+        if start_item <= question.order <= end_item
     ]
+    expected = list(range(start_item, end_item + 1))
+    orders = [question.order for question in selected]
+
+    missing = [item for item in expected if item not in orders]
+    duplicate = sorted({item for item in orders if orders.count(item) > 1})
+    if missing or duplicate or len(orders) != len(expected):
+        details = []
+        if missing:
+            details.append('missing ' + ', '.join(f'Q{item}' for item in missing[:12]))
+        if duplicate:
+            details.append('duplicate ' + ', '.join(f'Q{item}' for item in duplicate[:12]))
+        return None, (
+            f'Items {start_item}-{end_item} are not a complete question range'
+            + (f" ({'; '.join(details)})" if details else '')
+            + '. Fix the question numbering first.'
+        )
+
+    current_id = getattr(current_section, 'id', None)
+    conflicts = [
+        question for question in selected
+        if question.section_id is not None and question.section_id != current_id
+    ]
+    if conflicts:
+        items = ', '.join(f'Q{question.order}' for question in conflicts[:12])
+        return None, (
+            f'{items} already belong to another section. '
+            'Edit that section range first; questions were not moved.'
+        )
+
+    return selected, None
+
+
+def _assign_academic_section_questions(section, questions):
+    AcademicQuestion.objects.filter(section=section).update(section=None)
+    AcademicQuestion.objects.filter(
+        pk__in=[question.pk for question in questions]
+    ).update(section=section)
+
+
+class AcademicTestSectionListCreateView(generics.ListCreateAPIView):
+    serializer_class = AcademicTestSectionSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         return (
             AcademicTestSection.objects
             .filter(
-                test_id=self.kwargs['test_id']
+                test_id=self.kwargs['test_id'],
+                test__subject__instructor=self.request.user,
             )
-            .order_by('order')
+            .prefetch_related('questions')
+            .order_by('order', 'id')
         )
 
-    def perform_create(
-        self,
-        serializer,
-    ):
-        test = AcademicTest.objects.get(
-            id=self.kwargs['test_id']
+    def create(self, request, *args, **kwargs):
+        test = _get_instructor_test(request.user, self.kwargs['test_id'])
+        if test is None:
+            return Response({'error': 'Test not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        start_item, end_item, range_error = _parse_academic_section_range(
+            request.data, required=True,
         )
+        if range_error:
+            return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer.save(
-            test=test
-        )
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
-
-class AcademicTestSectionDetailView(
-    generics.RetrieveUpdateDestroyAPIView
-):
-    queryset = (
-        AcademicTestSection.objects.all()
-    )
-
-    serializer_class = (
-        AcademicTestSectionSerializer
-    )
-
-    permission_classes = [
-        permissions.IsAuthenticated,
-    ]
-
-class AssignAcademicQuestionsToSectionView(
-    APIView
-):
-    permission_classes = [
-        permissions.IsAuthenticated,
-    ]
-
-    def post(
-        self,
-        request,
-        section_id,
-    ):
-        try:
-            section = (
-                AcademicTestSection.objects
-                .select_related('test')
-                .get(id=section_id)
+        with transaction.atomic():
+            questions, range_error = _academic_section_range_questions(
+                test, start_item, end_item,
             )
-
-        except AcademicTestSection.DoesNotExist:
-            return Response(
-                {
-                    'error':
-                        'Section not found.'
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        start_item = request.data.get(
-            'start_item'
-        )
-
-        end_item = request.data.get(
-            'end_item'
-        )
-
-        try:
-            start_item = int(start_item)
-            end_item = int(end_item)
-
-        except (TypeError, ValueError):
-            return Response(
-                {
-                    'error':
-                        'Start and end item '
-                        'must be valid numbers.'
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if (
-            start_item <= 0
-            or end_item <= 0
-            or end_item < start_item
-        ):
-            return Response(
-                {
-                    'error':
-                        'Invalid item range.'
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        questions = (
-            AcademicQuestion.objects
-            .filter(
-                test=section.test,
-                order__gte=start_item,
-                order__lte=end_item,
-            )
-        )
-
-        if not questions.exists():
-            return Response(
-                {
-                    'error':
-                        'No questions found '
-                        'in the selected range.'
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        AcademicQuestion.objects.filter(
-            section=section
-        ).update(
-            section=None
-        )
-
-        questions.update(
-            section=section
-        )
+            if range_error:
+                return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
+            section = serializer.save(test=test, order=start_item)
+            _assign_academic_section_questions(section, questions)
 
         return Response(
-            {
-                'message':
-                    'Questions assigned successfully.',
-                'section_id':
-                    section.id,
-                'start_item':
-                    start_item,
-                'end_item':
-                    end_item,
-                'question_count':
-                    questions.count(),
-            },
-            status=status.HTTP_200_OK,
+            self.get_serializer(section).data,
+            status=status.HTTP_201_CREATED,
         )
+
+
+class AcademicTestSectionDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = AcademicTestSectionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            AcademicTestSection.objects
+            .filter(test__subject__instructor=self.request.user)
+            .prefetch_related('questions')
+        )
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        original = self.get_object()
+        start_item, end_item, range_error = _parse_academic_section_range(
+            request.data, required=False,
+        )
+        if range_error:
+            return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            section = AcademicTestSection.objects.select_for_update().get(pk=original.pk)
+            serializer = self.get_serializer(section, data=request.data, partial=partial)
+            serializer.is_valid(raise_exception=True)
+
+            if start_item is not None:
+                questions, range_error = _academic_section_range_questions(
+                    section.test, start_item, end_item, current_section=section,
+                )
+                if range_error:
+                    return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
+                section = serializer.save(order=start_item)
+                _assign_academic_section_questions(section, questions)
+            else:
+                section = serializer.save()
+
+        return Response(self.get_serializer(section).data)
+
+
+class AssignAcademicQuestionsToSectionView(APIView):
+    """Backward-compatible endpoint; the new UI assigns during add/edit."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, section_id):
+        try:
+            original = AcademicTestSection.objects.select_related('test').get(
+                id=section_id,
+                test__subject__instructor=request.user,
+            )
+        except AcademicTestSection.DoesNotExist:
+            return Response({'error': 'Section not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        start_item, end_item, range_error = _parse_academic_section_range(
+            request.data, required=True,
+        )
+        if range_error:
+            return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            section = AcademicTestSection.objects.select_for_update().get(pk=original.pk)
+            questions, range_error = _academic_section_range_questions(
+                section.test, start_item, end_item, current_section=section,
+            )
+            if range_error:
+                return Response({'error': range_error}, status=status.HTTP_400_BAD_REQUEST)
+            section.order = start_item
+            section.save(update_fields=['order'])
+            _assign_academic_section_questions(section, questions)
+
+        return Response({
+            'message': 'Questions assigned successfully.',
+            'section': AcademicTestSectionSerializer(section).data,
+            'section_id': section.id,
+            'start_item': start_item,
+            'end_item': end_item,
+            'question_count': len(questions),
+        }, status=status.HTTP_200_OK)
+
+
 # =========================================================
 # BLOOM'S TAXONOMY BLUEPRINT / TRACKER
 # =========================================================
@@ -4551,7 +4598,7 @@ class AcademicBloomBlueprintView(
                 'actual_count': actual_count,
                 'remaining_count': remaining_count,
                 'is_complete': (
-                    actual_count >= target_count
+                    target_count > 0 and actual_count >= target_count
                 ),
             })
 
@@ -4570,14 +4617,16 @@ class AcademicBloomBlueprintView(
             'test_title': test.title,
             'total_target': total_target,
             'total_actual': total_actual,
-            'remaining_total': max(
-                total_target - total_actual,
-                0,
+            'remaining_total': sum(item['remaining_count'] for item in levels),
+            'matched_target_count': sum(
+                min(item['actual_count'], item['target_count']) for item in levels
             ),
+            'has_targets': total_target > 0,
+            'classifier_version': CLASSIFIER_VERSION,
             'is_complete': (
-                total_actual >= total_target
+                total_target > 0
                 and all(
-                    item['is_complete']
+                    item['remaining_count'] == 0
                     for item in levels
                 )
             ),
@@ -4686,10 +4735,7 @@ class AcademicBloomBlueprintView(
                     ),
                 )
 
-            if isinstance(
-                raw_count,
-                bool,
-            ):
+            if isinstance(raw_count, (bool, float)):
                 return Response(
                     {
                         'targets':
@@ -4724,12 +4770,12 @@ class AcademicBloomBlueprintView(
                     ),
                 )
 
-            if count < 0:
+            if count < 0 or count > 2147483647:
                 return Response(
                     {
                         'targets':
                             f'Target for {level} '
-                            f'cannot be negative.'
+                            f'must be between 0 and 2147483647.'
                     },
                     status=(
                         status
@@ -4759,6 +4805,36 @@ class AcademicBloomBlueprintView(
             self._build_tracker(test),
             status=status.HTTP_200_OK,
         )
+
+
+    def post(self, request, test_id):
+        """Explicit refresh: change Bloom metadata, never questions or grades."""
+        test = _get_instructor_test(request.user, test_id)
+        if test is None:
+            return Response({'error': 'Test not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if request.data.get('action') != 'reclassify':
+            return Response({'error': 'Choose the reclassify action.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            questions = list(test.questions.select_for_update().order_by('order', 'id'))
+            changed = []
+            for question in questions:
+                suggestion = classify_bloom_question(question.question_text)
+                if (question.bloom_level, question.bloom_confidence) != (
+                    suggestion['level'], suggestion['confidence']
+                ):
+                    question.bloom_level = suggestion['level']
+                    question.bloom_confidence = suggestion['confidence']
+                    changed.append(question)
+            if changed:
+                AcademicQuestion.objects.bulk_update(changed, ['bloom_level', 'bloom_confidence'])
+
+        return Response({
+            'tracker': self._build_tracker(test),
+            'questions': AcademicQuestionSerializer(questions, many=True).data,
+            'updated_count': len(changed),
+            'message': 'Automatic labels refreshed. Review them against your learning objectives.',
+        }, status=status.HTTP_200_OK)
 
 
 # =========================================================
