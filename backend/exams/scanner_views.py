@@ -478,7 +478,7 @@ from .models import (
     AcademicResultAnswer,
     AcademicQuestion,
 )
-from .serializers import AcademicResultSerializer
+from .serializers import AcademicResultSerializer, AcademicResultDetailSerializer
 
 
 def _academic_section_payload(test, questions):
@@ -977,7 +977,7 @@ class AcademicOMRSaveResultView(APIView):
                     if created
                     else 'Academic result replaced successfully.'
                 ),
-                'result': AcademicResultSerializer(result).data,
+                'result': AcademicResultDetailSerializer(result).data,
                 'paper_token': str(paper.paper_token),
                 'saved_answer_count': len(answer_rows),
             },

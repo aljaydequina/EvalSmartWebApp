@@ -6,14 +6,12 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import '../results/academic_answer_review.dart';
 
 class InstructorAcademicScannerScreen extends StatefulWidget {
   final String token;
 
-  const InstructorAcademicScannerScreen({
-    super.key,
-    required this.token,
-  });
+  const InstructorAcademicScannerScreen({super.key, required this.token});
 
   @override
   State<InstructorAcademicScannerScreen> createState() =>
@@ -62,7 +60,9 @@ class _InstructorAcademicScannerScreenState
 
   Future<void> _loadExamOptions() async {
     try {
-      final subjects = await InstructorService.getMySubjects(token: widget.token);
+      final subjects = await InstructorService.getMySubjects(
+        token: widget.token,
+      );
       final tests = <Map<String, dynamic>>[];
 
       for (final subject in subjects) {
@@ -81,8 +81,10 @@ class _InstructorAcademicScannerScreenState
       }
 
       tests.sort((a, b) {
-        final aLabel = '${a['subject_code'] ?? ''} ${a['title'] ?? ''}'.toLowerCase();
-        final bLabel = '${b['subject_code'] ?? ''} ${b['title'] ?? ''}'.toLowerCase();
+        final aLabel = '${a['subject_code'] ?? ''} ${a['title'] ?? ''}'
+            .toLowerCase();
+        final bLabel = '${b['subject_code'] ?? ''} ${b['title'] ?? ''}'
+            .toLowerCase();
         return aLabel.compareTo(bLabel);
       });
 
@@ -105,11 +107,17 @@ class _InstructorAcademicScannerScreenState
     Uint8List? imageBytes;
     setState(() => _capturing = true);
     try {
-      imageBytes = await captureGuidedPaper(context,
-        token: widget.token, mode: 'academic',
-        front: _preferredCameraDevice == CameraDevice.front);
+      imageBytes = await captureGuidedPaper(
+        context,
+        token: widget.token,
+        mode: 'academic',
+        front: _preferredCameraDevice == CameraDevice.front,
+      );
     } catch (e) {
-      _showMessage('Unable to open the camera. ${_cleanError(e)}', isError: true);
+      _showMessage(
+        'Unable to open the camera. ${_cleanError(e)}',
+        isError: true,
+      );
       return;
     } finally {
       if (mounted) setState(() => _capturing = false);
@@ -117,7 +125,6 @@ class _InstructorAcademicScannerScreenState
     if (imageBytes == null || !mounted) return;
     setState(() => _scanning = true);
     try {
-
       final scan = await InstructorService.scanAcademicOmr(
         token: widget.token,
         imageBytes: imageBytes,
@@ -225,17 +232,13 @@ class _InstructorAcademicScannerScreenState
     try {
       final pages = <Map<String, dynamic>>[];
 
-      for (var pageNumber = 1;
-          pageNumber <= _expectedPages;
-          pageNumber++) {
+      for (var pageNumber = 1; pageNumber <= _expectedPages; pageNumber++) {
         final scan = _scannedPages[pageNumber];
         if (scan == null) continue;
 
         pages.add({
           'page_number': pageNumber,
-          'answers': List<dynamic>.from(
-            (scan['answers'] as List?) ?? const [],
-          ),
+          'answers': List<dynamic>.from((scan['answers'] as List?) ?? const []),
         });
       }
 
@@ -335,39 +338,43 @@ class _InstructorAcademicScannerScreenState
               Expanded(child: Text('Result Recorded')),
             ],
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                student['name']?.toString() ?? 'Student',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                test['title']?.toString() ?? 'Academic Exam',
-                style: const TextStyle(color: AppColors.textGray),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '${result['score'] ?? '-'} / ${result['total_items'] ?? '-'}',
-                style: const TextStyle(
-                  color: AppColors.primaryStart,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              if (result['status'] != null) ...[
-                const SizedBox(height: 5),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  result['status'].toString(),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  student['name']?.toString() ?? 'Student',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  test['title']?.toString() ?? 'Academic Exam',
+                  style: const TextStyle(color: AppColors.textGray),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '${result['score'] ?? '-'} / ${result['total_items'] ?? '-'}',
+                  style: const TextStyle(
+                    color: AppColors.primaryStart,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                if (result['status'] != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    result['status'].toString(),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                AcademicAnswerReviewSummary(result: result),
               ],
-            ],
+            ),
           ),
           actions: [
             ElevatedButton(
@@ -387,134 +394,12 @@ class _InstructorAcademicScannerScreenState
   Future<void> _showPageReview(int pageNumber) async {
     final scan = _scannedPages[pageNumber];
     if (scan == null) return;
-
-    final answers = (scan['answers'] as List?) ?? const [];
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: FractionallySizedBox(
-            heightFactor: 0.82,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 10, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Review Page $pageNumber',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: answers.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final raw = answers[index];
-                      if (raw is! Map) return const SizedBox.shrink();
-                      final answer = Map<String, dynamic>.from(raw);
-
-                      final order = answer['order']?.toString() ?? '${index + 1}';
-                      final sectionTitle =
-                          answer['section_title']?.toString().trim() ?? '';
-                      final selected = answer['selected_answer']?.toString() ?? '';
-                      final status = answer['status']?.toString().toUpperCase() ?? 'BLANK';
-                      final okay = status == 'OK';
-
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: okay
-                              ? const Color(0xFFF8FAFC)
-                              : const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: okay
-                                ? const Color(0xFFE2E8F0)
-                                : const Color(0xFFFDBA74),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 120,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Q$order',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  if (sectionTitle.isNotEmpty)
-                                    Text(
-                                      sectionTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.textGray,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                selected.isEmpty ? status : selected,
-                                style: TextStyle(
-                                  color: okay
-                                      ? AppColors.textDark
-                                      : const Color(0xFF9A3412),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              status,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: okay
-                                    ? AppColors.textGray
-                                    : const Color(0xFF9A3412),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    await showAcademicAnswerReview(context, {
+      'student_name': (scan['student'] as Map?)?['name'],
+      'score': scan['page_score'],
+      'total_items': scan['page_question_count'],
+      'answers': scan['answers'],
+    }, saved: false);
   }
 
   void _resetSession() {
@@ -564,10 +449,7 @@ class _InstructorAcademicScannerScreenState
           CircleAvatar(
             radius: 22,
             backgroundColor: AppColors.primaryStart,
-            child: Icon(
-              Icons.document_scanner_outlined,
-              color: Colors.white,
-            ),
+            child: Icon(Icons.document_scanner_outlined, color: Colors.white),
           ),
           SizedBox(width: 13),
           Expanded(
@@ -647,7 +529,8 @@ class _InstructorAcademicScannerScreenState
                 final id = _toInt(test['id']);
                 if (id == null) return null;
                 final code = test['subject_code']?.toString().trim() ?? '';
-                final title = test['title']?.toString().trim() ?? 'Academic Exam';
+                final title =
+                    test['title']?.toString().trim() ?? 'Academic Exam';
                 return DropdownMenuItem<int>(
                   value: id,
                   child: Text(
@@ -726,8 +609,8 @@ class _InstructorAcademicScannerScreenState
                 _scanning
                     ? 'Processing Scan...'
                     : _activePaperToken == null
-                        ? 'Open Auto-Capture'
-                        : 'Capture Next / Retake Page',
+                    ? 'Open Auto-Capture'
+                    : 'Capture Next / Retake Page',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -832,33 +715,18 @@ class _InstructorAcademicScannerScreenState
             ],
           ),
           const SizedBox(height: 10),
-          _infoRow(
-            'Student',
-            student['name']?.toString() ?? 'Student',
-          ),
+          _infoRow('Student', student['name']?.toString() ?? 'Student'),
           _infoRow(
             'Student No.',
             student['student_number']?.toString() ??
                 student['username']?.toString() ??
                 '-',
           ),
-          _infoRow(
-            'Subject',
-            _subjectLabel(subject),
-          ),
-          _infoRow(
-            'Exam',
-            test['title']?.toString() ?? 'Academic Exam',
-          ),
+          _infoRow('Subject', _subjectLabel(subject)),
+          _infoRow('Exam', test['title']?.toString() ?? 'Academic Exam'),
           if (sectionNames.isNotEmpty)
-            _infoRow(
-              'Sections',
-              sectionNames.join(' • '),
-            ),
-          _infoRow(
-            'Version',
-            scan['paper_version']?.toString() ?? 'A',
-          ),
+            _infoRow('Sections', sectionNames.join(' • ')),
+          _infoRow('Version', scan['paper_version']?.toString() ?? 'A'),
           const SizedBox(height: 14),
           Container(
             width: double.infinity,
@@ -886,6 +754,19 @@ class _InstructorAcademicScannerScreenState
             ),
           ),
           const SizedBox(height: 14),
+          AcademicAnswerReviewSummary(
+            result: {
+              'student_name': student['name'],
+              'score': score,
+              'total_items': scannedItems,
+              'answers': [
+                for (final page in _scannedPages.values)
+                  ...((page['answers'] as List?) ?? const []),
+              ],
+            },
+            saved: false,
+          ),
+          const SizedBox(height: 14),
           ...List.generate(_expectedPages, (index) {
             final pageNumber = index + 1;
             final page = _scannedPages[pageNumber];
@@ -899,15 +780,15 @@ class _InstructorAcademicScannerScreenState
                 color: page == null
                     ? const Color(0xFFF8FAFC)
                     : issues == 0
-                        ? const Color(0xFFF0FDF4)
-                        : const Color(0xFFFFF7ED),
+                    ? const Color(0xFFF0FDF4)
+                    : const Color(0xFFFFF7ED),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
                   color: page == null
                       ? const Color(0xFFE2E8F0)
                       : issues == 0
-                          ? const Color(0xFFBBF7D0)
-                          : const Color(0xFFFDBA74),
+                      ? const Color(0xFFBBF7D0)
+                      : const Color(0xFFFDBA74),
                 ),
               ),
               child: ListTile(
@@ -916,13 +797,13 @@ class _InstructorAcademicScannerScreenState
                   page == null
                       ? Icons.radio_button_unchecked
                       : issues == 0
-                          ? Icons.check_circle_outline
-                          : Icons.warning_amber_rounded,
+                      ? Icons.check_circle_outline
+                      : Icons.warning_amber_rounded,
                   color: page == null
                       ? AppColors.textGray
                       : issues == 0
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFFC2410C),
+                      ? const Color(0xFF15803D)
+                      : const Color(0xFFC2410C),
                 ),
                 title: Text(
                   'Page $pageNumber',
@@ -932,8 +813,8 @@ class _InstructorAcademicScannerScreenState
                   page == null
                       ? 'Not scanned yet'
                       : issues == 0
-                          ? 'Ready to save'
-                          : '$issues item(s) need review',
+                      ? 'Ready to save'
+                      : '$issues item(s) need review',
                 ),
                 trailing: page == null
                     ? null
@@ -972,8 +853,8 @@ class _InstructorAcademicScannerScreenState
                 _saving
                     ? 'Saving Result...'
                     : _allPagesScanned
-                        ? 'Confirm & Save Result'
-                        : 'Scan All Pages First',
+                    ? 'Confirm & Save Result'
+                    : 'Scan All Pages First',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -993,10 +874,7 @@ class _InstructorAcademicScannerScreenState
             width: 92,
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppColors.textGray,
-                fontSize: 11.5,
-              ),
+              style: const TextStyle(color: AppColors.textGray, fontSize: 11.5),
             ),
           ),
           Expanded(
@@ -1020,10 +898,7 @@ class _InstructorAcademicScannerScreenState
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.textGray,
-            fontSize: 10.5,
-          ),
+          style: const TextStyle(color: AppColors.textGray, fontSize: 10.5),
         ),
         const SizedBox(height: 3),
         Text(

@@ -5,14 +5,12 @@ import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import '../results/academic_answer_review.dart';
 
 class InstructorAcademicScannerScreen extends StatefulWidget {
   final String token;
 
-  const InstructorAcademicScannerScreen({
-    super.key,
-    required this.token,
-  });
+  const InstructorAcademicScannerScreen({super.key, required this.token});
 
   @override
   State<InstructorAcademicScannerScreen> createState() =>
@@ -29,15 +27,17 @@ class _InstructorAcademicScannerScreenState
   final Map<int, Map<String, dynamic>> _scannedPages = {};
   Map<String, dynamic>? _lastScan;
 
-
   Future<void> _captureAndScan() async {
     if (_scanning || _saving) return;
 
     setState(() => _scanning = true);
 
     try {
-      final bytes = await captureGuidedPaper(context,
-        token: widget.token, mode: 'academic');
+      final bytes = await captureGuidedPaper(
+        context,
+        token: widget.token,
+        mode: 'academic',
+      );
       if (bytes == null || !mounted) {
         if (mounted) setState(() => _scanning = false);
         return;
@@ -53,7 +53,10 @@ class _InstructorAcademicScannerScreenState
       final pageNumber = _toInt(scan['page_number']);
       final totalPages = _toInt(scan['total_pages']);
 
-      if (token == null || token.isEmpty || pageNumber == null || totalPages == null) {
+      if (token == null ||
+          token.isEmpty ||
+          pageNumber == null ||
+          totalPages == null) {
         throw StateError('The scanner returned incomplete paper information.');
       }
 
@@ -236,42 +239,46 @@ class _InstructorAcademicScannerScreenState
               ),
             ],
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                student['name']?.toString() ?? 'Student',
-                style: const TextStyle(
-                  color: AppColors.adminText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  student['name']?.toString() ?? 'Student',
+                  style: const TextStyle(
+                    color: AppColors.adminText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                test['title']?.toString() ?? 'Academic Exam',
-                style: const TextStyle(color: AppColors.adminTextMuted),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '${result['score'] ?? '-'} / ${result['total_items'] ?? '-'}',
-                style: const TextStyle(
-                  color: AppColors.adminPrimary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
+                const SizedBox(height: 4),
+                Text(
+                  test['title']?.toString() ?? 'Academic Exam',
+                  style: const TextStyle(color: AppColors.adminTextMuted),
                 ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'The same Academic Result record is now available in the Instructor records and the student Results page.',
-                style: TextStyle(
-                  color: AppColors.adminTextMuted,
-                  fontSize: 12,
-                  height: 1.4,
+                const SizedBox(height: 16),
+                Text(
+                  '${result['score'] ?? '-'} / ${result['total_items'] ?? '-'}',
+                  style: const TextStyle(
+                    color: AppColors.adminPrimary,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                const Text(
+                  'The same Academic Result record is now available in the Instructor records and the student Results page.',
+                  style: TextStyle(
+                    color: AppColors.adminTextMuted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AcademicAnswerReviewSummary(result: result),
+              ],
+            ),
           ),
           actions: [
             ElevatedButton(
@@ -371,10 +378,7 @@ class _InstructorAcademicScannerScreenState
                 SizedBox(height: 4),
                 Text(
                   'Direct camera scan • QR identifies the student and exam automatically',
-                  style: TextStyle(
-                    color: Color(0xFFECCFD5),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Color(0xFFECCFD5), fontSize: 12),
                 ),
               ],
             ),
@@ -388,22 +392,35 @@ class _InstructorAcademicScannerScreenState
   Widget _statusPill() => const Chip(label: Text('Auto-capture'));
 
   Widget _buildCameraCard() => Container(
-    width: double.infinity, padding: const EdgeInsets.all(18),
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: const Color(0xFFE2E8F0)),
     ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Portrait Auto-Capture', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      const Text('Open the live camera, fit the complete paper in view, and hold steady. '
-        'Capture starts automatically after stable paper checks. No grade is saved here.'),
-      const SizedBox(height: 14),
-      FilledButton.icon(onPressed: _scanning || _saving ? null : _captureAndScan,
-        icon: const Icon(Icons.document_scanner_outlined),
-        label: Text(_scanning ? 'Capturing / processing...' : 'Open Auto-Capture')),
-    ]),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Portrait Auto-Capture',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Open the live camera, fit the complete paper in view, and hold steady. '
+          'Capture starts automatically after stable paper checks. No grade is saved here.',
+        ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: _scanning || _saving ? null : _captureAndScan,
+          icon: const Icon(Icons.document_scanner_outlined),
+          label: Text(
+            _scanning ? 'Capturing / processing...' : 'Open Auto-Capture',
+          ),
+        ),
+      ],
+    ),
   );
 
   Widget _buildSessionCard() {
@@ -467,10 +484,7 @@ class _InstructorAcademicScannerScreenState
           const SizedBox(height: 4),
           const Text(
             'QR automatically identifies the personalized student paper.',
-            style: TextStyle(
-              color: AppColors.adminTextMuted,
-              fontSize: 11,
-            ),
+            style: TextStyle(color: AppColors.adminTextMuted, fontSize: 11),
           ),
           const SizedBox(height: 16),
           if (scan == null)
@@ -541,58 +555,76 @@ class _InstructorAcademicScannerScreenState
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _miniStat('Detected Score', '$totalPageScore/$totalPageItems'),
+                  child: _miniStat(
+                    'Detected Score',
+                    '$totalPageScore/$totalPageItems',
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            AcademicAnswerReviewSummary(
+              result: {
+                'student_name': student['name'],
+                'score': totalPageScore,
+                'total_items': totalPageItems,
+                'answers': [
+                  for (final page in _scannedPages.values)
+                    ...((page['answers'] as List?) ?? const []),
+                ],
+              },
+              saved: false,
             ),
             const SizedBox(height: 14),
             Wrap(
               spacing: 7,
               runSpacing: 7,
-              children: List.generate(
-                _expectedPages,
-                (index) {
-                  final page = index + 1;
-                  final done = _scannedPages.containsKey(page);
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
+              children: List.generate(_expectedPages, (index) {
+                final page = index + 1;
+                final done = _scannedPages.containsKey(page);
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: done
+                        ? AppColors.adminSuccessSoft
+                        : AppColors.adminSurfaceMuted,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
                       color: done
-                          ? AppColors.adminSuccessSoft
-                          : AppColors.adminSurfaceMuted,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: done
-                            ? const Color(0xFFBBE2C8)
-                            : AppColors.adminBorder,
-                      ),
+                          ? const Color(0xFFBBE2C8)
+                          : AppColors.adminBorder,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          done ? Icons.check_circle_rounded : Icons.circle_outlined,
-                          size: 14,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        done
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        size: 14,
+                        color: done
+                            ? AppColors.adminSuccess
+                            : AppColors.adminTextMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Page $page',
+                        style: TextStyle(
                           color: done
                               ? AppColors.adminSuccess
                               : AppColors.adminTextMuted,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Page $page',
-                          style: TextStyle(
-                            color: done
-                                ? AppColors.adminSuccess
-                                : AppColors.adminTextMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ),
             if (scan['existing_result'] != null) ...[
               const SizedBox(height: 14),
@@ -643,8 +675,8 @@ class _InstructorAcademicScannerScreenState
                   _saving
                       ? 'Saving...'
                       : (_allPagesScanned
-                          ? 'Confirm & Save Result'
-                          : 'Scan All Pages First'),
+                            ? 'Confirm & Save Result'
+                            : 'Scan All Pages First'),
                 ),
               ),
             ),
@@ -713,7 +745,6 @@ class _InstructorAcademicScannerScreenState
       ),
     );
   }
-
 
   String _cleanError(Object error) {
     var value = error.toString();
