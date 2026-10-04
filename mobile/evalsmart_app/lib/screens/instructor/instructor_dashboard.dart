@@ -10,6 +10,8 @@ import 'package:evalsmart_app/screens/instructor/scanner/instructor_academic_sca
 import 'package:evalsmart_app/screens/instructor/results/academic_answer_review.dart';
 import 'bloom/bloom_progress.dart';
 import 'sections/academic_section_dialog.dart';
+import 'question_bank/question_bank_import_dialog.dart';
+import 'question_bank/question_bank_browser.dart';
 
 part 'parts/instructor_dashboard_state.dart';
 part 'subjects/instructor_subjects.dart';

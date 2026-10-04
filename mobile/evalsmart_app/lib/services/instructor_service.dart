@@ -414,6 +414,37 @@ class InstructorService {
     );
   }
 
+  static Future<Map<String, dynamic>> importQuestionBankTxt({
+    required String token,
+    required int subjectId,
+    required Uint8List bytes,
+    required String filename,
+    required String usageType,
+    required String difficulty,
+    String topic = '',
+    String sourceReference = '',
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/exams/academic/subjects/$subjectId/question-bank/import/'),
+    );
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields.addAll({
+      'usage_type': usageType,
+      'difficulty': difficulty,
+      'topic': topic,
+      'source_reference': sourceReference,
+    });
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    final response = await http.Response.fromStream(await request.send());
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    }
+    throw Exception(_getErrorMessage(response, 'Could not import the TXT file.'));
+  }
+
   static Future<Map<String, dynamic>> createQuestionBankItem({
     required String token,
     required int subjectId,
@@ -506,13 +537,24 @@ class InstructorService {
       headers: _headers(token),
     );
 
-    if (response.statusCode == 200 || response.statusCode == 204) {
-      return;
-    }
+    if (response.statusCode == 200 || response.statusCode == 204) return;
+    throw Exception(_getErrorMessage(response, 'Failed to delete the question.'));
+  }
 
-    throw Exception(
-      _getErrorMessage(response, 'Failed to delete the question.'),
+  static Future<int> deleteQuestionBankItems({
+    required String token,
+    required int subjectId,
+    required List<int> itemIds,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/exams/academic/subjects/$subjectId/question-bank/bulk-delete/'),
+      headers: _headers(token),
+      body: jsonEncode({'question_bank_ids': itemIds}),
     );
+    if (response.statusCode == 200) {
+      return (jsonDecode(response.body) as Map)['deleted_count'] as int;
+    }
+    throw Exception(_getErrorMessage(response, 'Could not delete the selected questions.'));
   }
 
   static Future<Map<String, dynamic>> addQuestionBankItemsToTest({

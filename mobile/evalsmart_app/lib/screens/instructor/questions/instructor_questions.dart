@@ -1097,78 +1097,36 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                       const SizedBox(height: 12),
                     ],
                     Expanded(
-                      child: compatibleItems.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No compatible Question Bank items are available.\nAdd questions in the Question Bank first.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: AppColors.textGray),
+                      child: QuestionBankBrowser(
+                        items: compatibleItems,
+                        scrollable: true,
+                        enabled: !saving,
+                        emptyMessage: 'No compatible Question Bank items are available. Add questions in the Question Bank first.',
+                        onSelectionChanged: (ids) => setDialogState(() {
+                          selectedIds..clear()..addAll(ids);
+                        }),
+                        itemBuilder: (item) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item['question_text']?.toString() ?? '',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
-                            )
-                          : ListView.separated(
-                              itemCount: compatibleItems.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final item = compatibleItems[index];
-                                final itemId = _toInt(item['id'])!;
-                                final selected = selectedIds.contains(itemId);
-
-                                return CheckboxListTile(
-                                  value: selected,
-                                  onChanged: saving
-                                      ? null
-                                      : (value) {
-                                          setDialogState(() {
-                                            if (value == true) {
-                                              selectedIds.add(itemId);
-                                            } else {
-                                              selectedIds.remove(itemId);
-                                            }
-                                          });
-                                        },
-                                  controlAffinity:
-                                      ListTileControlAffinity.leading,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 6,
-                                  ),
-                                  title: Text(
-                                    item['question_text']?.toString() ?? '',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Padding(
-                                    padding: const EdgeInsets.only(top: 5),
-                                    child: Text(
-                                      [
-                                        if ((item['topic']?.toString() ?? '')
-                                            .trim()
-                                            .isNotEmpty)
-                                          item['topic'].toString(),
-                                        item['difficulty_label']?.toString() ??
-                                            item['difficulty']?.toString() ??
-                                            '',
-                                        item['bloom_label']?.toString() ??
-                                            _formatBloomLevel(
-                                              item['bloom_level']?.toString() ??
-                                                  '',
-                                            ),
-                                      ]
-                                          .where((value) => value.isNotEmpty)
-                                          .join(' • '),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textGray,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                              const SizedBox(height: 5),
+                              Text(
+                                [
+                                  item['topic']?.toString() ?? '',
+                                  item['difficulty_label']?.toString() ?? item['difficulty']?.toString() ?? '',
+                                  item['bloom_label']?.toString() ?? _formatBloomLevel(item['bloom_level']?.toString() ?? ''),
+                                ].where((value) => value.isNotEmpty).join(' • '),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textGray),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1205,7 +1163,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                           }
                         },
                   icon: const Icon(Icons.add_task_outlined, size: 18),
-                  label: Text(saving ? 'Adding...' : 'Add Selected'),
+                  label: Text(saving ? 'Adding...' : 'Add Selected (${selectedIds.length})'),
                 ),
               ],
             );

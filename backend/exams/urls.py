@@ -1,4 +1,6 @@
 from django.urls import path
+from .question_bank_import import AcademicQuestionBankImportView
+from .question_bank_bulk import AcademicQuestionBankBulkDeleteView
 
 from .views import (
     # ADMISSION
@@ -101,6 +103,16 @@ from .scanner_views import (
 
 
 urlpatterns = [
+    path(
+        'academic/subjects/<int:subject_id>/question-bank/bulk-delete/',
+        AcademicQuestionBankBulkDeleteView.as_view(),
+        name='academic-question-bank-bulk-delete',
+    ),
+    path(
+        'academic/subjects/<int:subject_id>/question-bank/import/',
+        AcademicQuestionBankImportView.as_view(),
+        name='academic-question-bank-import',
+    ),
     path('omr/capture-check/', CameraCaptureCheckView.as_view(),
          name='camera-capture-check'),
     # =========================================================

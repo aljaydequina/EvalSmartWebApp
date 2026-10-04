@@ -1,6 +1,34 @@
 part of '../instructor_dashboard.dart';
 
 extension _InstructorQuestionBankActions on _InstructorDashboardState {
+  Future<void> _importQuestionBankTxt(int subjectId) async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => QuestionBankImportDialog(
+        onImport: (upload) => InstructorService.importQuestionBankTxt(
+          token: widget.token,
+          subjectId: subjectId,
+          bytes: upload.file.bytes!,
+          filename: upload.file.name,
+          usageType: upload.usageType,
+          difficulty: upload.difficulty,
+          topic: upload.topic,
+          sourceReference: upload.sourceReference,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (_toInt(_selectedSubject?['id']) == subjectId) {
+      await _loadQuestionBank(subjectId);
+    }
+    if (!mounted) return;
+    _showMessage(
+      '${result['imported_count']} questions added. '
+      '${result['skipped_count']} duplicates skipped.',
+    );
+  }
+
   Future<void> _loadQuestionBank(int subjectId) async {
     if (_isLoadingQuestionBank) return;
 
@@ -67,7 +95,20 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                   : () => _loadQuestionBank(subjectId),
               icon: const Icon(Icons.refresh),
             ),
-            const SizedBox(width: 8),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            OutlinedButton.icon(
+              onPressed: subjectId == null
+                  ? null
+                  : () => _importQuestionBankTxt(subjectId),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Upload TXT'),
+            ),
             ElevatedButton.icon(
               onPressed: subjectId == null
                   ? null
@@ -91,7 +132,21 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                 'Add reusable questions here, then select them while building a test.',
           )
         else
-          ..._questionBank.map(_questionBankCard),
+          QuestionBankBrowser(
+            key: ValueKey('question-bank-$subjectId'),
+            items: _questionBank,
+            itemBuilder: _questionBankCard,
+            onDelete: subjectId == null ? null : (ids) async {
+              final count = await InstructorService.deleteQuestionBankItems(
+                token: widget.token, subjectId: subjectId, itemIds: ids,
+              );
+              if (!mounted) return;
+              if (_toInt(_selectedSubject?['id']) == subjectId) {
+                setState(() => _questionBank.removeWhere((item) => ids.contains(_toInt(item['id']))));
+              }
+              _showMessage('$count questions deleted from the Question Bank.');
+            },
+          ),
       ],
     );
   }
