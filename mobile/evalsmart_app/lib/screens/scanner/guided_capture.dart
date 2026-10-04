@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/camera_scan_service.dart';
 import 'package:evalsmart_app/services/capture_stability_gate.dart';
+import 'package:evalsmart_app/theme/app_theme.dart';
 import 'scan_camera.dart';
 import 'scan_camera_factory.dart';
 
@@ -246,19 +247,93 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF111111),
+    backgroundColor: AppColors.adminBackground,
     appBar: AppBar(
-      title: Text(
-        widget.mode == 'academic'
-            ? 'Academic auto-capture'
-            : 'OSAS auto-capture - Page ${widget.pageNumber}',
+      automaticallyImplyLeading: false,
+      backgroundColor: AppColors.adminPrimary,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      titleSpacing: 20,
+      title: Row(
+        children: [
+          const Text(
+            'EvalSmart',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 1,
+            height: 22,
+            color: Colors.white54,
+          ),
+          const SizedBox(width: 12),
+          const Text(
+            'Instructor Portal',
+            style: TextStyle(
+              color: Color(0xFFEDC8D0),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     ),
     body: SafeArea(
-      child: Column(
+      child: Container(
+        color: AppColors.adminBackground,
+        child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(28, 18, 28, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.adminPrimarySoft,
+                    foregroundColor: AppColors.adminPrimary,
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.mode == 'academic'
+                            ? 'Academic OMR Scanner'
+                            : 'OSAS Auto-capture — Page ${widget.pageNumber}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.adminText,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Scan student answer sheets using your webcam',
+                        style: TextStyle(
+                          color: AppColors.adminTextMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
             child: Row(
               children: [
                 if (_camera.options.length > 1)
@@ -301,7 +376,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                   const Spacer(),
                 IconButton(
                   tooltip: 'Reconnect',
-                  color: Colors.white,
+                  color: AppColors.adminPrimary,
                   onPressed: _taking || _changingLight || _camera.starting
                       ? null
                       : () => _open(deviceId: _camera.selectedId),
@@ -309,7 +384,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                 ),
                 IconButton(
                   tooltip: 'Rotate',
-                  color: Colors.white,
+                  color: AppColors.adminPrimary,
                   onPressed: _taking || _changingLight || !_camera.ready
                       ? null
                       : () {
@@ -325,7 +400,9 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                         ? 'Flashlight ON'
                         : 'Flashlight OFF',
                     isSelected: _camera.torchEnabled,
-                    color: _camera.torchEnabled ? Colors.amber : Colors.white,
+                    color: _camera.torchEnabled
+                        ? Colors.amber
+                        : AppColors.adminPrimary,
                     onPressed: _taking || _changingLight || !_camera.ready
                         ? null
                         : _toggleTorch,
@@ -353,28 +430,41 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                 aspectRatio: _camera.ready && !kIsWeb
                     ? _camera.previewAspectRatio
                     : 3 / 4,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(
-                      color: Colors.black,
-                      child: _camera.ready
-                          ? _camera.fittedPreview()
-                          : Center(
-                              child: _camera.starting
-                                  ? const CircularProgressIndicator()
-                                  : Padding(
-                                      padding: const EdgeInsets.all(24),
-                                      child: Text(
-                                        _camera.error ?? 'Camera unavailable.',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.adminPrimary,
+                      width: 3,
+                    ),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(
+                        color: Colors.black,
+                        child: _camera.ready
+                            ? _camera.fittedPreview()
+                            : Center(
+                                child: _camera.starting
+                                    ? const CircularProgressIndicator(
+                                        color: Colors.white,
+                                      )
+                                    : Padding(
+                                        padding: const EdgeInsets.all(24),
+                                        child: Text(
+                                          _camera.error ??
+                                              'Camera unavailable.',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                            ),
-                    ),
+                              ),
+                      ),
                     const IgnorePointer(
                       child: Padding(
                         padding: EdgeInsets.all(8),
@@ -388,36 +478,71 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                         ),
                       ),
                     ),
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      child: Text(
-                        !kIsWeb &&
-                                _camera.ready &&
-                                _camera.previewAspectRatio > 1
-                            ? 'LANDSCAPE - FULL FRAME'
-                            : 'PORTRAIT - FULL FRAME',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          backgroundColor: Colors.black54,
-                          fontSize: 11,
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.adminPrimary,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            !kIsWeb &&
+                                    _camera.ready &&
+                                    _camera.previewAspectRatio > 1
+                                ? 'LANDSCAPE - FULL FRAME'
+                                : 'PORTRAIT - FULL FRAME',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              _camera.error ?? _message,
-              textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+            margin: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppColors.adminDangerSoft,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.adminDanger.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.adminDanger,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _camera.error ?? _message,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.adminText,
+                      fontSize: 12,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -431,6 +556,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                   children: [
                     Switch(
                       value: _auto,
+                      activeThumbColor: AppColors.adminPrimary,
                       onChanged: _taking || _changingLight
                           ? null
                           : (value) {
@@ -441,7 +567,10 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                     ),
                     const Text(
                       'Auto-capture',
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(
+                        color: AppColors.adminText,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -451,12 +580,25 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                       : null,
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Capture now'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.adminPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
                 if (_taking)
                   const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(),
+                    child: CircularProgressIndicator(
+                      color: AppColors.adminPrimary,
+                    ),
                   ),
               ],
             ),
@@ -464,5 +606,6 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
         ],
       ),
     ),
+  ),
   );
 }

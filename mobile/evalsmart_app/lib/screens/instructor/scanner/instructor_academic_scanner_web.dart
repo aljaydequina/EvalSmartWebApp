@@ -25,6 +25,7 @@ class _InstructorAcademicScannerScreenState
   String? _activePaperToken;
   int _expectedPages = 0;
   final Map<int, Map<String, dynamic>> _scannedPages = {};
+  final List<Map<String, dynamic>> _recentScans = [];
   Map<String, dynamic>? _lastScan;
 
   Future<void> _captureAndScan() async {
@@ -80,6 +81,9 @@ class _InstructorAcademicScannerScreenState
       });
 
       final issues = (scan['issues'] as List?) ?? const [];
+      if (issues.isEmpty && _allPagesScanned) {
+        _recordRecentScan(scan);
+      }
       if (issues.isEmpty) {
         _showMessage('Page $pageNumber scanned successfully.');
       } else {
@@ -313,7 +317,7 @@ class _InstructorAcademicScannerScreenState
     return Container(
       color: AppColors.adminBackground,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(28, 22, 28, 36),
+        padding: const EdgeInsets.fromLTRB(34, 26, 34, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -333,6 +337,8 @@ class _InstructorAcademicScannerScreenState
               const SizedBox(height: 18),
               _buildSessionCard(),
             ],
+            const SizedBox(height: 18),
+            _buildRecentScansCard(),
           ],
         ),
       ),
@@ -342,48 +348,87 @@ class _InstructorAcademicScannerScreenState
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      height: 124,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.adminPrimary,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.document_scanner_rounded,
-              color: Colors.white,
-              size: 24,
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.20,
+              child: Image.asset(
+                'assets/images/enverga_login_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
           ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.adminPrimary,
+                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.48, 1],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  'Academic OMR Scanner',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'INSTRUCTOR PORTAL',
+                        style: TextStyle(
+                          color: Color(0xFFEDC8D0),
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Academic OMR Scanner',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Direct camera scan • QR identifies the student and exam automatically',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(
-                  'Direct camera scan • QR identifies the student and exam automatically',
-                  style: TextStyle(color: Color(0xFFECCFD5), fontSize: 12),
-                ),
+                const SizedBox(width: 18),
+                _statusPill(),
               ],
             ),
           ),
-          _statusPill(),
         ],
       ),
     );
@@ -684,6 +729,226 @@ class _InstructorAcademicScannerScreenState
         ],
       ),
     );
+  }
+
+  Widget _buildRecentScansCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.adminBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Recent Scans',
+            style: TextStyle(
+              color: AppColors.adminText,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Latest papers processed in this session',
+            style: TextStyle(
+              color: AppColors.adminTextMuted,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_recentScans.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 22),
+              decoration: BoxDecoration(
+                color: AppColors.adminSurfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.adminBorder),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    color: AppColors.adminTextMuted,
+                    size: 28,
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'No completed scans yet',
+                    style: TextStyle(
+                      color: AppColors.adminText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    'Completed student papers will appear here.',
+                    style: TextStyle(
+                      color: AppColors.adminTextMuted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...List.generate(_recentScans.length, (index) {
+              final scan = _recentScans[index];
+              return _recentScanRow(
+                scan,
+                showDivider: index < _recentScans.length - 1,
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _recentScanRow(
+    Map<String, dynamic> scan, {
+    required bool showDivider,
+  }) {
+    final scannedAt = scan['scanned_at'];
+    final timeLabel = scannedAt is DateTime
+        ? _recentTimeLabel(scannedAt)
+        : 'Recently';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(
+                bottom: BorderSide(color: AppColors.adminBorder),
+              )
+            : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.adminSuccessSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.description_rounded,
+              color: AppColors.adminSuccess,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  scan['student_name']?.toString() ?? 'Student',
+                  style: const TextStyle(
+                    color: AppColors.adminText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  scan['exam_title']?.toString() ?? 'Academic Exam',
+                  style: const TextStyle(
+                    color: AppColors.adminTextMuted,
+                    fontSize: 11,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.adminSuccessSoft,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.adminSuccess,
+                  size: 15,
+                ),
+                SizedBox(width: 5),
+                Text(
+                  'Scan complete',
+                  style: TextStyle(
+                    color: AppColors.adminSuccess,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 68,
+            child: Text(
+              timeLabel,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.adminTextMuted,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.adminTextMuted,
+            size: 21,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _recordRecentScan(Map<String, dynamic> scan) {
+    final student = scan['student'] is Map
+        ? Map<String, dynamic>.from(scan['student'] as Map)
+        : <String, dynamic>{};
+    final test = scan['test'] is Map
+        ? Map<String, dynamic>.from(scan['test'] as Map)
+        : <String, dynamic>{};
+    final paperToken = scan['paper_token']?.toString();
+    if (paperToken == null || paperToken.isEmpty) return;
+
+    setState(() {
+      _recentScans.removeWhere(
+        (item) => item['paper_token']?.toString() == paperToken,
+      );
+      _recentScans.insert(0, {
+        'paper_token': paperToken,
+        'student_name': student['name']?.toString() ?? 'Student',
+        'exam_title': test['title']?.toString() ?? 'Academic Exam',
+        'scanned_at': DateTime.now(),
+      });
+      if (_recentScans.length > 5) {
+        _recentScans.removeLast();
+      }
+    });
+  }
+
+  String _recentTimeLabel(DateTime scannedAt) {
+    final elapsed = DateTime.now().difference(scannedAt);
+    if (elapsed.inMinutes < 1) return 'Just now';
+    if (elapsed.inMinutes < 60) return '${elapsed.inMinutes} min ago';
+    if (elapsed.inHours < 24) return '${elapsed.inHours} hr ago';
+    return '${elapsed.inDays} day ago';
   }
 
   Widget _infoRow(String label, String value) {

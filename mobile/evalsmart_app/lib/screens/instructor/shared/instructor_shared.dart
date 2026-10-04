@@ -38,19 +38,12 @@ extension _InstructorSharedActions on _InstructorDashboardState {
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-          const Text(
-            'Profile',
-
-            style: TextStyle(
-              fontSize: 25,
-
-              fontWeight: FontWeight.bold,
-
-              color: AppColors.textDark,
-            ),
+          _buildInstructorPageHeader(
+            title: 'Settings',
+            subtitle: 'Manage your instructor profile and account settings.',
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 16),
 
           Container(
             width: 650,

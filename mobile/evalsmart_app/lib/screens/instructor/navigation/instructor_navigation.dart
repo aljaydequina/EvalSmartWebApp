@@ -1446,132 +1446,231 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     IconData icon,
     String label,
   ) {
-    const primaryMaroon = Color(0xFF7A0019);
-
-    final selected =
-        _selectedMenu == label &&
-        _selectedSubject == null;
+    final isSelected =
+        _selectedMenu == label && _selectedSubject == null;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.only(left: 6, bottom: 4),
       child: Material(
         color: Colors.transparent,
-        borderRadius:
-            BorderRadius.circular(
-          11,
-        ),
         child: InkWell(
           onTap: () {
             setState(() {
               _selectedMenu = label;
               _selectedSubject = null;
-              _selectedSubjectTab =
-                  'Overview';
+              _selectedSubjectTab = 'Overview';
             });
 
-            if (label == 'Dashboard' ||
-                label == 'My Subjects') {
+            if (label == 'Dashboard' || label == 'My Subjects') {
               _loadSubjects();
             }
           },
-          borderRadius:
-              BorderRadius.circular(
-            11,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(24),
+            bottomLeft: Radius.circular(24),
           ),
-          child: AnimatedContainer(
-            duration: const Duration(
-              milliseconds: 220,
-            ),
-            curve: Curves.easeOutCubic,
+          child: SizedBox(
+            height: 44,
             width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              color: selected
-                  ? Colors.white
-                  : Colors.transparent,
-              borderRadius:
-                  BorderRadius.circular(
-                11,
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: Colors.black
-                            .withValues(
-                          alpha: 0.05,
-                        ),
-                        blurRadius: 10,
-                        offset:
-                            const Offset(
-                          0,
-                          2,
-                        ),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
               children: [
-                AnimatedSwitcher(
-                  duration: const Duration(
-                    milliseconds: 180,
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    end: isSelected ? 1.0 : 0.0,
                   ),
-                  transitionBuilder: (
-                    child,
-                    animation,
-                  ) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: child,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: value,
+                        heightFactor: 1,
+                        alignment: Alignment.centerRight,
+                        child: child,
+                      ),
                     );
                   },
-                  child: Icon(
-                    icon,
-                    key: ValueKey<bool>(
-                      selected,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.adminBackground,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        bottomLeft: Radius.circular(24),
+                      ),
                     ),
-                    size: 20,
-                    color: selected
-                        ? primaryMaroon
-                        : const Color(
-                            0xFFE7CED4,
-                          ),
                   ),
                 ),
-                const SizedBox(
-                  width: 12,
+                Positioned(
+                  right: -1,
+                  top: -12,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: isSelected ? 1 : 0,
+                      child: const CustomPaint(
+                        size: Size(12, 12),
+                        painter: _InstructorSidebarConcaveCornerPainter(
+                          isTop: true,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(
-                    milliseconds: 200,
+                Positioned(
+                  right: -1,
+                  bottom: -12,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: isSelected ? 1 : 0,
+                      child: const CustomPaint(
+                        size: Size(12, 12),
+                        painter: _InstructorSidebarConcaveCornerPainter(
+                          isTop: false,
+                        ),
+                      ),
+                    ),
                   ),
-                  curve: Curves.easeOutCubic,
-                  style: TextStyle(
-                    color: selected
-                        ? primaryMaroon
-                        : const Color(
-                            0xFFF7EDEF,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Row(
+                    children: [
+                      TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(
+                          end: isSelected
+                              ? AppColors.adminPrimary
+                              : Colors.white.withValues(alpha: 0.88),
+                        ),
+                        duration: const Duration(milliseconds: 220),
+                        builder: (context, color, _) {
+                          return Icon(icon, size: 19, color: color);
+                        },
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.adminPrimary
+                                : Colors.white.withValues(alpha: 0.88),
                           ),
-                    fontSize: 13,
-                    fontWeight: selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
-                  child: Text(
-                    label,
+                          child: Text(label),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildInstructorPageHeader({
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+  }) {
+    return Container(
+      width: double.infinity,
+      height: 124,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimary,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.20,
+              child: Image.asset(
+                'assets/images/enverga_login_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.adminPrimary,
+                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.48, 1],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'INSTRUCTOR PORTAL',
+                        style: TextStyle(
+                          color: Color(0xFFEDC8D0),
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 18),
+                  trailing,
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -4285,4 +4384,44 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   // MY SUBJECTS
   // =========================================================
 
+}
+
+class _InstructorSidebarConcaveCornerPainter extends CustomPainter {
+  final bool isTop;
+
+  const _InstructorSidebarConcaveCornerPainter({
+    required this.isTop,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF7A0019)
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    if (isTop) {
+      path
+        ..moveTo(0, size.height)
+        ..quadraticBezierTo(0, 0, size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..close();
+    } else {
+      path
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(0, size.height, size.width, size.height)
+        ..lineTo(size.width, 0)
+        ..close();
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(
+    covariant _InstructorSidebarConcaveCornerPainter oldDelegate,
+  ) {
+    return oldDelegate.isTop != isTop;
+  }
 }

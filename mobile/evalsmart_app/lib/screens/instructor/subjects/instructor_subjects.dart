@@ -1227,7 +1227,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                 ),
               ],
             )
-          else
+          else if (false)
             Row(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
@@ -1350,6 +1350,71 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   ),
                 ),
               ],
+            ),
+
+          if (!isNarrow)
+            _buildInstructorPageHeader(
+              title: 'My Subjects',
+              subtitle: 'Create and manage your own subjects.',
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _isRefreshingSubjects
+                        ? null
+                        : () {
+                            _loadSubjects();
+                          },
+                    icon: _isRefreshingSubjects
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.refresh_rounded,
+                            size: 17,
+                          ),
+                    label: const Text('Refresh'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                      backgroundColor:
+                          Colors.white.withValues(alpha: 0.10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: _showCreateSubjectDialog,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Create Subject'),
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: Colors.white,
+                      foregroundColor: primaryMaroon,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
           const SizedBox(height: 24),
@@ -1927,6 +1992,15 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
+          _buildInstructorPageHeader(
+            title: name.isEmpty ? 'Subject Details' : name,
+            subtitle: departmentCode.isEmpty
+                ? 'Manage your subject, students, and assessments.'
+                : '$departmentCode • Manage your subject, students, and assessments.',
+          ),
+
+          const SizedBox(height: 16),
+
           TextButton.icon(
             onPressed: () {
               setState(() {
