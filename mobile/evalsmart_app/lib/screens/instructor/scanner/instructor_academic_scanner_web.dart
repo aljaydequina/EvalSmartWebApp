@@ -434,7 +434,34 @@ class _InstructorAcademicScannerScreenState
     );
   }
 
-  Widget _statusPill() => const Chip(label: Text('Auto-capture'));
+  Widget _statusPill() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: AppColors.adminPrimary,
+            size: 16,
+          ),
+          SizedBox(width: 7),
+          Text(
+            'Auto-capture',
+            style: TextStyle(
+              color: AppColors.adminPrimary,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildCameraCard() => Container(
     width: double.infinity,
@@ -447,9 +474,23 @@ class _InstructorAcademicScannerScreenState
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Portrait Auto-Capture',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        const Row(
+          children: [
+            Icon(
+              Icons.document_scanner_outlined,
+              color: AppColors.adminPrimary,
+              size: 20,
+            ),
+            SizedBox(width: 9),
+            Text(
+              'Portrait Auto-Capture',
+              style: TextStyle(
+                color: AppColors.adminText,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         const Text(
@@ -462,6 +503,18 @@ class _InstructorAcademicScannerScreenState
           icon: const Icon(Icons.document_scanner_outlined),
           label: Text(
             _scanning ? 'Capturing / processing...' : 'Open Auto-Capture',
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.adminPrimary,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: AppColors.adminPrimary.withValues(
+              alpha: 0.45,
+            ),
+            disabledForegroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
         ),
       ],
@@ -537,9 +590,9 @@ class _InstructorAcademicScannerScreenState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
               decoration: BoxDecoration(
-                color: AppColors.adminSurfaceMuted,
+                color: AppColors.adminPrimarySoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.adminBorder),
+                border: Border.all(color: const Color(0xFFF0D7DE)),
               ),
               child: const Column(
                 children: [
@@ -765,9 +818,9 @@ class _InstructorAcademicScannerScreenState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 22),
               decoration: BoxDecoration(
-                color: AppColors.adminSurfaceMuted,
+                color: AppColors.adminPrimarySoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.adminBorder),
+                border: Border.all(color: const Color(0xFFF0D7DE)),
               ),
               child: const Column(
                 children: [
