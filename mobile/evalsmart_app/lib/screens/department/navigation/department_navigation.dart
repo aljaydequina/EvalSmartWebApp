@@ -1,6 +1,182 @@
 part of '../dept_dashboard.dart';
 
-extension _DepartmentNavigationActions on _DeptDashboardState {
+extension _DepartmentNavigationActions
+    on _DeptDashboardState {
+  Widget _buildOsasMobileDashboard() {
+    final loading =
+        _isLoadingSubjects ||
+        _isLoadingInstructors ||
+        _isLoadingStudents;
+
+    return RefreshIndicator(
+      color: AppColors.adminPrimary,
+      onRefresh: _loadDashboardData,
+      child: SingleChildScrollView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding:
+            const EdgeInsets.fromLTRB(
+          14,
+          16,
+          14,
+          28,
+        ),
+        child: Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Welcome, ${widget.username}',
+              style: const TextStyle(
+                fontSize: 22,
+                height: 1.15,
+                fontWeight:
+                    FontWeight.w800,
+                color:
+                    AppColors.adminText,
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            const Text(
+              'Here is your department overview for today.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors
+                    .adminTextMuted,
+                height: 1.4,
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            const Text(
+              'Overview',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight:
+                    FontWeight.w800,
+                color:
+                    AppColors.adminText,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            if (loading)
+              const Padding(
+                padding:
+                    EdgeInsets.symmetric(
+                  vertical: 34,
+                ),
+                child: Center(
+                  child:
+                      CircularProgressIndicator(
+                    color: AppColors
+                        .adminPrimary,
+                  ),
+                ),
+              )
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child:
+                        _mobileDeptStatCard(
+                      title: 'Instructors',
+                      value: _instructors
+                          .length
+                          .toString(),
+                      icon:
+                          Icons.school_outlined,
+                    ),
+                  ),
+
+                  const SizedBox(
+                    width: 10,
+                  ),
+
+                  Expanded(
+                    child:
+                        _mobileDeptStatCard(
+                      title: 'Students',
+                      value: _students
+                          .length
+                          .toString(),
+                      icon:
+                          Icons.groups_outlined,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 22),
+
+            const Text(
+              'Quick Access',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight:
+                    FontWeight.w800,
+                color:
+                    AppColors.adminText,
+              ),
+            ),
+
+            const SizedBox(height: 3),
+
+            const Text(
+              'Department tools available on mobile',
+              style: TextStyle(
+                fontSize: 10.5,
+                color: AppColors
+                    .adminTextMuted,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            _mobileDeptAction(
+              icon:
+                  Icons.school_outlined,
+              title: 'Instructors',
+              subtitle:
+                  'View instructors in your department',
+              onTap: () async {
+                setState(() {
+                  _selectedMenu =
+                      'Instructors';
+                });
+
+                await _loadInstructors();
+              },
+            ),
+
+            const SizedBox(height: 10),
+
+            _mobileDeptAction(
+              icon:
+                  Icons.groups_outlined,
+              title: 'Students',
+              subtitle:
+                  'View students in your department',
+              onTap: () async {
+                setState(() {
+                  _selectedMenu =
+                      'Students';
+                });
+
+                await _loadStudents();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMobileDashboard() {
     final loading =
         _isLoadingSubjects ||
@@ -8,8 +184,7 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
         _isLoadingStudents;
 
     return RefreshIndicator(
-      onRefresh:
-          _loadDashboardData,
+      onRefresh: _loadDashboardData,
       child: SingleChildScrollView(
         physics:
             const AlwaysScrollableScrollPhysics(),
@@ -18,8 +193,7 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
               CrossAxisAlignment.start,
           children: [
             Container(
-              width:
-                  double.infinity,
+              width: double.infinity,
               padding:
                   const EdgeInsets.fromLTRB(
                 20,
@@ -34,9 +208,13 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                 borderRadius:
                     BorderRadius.only(
                   bottomLeft:
-                      Radius.circular(26),
+                      Radius.circular(
+                    26,
+                  ),
                   bottomRight:
-                      Radius.circular(26),
+                      Radius.circular(
+                    26,
+                  ),
                 ),
               ),
               child: Column(
@@ -54,7 +232,9 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                               .primaryStart,
                           borderRadius:
                               BorderRadius
-                                  .circular(11),
+                                  .circular(
+                            11,
+                          ),
                         ),
                         child:
                             const Icon(
@@ -65,9 +245,11 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                           size: 21,
                         ),
                       ),
+
                       const SizedBox(
                         width: 11,
                       ),
+
                       const Expanded(
                         child: Column(
                           crossAxisAlignment:
@@ -78,8 +260,8 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                               'EvalSmart',
                               style:
                                   TextStyle(
-                                color: Colors
-                                    .white,
+                                color:
+                                    Colors.white,
                                 fontSize: 18,
                                 fontWeight:
                                     FontWeight
@@ -98,11 +280,10 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                           ],
                         ),
                       ),
+
                       IconButton(
-                        tooltip:
-                            'Refresh',
-                        onPressed:
-                            () {
+                        tooltip: 'Refresh',
+                        onPressed: () {
                           _loadDashboardData();
                         },
                         style: IconButton
@@ -124,9 +305,11 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                       ),
                     ],
                   ),
+
                   const SizedBox(
                     height: 26,
                   ),
+
                   Text(
                     'Welcome back,',
                     style: TextStyle(
@@ -137,15 +320,16 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                       fontSize: 13,
                     ),
                   ),
+
                   const SizedBox(
                     height: 4,
                   ),
+
                   Text(
                     widget.username,
                     maxLines: 1,
                     overflow:
-                        TextOverflow
-                            .ellipsis,
+                        TextOverflow.ellipsis,
                     style:
                         const TextStyle(
                       color: Colors.white,
@@ -155,9 +339,11 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                           FontWeight.w800,
                     ),
                   ),
+
                   const SizedBox(
                     height: 8,
                   ),
+
                   Container(
                     padding:
                         const EdgeInsets
@@ -173,7 +359,9 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                       ),
                       borderRadius:
                           BorderRadius
-                              .circular(20),
+                              .circular(
+                        20,
+                      ),
                     ),
                     child:
                         const Text(
@@ -191,10 +379,10 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                 ],
               ),
             ),
+
             Padding(
               padding:
-                  const EdgeInsets
-                      .fromLTRB(
+                  const EdgeInsets.fromLTRB(
                 18,
                 22,
                 18,
@@ -207,8 +395,7 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                   if (loading)
                     const Padding(
                       padding:
-                          EdgeInsets
-                              .symmetric(
+                          EdgeInsets.symmetric(
                         vertical: 28,
                       ),
                       child: Center(
@@ -222,55 +409,57 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                         Expanded(
                           child:
                               _mobileDeptStatCard(
-                            title:
-                                'Subjects',
-                            value:
-                                _subjects.length
-                                    .toString(),
+                            title: 'Subjects',
+                            value: _subjects
+                                .length
+                                .toString(),
                             icon: Icons
                                 .menu_book_outlined,
                           ),
                         ),
+
                         const SizedBox(
                           width: 12,
                         ),
+
                         Expanded(
                           child:
                               _mobileDeptStatCard(
                             title:
                                 'Instructors',
-                            value:
-                                _instructors
-                                    .length
-                                    .toString(),
+                            value: _instructors
+                                .length
+                                .toString(),
                             icon: Icons
                                 .school_outlined,
                           ),
                         ),
                       ],
                     ),
+
                     const SizedBox(
                       height: 12,
                     ),
+
                     SizedBox(
-                      width:
-                          double.infinity,
+                      width: double.infinity,
                       child:
                           _mobileDeptStatCard(
-                        title:
-                            'Students',
-                        value:
-                            _students.length
-                                .toString(),
+                        title: 'Students',
+                        value: _students
+                            .length
+                            .toString(),
                         icon: Icons
                             .groups_outlined,
                         horizontal: true,
                       ),
                     ),
                   ],
+
                   const SizedBox(
                     height: 28,
                   ),
+
                   const Text(
                     'Quick Access',
                     style: TextStyle(
@@ -281,9 +470,11 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                           AppColors.textDark,
                     ),
                   ),
+
                   const SizedBox(
                     height: 3,
                   ),
+
                   const Text(
                     'Manage your department',
                     style: TextStyle(
@@ -292,14 +483,15 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                       fontSize: 12,
                     ),
                   ),
+
                   const SizedBox(
                     height: 12,
                   ),
+
                   _mobileDeptAction(
                     icon:
                         Icons.school_outlined,
-                    title:
-                        'Instructors',
+                    title: 'Instructors',
                     subtitle:
                         'View instructors in your department',
                     onTap: () async {
@@ -307,17 +499,19 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                         _selectedMenu =
                             'Instructors';
                       });
+
                       await _loadInstructors();
                     },
                   ),
+
                   const SizedBox(
                     height: 10,
                   ),
+
                   _mobileDeptAction(
                     icon:
                         Icons.groups_outlined,
-                    title:
-                        'Students',
+                    title: 'Students',
                     subtitle:
                         'View students in your department',
                     onTap: () async {
@@ -325,31 +519,41 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
                         _selectedMenu =
                             'Students';
                       });
+
                       await _loadStudents();
                     },
                   ),
+
                   const SizedBox(
                     height: 10,
                   ),
-                  _mobileDeptAction(
-                    icon: Icons.rule_folder_outlined,
-                    title: 'Admission Stanine',
-                    subtitle: 'Set required stanine for your programs',
-                    onTap: () async {
-                      setState(() {
-                        _selectedMenu = 'Admission Stanine';
-                      });
-                      await this._loadProgramStanines();
-                    },
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
+
                   _mobileDeptAction(
                     icon: Icons
-                        .bar_chart_outlined,
+                        .rule_folder_outlined,
                     title:
-                        'Reports',
+                        'Admission Stanine',
+                    subtitle:
+                        'Set required stanine for your programs',
+                    onTap: () async {
+                      setState(() {
+                        _selectedMenu =
+                            'Admission Stanine';
+                      });
+
+                      await this
+                          ._loadProgramStanines();
+                    },
+                  ),
+
+                  const SizedBox(
+                    height: 10,
+                  ),
+
+                  _mobileDeptAction(
+                    icon:
+                        Icons.bar_chart_outlined,
+                    title: 'Reports',
                     subtitle:
                         'View department examination reports',
                     onTap: () {
@@ -367,7 +571,7 @@ extension _DepartmentNavigationActions on _DeptDashboardState {
       ),
     );
   }
-
+  
   Widget _buildContent() {
     switch (_selectedMenu) {
       case 'Instructors':

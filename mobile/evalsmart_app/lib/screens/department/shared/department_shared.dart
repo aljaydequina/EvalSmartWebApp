@@ -1,39 +1,89 @@
 part of '../dept_dashboard.dart';
 
-extension _DepartmentSharedActions on _DeptDashboardState {
+extension _DepartmentSharedActions
+    on _DeptDashboardState {
   Widget _buildMobileScaffold() {
     Widget content;
 
     switch (_selectedMenu) {
       case 'Instructors':
-        content = _buildMobileInstructorsPage();
+        content =
+            _buildMobileInstructorsPage();
         break;
 
       case 'Students':
-        content = _buildMobileStudentsPage();
-        break;
-
-      case 'Reports':
-        content = _buildMobileComingSoon(
-          title: 'Reports',
-          subtitle:
-              'View department examination reports.',
-          icon: Icons.bar_chart_outlined,
-        );
+        content =
+            _buildMobileStudentsPage();
         break;
 
       case 'Settings':
-        content = _buildMobileSettings();
+        content =
+            _buildMobileSettings();
         break;
 
       default:
-        content = _buildMobileDashboard();
+        content =
+            _buildOsasMobileDashboard();
     }
 
     return Scaffold(
       backgroundColor:
-          AppColors.background,
+          AppColors.adminBackground,
+      appBar: AppBar(
+        backgroundColor:
+            AppColors.adminPrimary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            const Icon(
+              Icons.school_rounded,
+              size: 21,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                _selectedMenu ==
+                        'Dashboard'
+                    ? 'EvalSmart Department'
+                    : _selectedMenu,
+                overflow:
+                    TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight:
+                      FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      drawer: Drawer(
+        width: 290,
+        backgroundColor:
+            AppColors.adminPrimary,
+        shape:
+            const RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.only(
+            topRight:
+                Radius.circular(26),
+            bottomRight:
+                Radius.circular(26),
+          ),
+        ),
+        child: SafeArea(
+          child:
+              _buildDepartmentMobileDrawer(),
+        ),
+      ),
       body: SafeArea(
+        top: false,
         child: content,
       ),
       bottomNavigationBar:
@@ -41,35 +91,293 @@ extension _DepartmentSharedActions on _DeptDashboardState {
     );
   }
 
+  Widget
+      _buildDepartmentMobileDrawer() {
+    return Container(
+      color: AppColors.adminPrimary,
+      padding:
+          const EdgeInsets.fromLTRB(
+        16,
+        20,
+        16,
+        16,
+      ),
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding:
+                const EdgeInsets.symmetric(
+              horizontal: 10,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration:
+                      BoxDecoration(
+                    color: Colors.white
+                        .withValues(
+                      alpha: 0.14,
+                    ),
+                    borderRadius:
+                        BorderRadius
+                            .circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(
+                  width: 12,
+                ),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment
+                            .start,
+                    children: [
+                      Text(
+                        'EvalSmart',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight:
+                              FontWeight
+                                  .w800,
+                          color:
+                              Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Department Head',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Color(
+                            0xFFEDC8D0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          _departmentMobileDrawerItem(
+            icon:
+                Icons.dashboard_outlined,
+            activeIcon:
+                Icons.dashboard_rounded,
+            title: 'Dashboard',
+            menu: 'Dashboard',
+          ),
+
+          const SizedBox(height: 4),
+
+          _departmentMobileDrawerItem(
+            icon:
+                Icons.school_outlined,
+            activeIcon:
+                Icons.school_rounded,
+            title: 'Instructors',
+            menu: 'Instructors',
+          ),
+
+          const SizedBox(height: 4),
+
+          _departmentMobileDrawerItem(
+            icon:
+                Icons.groups_outlined,
+            activeIcon:
+                Icons.groups_rounded,
+            title: 'Students',
+            menu: 'Students',
+          ),
+
+          const SizedBox(height: 4),
+
+          _departmentMobileDrawerItem(
+            icon:
+                Icons.settings_outlined,
+            activeIcon:
+                Icons.settings_rounded,
+            title: 'Settings',
+            menu: 'Settings',
+          ),
+
+          const Spacer(),
+
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context)
+                    .pop();
+
+                _confirmLogout();
+              },
+              borderRadius:
+                  BorderRadius.circular(
+                14,
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets
+                        .symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      size: 20,
+                      color: Colors.white
+                          .withValues(
+                        alpha: 0.92,
+                      ),
+                    ),
+                    const SizedBox(
+                      width: 12,
+                    ),
+                    Text(
+                      'Log Out',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            FontWeight
+                                .w600,
+                        color: Colors.white
+                            .withValues(
+                          alpha: 0.92,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _departmentMobileDrawerItem({
+    required IconData icon,
+    required IconData activeIcon,
+    required String title,
+    required String menu,
+  }) {
+    final selected =
+        _selectedMenu == menu;
+
+    return Material(
+      color: selected
+          ? Colors.white
+          : Colors.transparent,
+      borderRadius:
+          BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () async {
+          Navigator.of(context).pop();
+
+          setState(() {
+            _selectedMenu = menu;
+          });
+
+          if (menu == 'Dashboard') {
+            await _loadDashboardData();
+          } else if (menu ==
+              'Instructors') {
+            await _loadInstructors();
+          } else if (menu ==
+              'Students') {
+            await _loadStudents();
+          }
+        },
+        borderRadius:
+            BorderRadius.circular(14),
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? activeIcon
+                    : icon,
+                size: 20,
+                color: selected
+                    ? AppColors
+                        .adminPrimary
+                    : Colors.white,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight:
+                        selected
+                            ? FontWeight
+                                .w700
+                            : FontWeight
+                                .w600,
+                    color: selected
+                        ? AppColors
+                            .adminPrimary
+                        : Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMobileStudentsPage() {
     return RefreshIndicator(
-      onRefresh:
-          _loadStudents,
+      color: AppColors.adminPrimary,
+      onRefresh: _loadStudents,
       child: SingleChildScrollView(
         physics:
             const AlwaysScrollableScrollPhysics(),
         padding:
             const EdgeInsets.fromLTRB(
-          18,
-          20,
-          18,
-          30,
+          14,
+          16,
+          14,
+          28,
         ),
         child: Column(
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
             _mobileDeptPageHeader(
-              title:
-                  'Students',
+              title: 'Students',
               subtitle:
                   'Students assigned to your department',
               icon:
                   Icons.groups_outlined,
             ),
-            const SizedBox(
-              height: 22,
-            ),
+
+            const SizedBox(height: 18),
+
             if (_isLoadingStudents)
               const Padding(
                 padding:
@@ -78,7 +386,10 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                 ),
                 child: Center(
                   child:
-                      CircularProgressIndicator(),
+                      CircularProgressIndicator(
+                    color: AppColors
+                        .adminPrimary,
+                  ),
                 ),
               )
             else if (_students.isEmpty)
@@ -109,44 +420,38 @@ extension _DepartmentSharedActions on _DeptDashboardState {
     return SingleChildScrollView(
       padding:
           const EdgeInsets.fromLTRB(
-        18,
-        20,
-        18,
-        30,
+        14,
+        16,
+        14,
+        28,
       ),
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
           _mobileDeptPageHeader(
-            title:
-                'Settings',
+            title: 'Settings',
             subtitle:
                 'Department Head account',
             icon:
                 Icons.settings_outlined,
           ),
-          const SizedBox(
-            height: 22,
-          ),
+
+          const SizedBox(height: 18),
+
           Container(
-            width:
-                double.infinity,
+            width: double.infinity,
             padding:
-                const EdgeInsets.all(
-              18,
-            ),
-            decoration:
-                BoxDecoration(
+                const EdgeInsets.all(18),
+            decoration: BoxDecoration(
               color: Colors.white,
               borderRadius:
                   BorderRadius.circular(
                 16,
               ),
               border: Border.all(
-                color: const Color(
-                  0xFFE3E7EF,
-                ),
+                color:
+                    AppColors.adminBorder,
               ),
             ),
             child: Row(
@@ -157,25 +462,26 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                   decoration:
                       BoxDecoration(
                     color: AppColors
-                        .primaryStart
+                        .adminPrimary
                         .withValues(
                       alpha: 0.10,
                     ),
                     shape:
                         BoxShape.circle,
                   ),
-                  child:
-                      const Icon(
+                  child: const Icon(
                     Icons
                         .person_outline_rounded,
                     color: AppColors
-                        .primaryStart,
+                        .adminPrimary,
                     size: 28,
                   ),
                 ),
+
                 const SizedBox(
                   width: 14,
                 ),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment:
@@ -195,7 +501,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                               FontWeight
                                   .w800,
                           color: AppColors
-                              .textDark,
+                              .adminText,
                         ),
                       ),
                       const SizedBox(
@@ -203,10 +509,9 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                       ),
                       const Text(
                         'Department Head',
-                        style:
-                            TextStyle(
+                        style: TextStyle(
                           color: AppColors
-                              .textGray,
+                              .adminTextMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -216,18 +521,16 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               ],
             ),
           ),
-          const SizedBox(
-            height: 14,
-          ),
+
+          const SizedBox(height: 14),
+
           _mobileDeptAction(
-            icon: Icons
-                .logout_rounded,
-            title:
-                'Logout',
+            icon:
+                Icons.logout_rounded,
+            title: 'Logout',
             subtitle:
                 'Sign out of your EvalSmart account',
-            onTap:
-                _confirmLogout,
+            onTap: _confirmLogout,
             destructive: true,
           ),
         ],
@@ -235,7 +538,8 @@ extension _DepartmentSharedActions on _DeptDashboardState {
     );
   }
 
-  Widget _buildMobileBottomNavigation() {
+  Widget
+      _buildMobileBottomNavigation() {
     int currentIndex;
 
     switch (_selectedMenu) {
@@ -261,18 +565,15 @@ extension _DepartmentSharedActions on _DeptDashboardState {
         color: Colors.white,
         border: Border(
           top: BorderSide(
-            color: Color(
-              0xFFE8EAF0,
-            ),
+            color:
+                AppColors.adminBorder,
           ),
         ),
       ),
       child: SafeArea(
         top: false,
-        child:
-            BottomNavigationBar(
-          currentIndex:
-              currentIndex,
+        child: BottomNavigationBar(
+          currentIndex: currentIndex,
           type:
               BottomNavigationBarType
                   .fixed,
@@ -280,27 +581,22 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               Colors.white,
           elevation: 0,
           selectedItemColor:
-              AppColors.primaryStart,
+              AppColors.adminPrimary,
           unselectedItemColor:
-              AppColors.textGray,
+              AppColors.adminTextMuted,
           selectedFontSize: 10,
           unselectedFontSize: 10,
           onTap: (index) async {
             final label =
                 switch (index) {
-              1 =>
-                'Instructors',
-              2 =>
-                'Students',
-              3 =>
-                'Settings',
-              _ =>
-                'Dashboard',
+              1 => 'Instructors',
+              2 => 'Students',
+              3 => 'Settings',
+              _ => 'Dashboard',
             };
 
             setState(() {
-              _selectedMenu =
-                  label;
+              _selectedMenu = label;
             });
 
             if (label ==
@@ -316,10 +612,12 @@ extension _DepartmentSharedActions on _DeptDashboardState {
           },
           items: const [
             BottomNavigationBarItem(
-              icon:
-                  Icon(Icons.home_outlined),
-              activeIcon:
-                  Icon(Icons.home_rounded),
+              icon: Icon(
+                Icons.home_outlined,
+              ),
+              activeIcon: Icon(
+                Icons.home_rounded,
+              ),
               label: 'Home',
             ),
             BottomNavigationBarItem(
@@ -329,8 +627,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               activeIcon: Icon(
                 Icons.school_rounded,
               ),
-              label:
-                  'Instructors',
+              label: 'Instructors',
             ),
             BottomNavigationBarItem(
               icon: Icon(
@@ -339,8 +636,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               activeIcon: Icon(
                 Icons.groups_rounded,
               ),
-              label:
-                  'Students',
+              label: 'Students',
             ),
             BottomNavigationBarItem(
               icon: Icon(
@@ -349,8 +645,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               activeIcon: Icon(
                 Icons.settings_rounded,
               ),
-              label:
-                  'Settings',
+              label: 'Settings',
             ),
           ],
         ),
@@ -360,10 +655,8 @@ extension _DepartmentSharedActions on _DeptDashboardState {
 
   Widget _buildStudentsPage() {
     return RefreshIndicator(
-      color:
-          AppColors.adminPrimary,
-      onRefresh:
-          _loadStudents,
+      color: AppColors.adminPrimary,
+      onRefresh: _loadStudents,
       child: SingleChildScrollView(
         physics:
             const AlwaysScrollableScrollPhysics(),
@@ -380,15 +673,11 @@ extension _DepartmentSharedActions on _DeptDashboardState {
           children: [
             _buildStudentHero(),
 
-            const SizedBox(
-              height: 12,
-            ),
+            const SizedBox(height: 12),
 
             _buildStudentStats(),
 
-            const SizedBox(
-              height: 12,
-            ),
+            const SizedBox(height: 12),
 
             _buildStudentDirectory(),
           ],
@@ -399,20 +688,16 @@ extension _DepartmentSharedActions on _DeptDashboardState {
 
   Widget _buildStudentHero() {
     return Container(
-      width:
-          double.infinity,
+      width: double.infinity,
       constraints:
           const BoxConstraints(
         minHeight: 132,
       ),
-      clipBehavior:
-          Clip.antiAlias,
-      decoration:
-          BoxDecoration(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
         gradient:
             const LinearGradient(
-          begin:
-              Alignment.topLeft,
+          begin: Alignment.topLeft,
           end:
               Alignment.bottomRight,
           colors: [
@@ -421,9 +706,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
           ],
         ),
         borderRadius:
-            BorderRadius.circular(
-          18,
-        ),
+            BorderRadius.circular(18),
       ),
       child: Stack(
         children: [
@@ -444,6 +727,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               ),
             ),
           ),
+
           Positioned(
             right: 115,
             bottom: -72,
@@ -461,10 +745,10 @@ extension _DepartmentSharedActions on _DeptDashboardState {
               ),
             ),
           ),
+
           Padding(
             padding:
-                const EdgeInsets
-                    .fromLTRB(
+                const EdgeInsets.fromLTRB(
               22,
               18,
               22,
@@ -477,28 +761,25 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                   height: 52,
                   decoration:
                       BoxDecoration(
-                    color:
-                        Colors.white
-                            .withValues(
+                    color: Colors.white
+                        .withValues(
                       alpha: 0.14,
                     ),
                     borderRadius:
-                        BorderRadius.circular(
-                      14,
-                    ),
+                        BorderRadius
+                            .circular(14),
                   ),
-                  child:
-                      const Icon(
-                    Icons
-                        .groups_rounded,
-                    color:
-                        Colors.white,
+                  child: const Icon(
+                    Icons.groups_rounded,
+                    color: Colors.white,
                     size: 27,
                   ),
                 ),
+
                 const SizedBox(
                   width: 15,
                 ),
+
                 Expanded(
                   child: Column(
                     mainAxisAlignment:
@@ -510,87 +791,53 @@ extension _DepartmentSharedActions on _DeptDashboardState {
                     children: [
                       Text(
                         'DEPARTMENT STUDENTS',
-                        style:
-                            TextStyle(
-                          color:
-                              Colors.white
-                                  .withValues(
-                            alpha:
-                                0.70,
+                        style: TextStyle(
+                          color: Colors.white
+                              .withValues(
+                            alpha: 0.70,
                           ),
-                          fontSize:
-                              10.5,
+                          fontSize: 10.5,
                           fontWeight:
                               FontWeight
-                                  .w700,
+                                  .w800,
                           letterSpacing:
-                              0.7,
+                              0.8,
                         ),
                       ),
+
                       const SizedBox(
-                        height: 4,
+                        height: 5,
                       ),
+
                       const Text(
                         'Students',
-                        style:
-                            TextStyle(
+                        style: TextStyle(
                           color:
                               Colors.white,
-                          fontSize: 26,
-                          height: 1.05,
+                          fontSize: 23,
+                          height: 1.1,
                           fontWeight:
                               FontWeight
                                   .w900,
                         ),
                       ),
+
                       const SizedBox(
-                        height: 6,
+                        height: 5,
                       ),
+
                       Text(
                         'View students assigned to your department.',
-                        style:
-                            TextStyle(
-                          color:
-                              Colors.white
-                                  .withValues(
-                            alpha:
-                                0.82,
+                        style: TextStyle(
+                          color: Colors.white
+                              .withValues(
+                            alpha: 0.75,
                           ),
-                          fontSize: 11.5,
+                          fontSize: 10.5,
+                          height: 1.35,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                IconButton(
-                  tooltip:
-                      'Refresh students',
-                  onPressed:
-                      _isLoadingStudents
-                          ? null
-                          : () {
-                              _loadStudents();
-                            },
-                  style:
-                      IconButton
-                          .styleFrom(
-                    backgroundColor:
-                        Colors.white
-                            .withValues(
-                      alpha: 0.12,
-                    ),
-                    foregroundColor:
-                        Colors.white,
-                    disabledForegroundColor:
-                        Colors.white
-                            .withValues(
-                      alpha: 0.45,
-                    ),
-                  ),
-                  icon:
-                      const Icon(
-                    Icons
-                        .refresh_rounded,
                   ),
                 ),
               ],
@@ -600,8 +847,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
       ),
     );
   }
-
-  Widget _buildStudentStats() {
+    Widget _buildStudentStats() {
     final total =
         _students.length;
 
@@ -633,8 +879,7 @@ extension _DepartmentSharedActions on _DeptDashboardState {
             0xFFF8D6DE,
           ),
           iconColor:
-              AppColors
-                  .adminPrimary,
+              AppColors.adminPrimary,
         );
 
         final statusCard =
@@ -676,15 +921,13 @@ extension _DepartmentSharedActions on _DeptDashboardState {
         return Row(
           children: [
             Expanded(
-              child:
-                  totalCard,
+              child: totalCard,
             ),
             const SizedBox(
               width: 12,
             ),
             Expanded(
-              child:
-                  statusCard,
+              child: statusCard,
             ),
           ],
         );
@@ -710,16 +953,12 @@ extension _DepartmentSharedActions on _DeptDashboardState {
           const EdgeInsets.all(
         15,
       ),
-      decoration:
-          BoxDecoration(
+      decoration: BoxDecoration(
         color: background,
         borderRadius:
-            BorderRadius.circular(
-          15,
-        ),
+            BorderRadius.circular(15),
         border: Border.all(
-          color:
-              AppColors.adminBorder,
+          color: AppColors.adminBorder,
         ),
       ),
       child: Row(
@@ -727,10 +966,8 @@ extension _DepartmentSharedActions on _DeptDashboardState {
           Container(
             width: 46,
             height: 46,
-            decoration:
-                BoxDecoration(
-              color:
-                  iconBackground,
+            decoration: BoxDecoration(
+              color: iconBackground,
               borderRadius:
                   BorderRadius.circular(
                 13,
@@ -738,67 +975,64 @@ extension _DepartmentSharedActions on _DeptDashboardState {
             ),
             child: Icon(
               icon,
-              color:
-                  iconColor,
+              color: iconColor,
               size: 22,
             ),
           ),
+
           const SizedBox(
             width: 13,
           ),
+
           Expanded(
             child: Column(
               mainAxisAlignment:
-                  MainAxisAlignment
-                      .center,
+                  MainAxisAlignment.center,
               crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
+                  CrossAxisAlignment.start,
               children: [
                 Text(
                   value,
                   style:
                       const TextStyle(
-                    color:
-                        AppColors
-                            .adminText,
+                    color: AppColors
+                        .adminText,
                     fontSize: 23,
                     height: 1,
                     fontWeight:
-                        FontWeight
-                            .w900,
+                        FontWeight.w900,
                   ),
                 ),
+
                 const SizedBox(
                   height: 5,
                 ),
+
                 Text(
                   title,
                   style:
                       const TextStyle(
-                    color:
-                        AppColors
-                            .adminText,
+                    color: AppColors
+                        .adminText,
                     fontSize: 11.5,
                     fontWeight:
-                        FontWeight
-                            .w700,
+                        FontWeight.w700,
                   ),
                 ),
+
                 const SizedBox(
                   height: 2,
                 ),
+
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow:
-                      TextOverflow
-                          .ellipsis,
+                      TextOverflow.ellipsis,
                   style:
                       const TextStyle(
-                    color:
-                        AppColors
-                            .adminTextMuted,
+                    color: AppColors
+                        .adminTextMuted,
                     fontSize: 9.5,
                   ),
                 ),
@@ -812,15 +1046,13 @@ extension _DepartmentSharedActions on _DeptDashboardState {
 
   Widget _buildStudentDirectory() {
     return _DeptStudentDirectory(
-      students:
-          _students,
+      students: _students,
       isLoading:
           _isLoadingStudents,
       onRefresh:
           _loadStudents,
     );
   }
-
 }
 
 
@@ -828,6 +1060,7 @@ class _DeptStudentDirectory
     extends StatefulWidget {
   final List<dynamic> students;
   final bool isLoading;
+
   final Future<void> Function()
       onRefresh;
 
@@ -850,6 +1083,7 @@ class _DeptStudentDirectoryState
       TextEditingController();
 
   String _query = '';
+
   int _currentPage = 0;
 
   static const int _rowsPerPage =
@@ -990,18 +1224,13 @@ class _DeptStudentDirectoryState
               );
 
     return Container(
-      width:
-          double.infinity,
-      decoration:
-          BoxDecoration(
+      width: double.infinity,
+      decoration: BoxDecoration(
         color: Colors.white,
         borderRadius:
-            BorderRadius.circular(
-          16,
-        ),
+            BorderRadius.circular(16),
         border: Border.all(
-          color:
-              AppColors.adminBorder,
+          color: AppColors.adminBorder,
         ),
       ),
       child: Column(
@@ -1010,8 +1239,7 @@ class _DeptStudentDirectoryState
         children: [
           Padding(
             padding:
-                const EdgeInsets
-                    .fromLTRB(
+                const EdgeInsets.fromLTRB(
               16,
               16,
               16,
@@ -1032,23 +1260,22 @@ class _DeptStudentDirectoryState
                         ),
                         borderRadius:
                             BorderRadius
-                                .circular(
-                          10,
-                        ),
+                                .circular(10),
                       ),
                       child:
                           const Icon(
                         Icons
                             .groups_outlined,
-                        color:
-                            AppColors
-                                .adminPrimary,
+                        color: AppColors
+                            .adminPrimary,
                         size: 19,
                       ),
                     ),
+
                     const SizedBox(
                       width: 10,
                     ),
+
                     const Expanded(
                       child: Column(
                         crossAxisAlignment:
@@ -1059,11 +1286,9 @@ class _DeptStudentDirectoryState
                             'Student Directory',
                             style:
                                 TextStyle(
-                              color:
-                                  AppColors
-                                      .adminText,
-                              fontSize:
-                                  15,
+                              color: AppColors
+                                  .adminText,
+                              fontSize: 15,
                               fontWeight:
                                   FontWeight
                                       .w800,
@@ -1076,16 +1301,15 @@ class _DeptStudentDirectoryState
                             'Students currently assigned to your department',
                             style:
                                 TextStyle(
-                              color:
-                                  AppColors
-                                      .adminTextMuted,
-                              fontSize:
-                                  9.5,
+                              color: AppColors
+                                  .adminTextMuted,
+                              fontSize: 9.5,
                             ),
                           ),
                         ],
                       ),
                     ),
+
                     Container(
                       padding:
                           const EdgeInsets
@@ -1101,18 +1325,15 @@ class _DeptStudentDirectoryState
                         ),
                         borderRadius:
                             BorderRadius
-                                .circular(
-                          20,
-                        ),
+                                .circular(20),
                       ),
                       child: Text(
                         '${widget.students.length} '
                         '${widget.students.length == 1 ? 'Student' : 'Students'}',
                         style:
                             const TextStyle(
-                          color:
-                              AppColors
-                                  .adminPrimary,
+                          color: AppColors
+                              .adminPrimary,
                           fontSize: 9.5,
                           fontWeight:
                               FontWeight
@@ -1130,16 +1351,14 @@ class _DeptStudentDirectoryState
                 Row(
                   children: [
                     Expanded(
-                      child:
-                          TextField(
+                      child: TextField(
                         controller:
                             _searchController,
                         onChanged: (
                           value,
                         ) {
                           setState(() {
-                            _query =
-                                value;
+                            _query = value;
                             _currentPage =
                                 0;
                           });
@@ -1150,23 +1369,21 @@ class _DeptStudentDirectoryState
                               'Search student by name, email, or username...',
                           hintStyle:
                               const TextStyle(
-                            color:
-                                AppColors
-                                    .adminTextMuted,
-                            fontSize: 10.5,
+                            color: AppColors
+                                .adminTextMuted,
+                            fontSize:
+                                10.5,
                           ),
                           prefixIcon:
                               const Icon(
                             Icons
                                 .search_rounded,
                             size: 19,
-                            color:
-                                AppColors
-                                    .adminTextMuted,
+                            color: AppColors
+                                .adminTextMuted,
                           ),
                           suffixIcon:
-                              _query
-                                      .isNotEmpty
+                              _query.isNotEmpty
                                   ? IconButton(
                                       tooltip:
                                           'Clear search',
@@ -1188,8 +1405,7 @@ class _DeptStudentDirectoryState
                                           const Icon(
                                         Icons
                                             .close_rounded,
-                                        size:
-                                            18,
+                                        size: 18,
                                       ),
                                     )
                                   : null,
@@ -1201,51 +1417,40 @@ class _DeptStudentDirectoryState
                           contentPadding:
                               const EdgeInsets
                                   .symmetric(
-                            horizontal:
-                                12,
-                            vertical:
-                                12,
+                            horizontal: 12,
+                            vertical: 12,
                           ),
                           border:
                               OutlineInputBorder(
                             borderRadius:
                                 BorderRadius
-                                    .circular(
-                              11,
-                            ),
+                                    .circular(11),
                             borderSide:
                                 const BorderSide(
-                              color:
-                                  AppColors
-                                      .adminBorder,
+                              color: AppColors
+                                  .adminBorder,
                             ),
                           ),
                           enabledBorder:
                               OutlineInputBorder(
                             borderRadius:
                                 BorderRadius
-                                    .circular(
-                              11,
-                            ),
+                                    .circular(11),
                             borderSide:
                                 const BorderSide(
-                              color:
-                                  AppColors
-                                      .adminBorder,
+                              color: AppColors
+                                  .adminBorder,
                             ),
                           ),
                           focusedBorder:
                               OutlineInputBorder(
                             borderRadius:
                                 BorderRadius
-                                    .circular(
-                              11,
-                            ),
+                                    .circular(11),
                             borderSide:
                                 const BorderSide(
-                              color:
-                                  AppColors
-                                      .adminPrimary,
+                              color: AppColors
+                                  .adminPrimary,
                               width: 1.2,
                             ),
                           ),
@@ -1296,8 +1501,7 @@ class _DeptStudentDirectoryState
 
           const Divider(
             height: 1,
-            color:
-                AppColors.adminBorder,
+            color: AppColors.adminBorder,
           ),
 
           if (widget.isLoading)
@@ -1310,17 +1514,14 @@ class _DeptStudentDirectoryState
                 child:
                     CircularProgressIndicator(
                   color:
-                      AppColors
-                          .adminPrimary,
+                      AppColors.adminPrimary,
                 ),
               ),
             )
           else if (filtered.isEmpty)
             Padding(
               padding:
-                  const EdgeInsets.all(
-                32,
-              ),
+                  const EdgeInsets.all(32),
               child: Center(
                 child: Column(
                   children: [
@@ -1329,8 +1530,7 @@ class _DeptStudentDirectoryState
                       height: 48,
                       decoration:
                           const BoxDecoration(
-                        color:
-                            Color(
+                        color: Color(
                           0xFFF8E8EC,
                         ),
                         shape:
@@ -1340,33 +1540,35 @@ class _DeptStudentDirectoryState
                           const Icon(
                         Icons
                             .person_search_outlined,
-                        color:
-                            AppColors
-                                .adminPrimary,
+                        color: AppColors
+                            .adminPrimary,
                         size: 23,
                       ),
                     ),
+
                     const SizedBox(
                       height: 11,
                     ),
+
                     Text(
                       _query.isEmpty
                           ? 'No students found'
                           : 'No matching student',
                       style:
                           const TextStyle(
-                        color:
-                            AppColors
-                                .adminText,
+                        color: AppColors
+                            .adminText,
                         fontSize: 13,
                         fontWeight:
                             FontWeight
                                 .w700,
                       ),
                     ),
+
                     const SizedBox(
                       height: 4,
                     ),
+
                     Text(
                       _query.isEmpty
                           ? 'No active students are assigned to your department.'
@@ -1375,9 +1577,8 @@ class _DeptStudentDirectoryState
                           TextAlign.center,
                       style:
                           const TextStyle(
-                        color:
-                            AppColors
-                                .adminTextMuted,
+                        color: AppColors
+                            .adminTextMuted,
                         fontSize: 10,
                       ),
                     ),
@@ -1392,9 +1593,7 @@ class _DeptStudentDirectoryState
                 .asMap()
                 .entries
                 .map(
-              (
-                entry,
-              ) {
+              (entry) {
                 final person =
                     entry.value;
 
@@ -1417,8 +1616,7 @@ class _DeptStudentDirectoryState
 
             Padding(
               padding:
-                  const EdgeInsets
-                      .fromLTRB(
+                  const EdgeInsets.fromLTRB(
                 16,
                 12,
                 16,
@@ -1435,25 +1633,22 @@ class _DeptStudentDirectoryState
                               'of ${filtered.length}',
                       style:
                           const TextStyle(
-                        color:
-                            AppColors
-                                .adminTextMuted,
+                        color: AppColors
+                            .adminTextMuted,
                         fontSize: 9.5,
                       ),
                     ),
                   ),
 
                   _StudentDirectoryPageButton(
-                    icon:
-                        Icons
-                            .chevron_left_rounded,
+                    icon: Icons
+                        .chevron_left_rounded,
                     enabled:
                         safePage > 0,
                     onTap: () {
                       setState(() {
                         _currentPage =
-                            safePage -
-                                1;
+                            safePage - 1;
                       });
                     },
                   ),
@@ -1467,9 +1662,8 @@ class _DeptStudentDirectoryState
                       '${safePage + 1} / $totalPages',
                       style:
                           const TextStyle(
-                        color:
-                            AppColors
-                                .adminText,
+                        color: AppColors
+                            .adminText,
                         fontSize: 10,
                         fontWeight:
                             FontWeight
@@ -1482,20 +1676,17 @@ class _DeptStudentDirectoryState
                   ),
 
                   _StudentDirectoryPageButton(
-                    icon:
-                        Icons
-                            .chevron_right_rounded,
+                    icon: Icons
+                        .chevron_right_rounded,
                     enabled:
-                        totalPages >
-                                0 &&
+                        totalPages > 0 &&
                             safePage <
                                 totalPages -
                                     1,
                     onTap: () {
                       setState(() {
                         _currentPage =
-                            safePage +
-                                1;
+                            safePage + 1;
                       });
                     },
                   ),
@@ -1508,7 +1699,6 @@ class _DeptStudentDirectoryState
     );
   }
 }
-
 class _StudentTableHeader
     extends StatelessWidget {
   const _StudentTableHeader();
@@ -1519,13 +1709,11 @@ class _StudentTableHeader
   ) {
     return Container(
       padding:
-          const EdgeInsets
-              .symmetric(
+          const EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 10,
       ),
-      color:
-          const Color(
+      color: const Color(
         0xFFFAFAFB,
       ),
       child: const Row(
@@ -1534,32 +1722,28 @@ class _StudentTableHeader
             flex: 28,
             child: Text(
               'Student',
-              style:
-                  _headerStyle,
+              style: _headerStyle,
             ),
           ),
           Expanded(
             flex: 28,
             child: Text(
               'Email',
-              style:
-                  _headerStyle,
+              style: _headerStyle,
             ),
           ),
           Expanded(
             flex: 20,
             child: Text(
               'Username',
-              style:
-                  _headerStyle,
+              style: _headerStyle,
             ),
           ),
           Expanded(
             flex: 14,
             child: Text(
               'Status',
-              style:
-                  _headerStyle,
+              style: _headerStyle,
             ),
           ),
         ],
@@ -1570,11 +1754,9 @@ class _StudentTableHeader
   static const TextStyle
       _headerStyle =
       TextStyle(
-    color:
-        AppColors.adminTextMuted,
+    color: AppColors.adminTextMuted,
     fontSize: 9.5,
-    fontWeight:
-        FontWeight.w700,
+    fontWeight: FontWeight.w700,
   );
 }
 
@@ -1630,19 +1812,16 @@ class _StudentTableRow
     String initials = '';
 
     if (firstName.isNotEmpty) {
-      initials +=
-          firstName[0];
+      initials += firstName[0];
     }
 
     if (lastName.isNotEmpty) {
-      initials +=
-          lastName[0];
+      initials += lastName[0];
     }
 
     if (initials.isEmpty &&
         username.isNotEmpty) {
-      initials =
-          username[0];
+      initials = username[0];
     }
 
     initials =
@@ -1652,8 +1831,7 @@ class _StudentTableRow
       children: [
         Padding(
           padding:
-              const EdgeInsets
-                  .symmetric(
+              const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,
           ),
@@ -1680,36 +1858,36 @@ class _StudentTableRow
                           10,
                         ),
                       ),
-                      child:
-                          initials
-                                  .isNotEmpty
-                              ? Text(
-                                  initials,
-                                  style:
-                                      const TextStyle(
-                                    color:
-                                        AppColors
-                                            .adminPrimary,
-                                    fontSize:
-                                        10.5,
-                                    fontWeight:
-                                        FontWeight
-                                            .w900,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons
-                                      .person_outline,
-                                  color:
-                                      AppColors
-                                          .adminPrimary,
-                                  size:
-                                      18,
-                                ),
+                      child: initials
+                              .isNotEmpty
+                          ? Text(
+                              initials,
+                              style:
+                                  const TextStyle(
+                                color:
+                                    AppColors
+                                        .adminPrimary,
+                                fontSize:
+                                    10.5,
+                                fontWeight:
+                                    FontWeight
+                                        .w900,
+                              ),
+                            )
+                          : const Icon(
+                              Icons
+                                  .person_outline,
+                              color:
+                                  AppColors
+                                      .adminPrimary,
+                              size: 18,
+                            ),
                     ),
+
                     const SizedBox(
                       width: 10,
                     ),
+
                     Expanded(
                       child: Text(
                         displayName,
@@ -1719,9 +1897,8 @@ class _StudentTableRow
                                 .ellipsis,
                         style:
                             const TextStyle(
-                          color:
-                              AppColors
-                                  .adminText,
+                          color: AppColors
+                              .adminText,
                           fontSize: 10.5,
                           fontWeight:
                               FontWeight
@@ -1745,9 +1922,8 @@ class _StudentTableRow
                           .ellipsis,
                   style:
                       const TextStyle(
-                    color:
-                        AppColors
-                            .adminTextMuted,
+                    color: AppColors
+                        .adminTextMuted,
                     fontSize: 10,
                   ),
                 ),
@@ -1770,9 +1946,8 @@ class _StudentTableRow
                           .ellipsis,
                   style:
                       const TextStyle(
-                    color:
-                        AppColors
-                            .adminTextMuted,
+                    color: AppColors
+                        .adminTextMuted,
                     fontSize: 10,
                   ),
                 ),
@@ -1782,8 +1957,7 @@ class _StudentTableRow
                 flex: 14,
                 child: Align(
                   alignment:
-                      Alignment
-                          .centerLeft,
+                      Alignment.centerLeft,
                   child: Container(
                     padding:
                         const EdgeInsets
@@ -1811,8 +1985,7 @@ class _StudentTableRow
                         Icon(
                           Icons.circle,
                           size: 7,
-                          color:
-                              Color(
+                          color: Color(
                             0xFF22C55E,
                           ),
                         ),
@@ -1823,12 +1996,10 @@ class _StudentTableRow
                           'Active',
                           style:
                               TextStyle(
-                            color:
-                                Color(
+                            color: Color(
                               0xFF15803D,
                             ),
-                            fontSize:
-                                9,
+                            fontSize: 9,
                             fontWeight:
                                 FontWeight
                                     .w700,
@@ -1883,10 +2054,9 @@ class _StudentDirectoryPageButton
         9,
       ),
       child: InkWell(
-        onTap:
-            enabled
-                ? onTap
-                : null,
+        onTap: enabled
+            ? onTap
+            : null,
         borderRadius:
             BorderRadius.circular(
           9,
@@ -1898,8 +2068,7 @@ class _StudentDirectoryPageButton
             icon,
             size: 18,
             color: enabled
-                ? AppColors
-                    .adminPrimary
+                ? AppColors.adminPrimary
                 : AppColors
                     .adminTextMuted,
           ),

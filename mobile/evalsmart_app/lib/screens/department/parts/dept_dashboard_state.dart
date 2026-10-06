@@ -27,10 +27,7 @@ class _DeptDashboardState
     DateTime.now().month,
   );
 
-  // =========================================================
-  // INIT
-  // =========================================================
-
+  
   @override
   void initState() {
     super.initState();
@@ -48,9 +45,7 @@ class _DeptDashboardState
     ]);
   }
 
-  // =========================================================
-  // SUBJECTS
-  // =========================================================
+  
 
   Future<void>
       _loadSubjects() async {
@@ -95,9 +90,7 @@ class _DeptDashboardState
     }
   }
 
-  // =========================================================
-  // INSTRUCTORS
-  // =========================================================
+  
 
   Future<void>
       _loadInstructors() async {
@@ -142,9 +135,7 @@ class _DeptDashboardState
     }
   }
 
-  // =========================================================
-  // STUDENTS
-  // =========================================================
+  
 
   Future<void>
       _loadStudents() async {
@@ -189,9 +180,7 @@ class _DeptDashboardState
     }
   }
 
-  // =========================================================
-  // BUILD
-  // =========================================================
+  
 
   @override
   Widget build(
@@ -259,25 +248,6 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // MOBILE LAYOUT
-  // =========================================================
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   Widget _buildMobileComingSoon({
     required String title,
     required String subtitle,
@@ -336,7 +306,7 @@ class _DeptDashboardState
           decoration:
               BoxDecoration(
             color: AppColors
-                .primaryStart
+                .adminPrimary
                 .withValues(
               alpha: 0.10,
             ),
@@ -348,7 +318,7 @@ class _DeptDashboardState
           child: Icon(
             icon,
             color:
-                AppColors.primaryStart,
+                AppColors.adminPrimary,
             size: 22,
           ),
         ),
@@ -423,7 +393,7 @@ class _DeptDashboardState
               decoration:
                   BoxDecoration(
                 color: AppColors
-                    .primaryStart
+                    .adminPrimary
                     .withValues(
                   alpha: 0.10,
                 ),
@@ -435,7 +405,7 @@ class _DeptDashboardState
               child: Icon(
                 icon,
                 color: AppColors
-                    .primaryStart,
+                    .adminPrimary,
                 size: 20,
               ),
             ),
@@ -503,7 +473,7 @@ class _DeptDashboardState
             decoration:
                 BoxDecoration(
               color: AppColors
-                  .primaryStart
+                  .adminPrimary
                   .withValues(
                 alpha: 0.10,
               ),
@@ -515,7 +485,7 @@ class _DeptDashboardState
             child: Icon(
               icon,
               color: AppColors
-                  .primaryStart,
+                  .adminPrimary,
               size: 19,
             ),
           ),
@@ -560,7 +530,7 @@ class _DeptDashboardState
     final accent =
         destructive
             ? AppColors.error
-            : AppColors.primaryStart;
+            : AppColors.adminPrimary;
 
     return Material(
       color: Colors.white,
@@ -1141,17 +1111,12 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // CONTENT
-  // =========================================================
+  
 
 
 
 
-  // =========================================================
-  // SIDEBAR
-  // =========================================================
-
+  
 
 
 
@@ -1419,15 +1384,6 @@ class _DeptDashboardState
     );
   }
 
-
-
-  // =========================================================
-  // DASHBOARD
-  // =========================================================
-
-
-
-
   Widget _statBox(
     String label,
     String value,
@@ -1630,16 +1586,12 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // INSTRUCTORS PAGE
-  // =========================================================
+  
 
 
 
 
-  // =========================================================
-  // STUDENTS PAGE
-  // =========================================================
+  
 
 
 
@@ -1889,16 +1841,12 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // SUBJECT MANAGEMENT
-  // =========================================================
+  
 
 
 
 
-  // =========================================================
-  // ADD SUBJECT
-  // =========================================================
+  
 
   Future<void>
       _showAddSubjectDialog() async {
@@ -2138,10 +2086,7 @@ class _DeptDashboardState
                         return;
                       }
 
-                      // Refresh the parent page while the dialog is
-                      // still mounted. This avoids rebuilding the
-                      // dashboard while Flutter is deactivating the
-                      // dialog subtree.
+                      
                       await _loadSubjects();
 
                       if (!mounted ||
@@ -2153,8 +2098,7 @@ class _DeptDashboardState
                         dialogContext,
                       ).pop();
 
-                      // Let the dialog finish leaving the widget tree
-                      // before showing the success message.
+                      
                       await Future<void>.delayed(
                         Duration.zero,
                       );
@@ -2217,10 +2161,7 @@ class _DeptDashboardState
     scheduleController.dispose();
   }
 
-  // =========================================================
-  // SUBJECT CARD
-  // =========================================================
-
+  
   Widget _subjectCard(
     dynamic subject,
   ) {
@@ -2420,9 +2361,7 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // COMING SOON
-  // =========================================================
+  
 
   Widget _buildComingSoon(
     String title,
@@ -2479,10 +2418,7 @@ class _DeptDashboardState
     );
   }
 
-  // =========================================================
-  // LOGOUT
-  // =========================================================
-
+  
   Future<void>
       _confirmLogout() async {
     final shouldLogout =
