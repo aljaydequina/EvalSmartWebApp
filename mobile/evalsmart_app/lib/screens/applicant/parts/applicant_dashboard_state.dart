@@ -62,7 +62,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AdminColors.adminBackground,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -102,13 +102,13 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE3E7EF)),
+          color: AdminColors.adminSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AdminColors.adminBorder),
         ),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.primaryStart),
+            Icon(icon, color: AdminColors.adminPrimary),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -119,7 +119,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textDark,
+                      color: AdminColors.adminText,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -127,7 +127,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
                     subtitle,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: AppColors.textGray,
+                      color: AdminColors.adminTextMuted,
                     ),
                   ),
                 ],
@@ -135,7 +135,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
             ),
             const Icon(
               Icons.chevron_right,
-              color: AppColors.textGray,
+              color: AdminColors.adminTextMuted,
             ),
           ],
         ),

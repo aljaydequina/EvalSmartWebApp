@@ -44,7 +44,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AdminColors.adminBackground,
       body: SafeArea(child: content),
       bottomNavigationBar: _buildMobileBottomNavigation(),
     );
@@ -104,7 +104,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
               decoration: const BoxDecoration(
-                color: AppColors.sidebarBg,
+                color: AdminColors.navigationPrimary,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(26),
                   bottomRight: Radius.circular(26),
@@ -119,12 +119,12 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryStart,
+                          color: AdminColors.adminSurface,
                           borderRadius: BorderRadius.circular(11),
                         ),
                         child: const Icon(
                           Icons.person_outline_rounded,
-                          color: Colors.white,
+                          color: AdminColors.adminPrimary,
                           size: 21,
                         ),
                       ),
@@ -136,7 +136,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             Text(
                               'EvalSmart',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: AdminColors.adminText,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -144,7 +144,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             Text(
                               'Applicant Portal',
                               style: TextStyle(
-                                color: AppColors.sidebarText,
+                                color: AdminColors.adminTextMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -155,9 +155,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         tooltip: 'Refresh',
                         onPressed: _refreshMobileDashboard,
                         style: IconButton.styleFrom(
-                          backgroundColor:
-                              Colors.white.withValues(alpha: 0.10),
-                          foregroundColor: Colors.white,
+                          backgroundColor: AdminColors.adminSurface,
+                          foregroundColor: AdminColors.adminPrimary,
                         ),
                         icon: const Icon(Icons.refresh_rounded, size: 21),
                       ),
@@ -166,9 +165,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         tooltip: 'Logout',
                         onPressed: _confirmLogout,
                         style: IconButton.styleFrom(
-                          backgroundColor:
-                              Colors.white.withValues(alpha: 0.10),
-                          foregroundColor: Colors.white,
+                          backgroundColor: AdminColors.adminSurface,
+                          foregroundColor: AdminColors.adminDanger,
                         ),
                         icon: const Icon(Icons.logout_rounded, size: 20),
                       ),
@@ -178,7 +176,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                   Text(
                     'Welcome back,',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
+                      color: AdminColors.adminTextMuted,
                       fontSize: 13,
                     ),
                   ),
@@ -188,7 +186,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AdminColors.adminText,
                       fontSize: 27,
                       height: 1.1,
                       fontWeight: FontWeight.w800,
@@ -201,13 +199,13 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
+                      color: AdminColors.adminPrimarySoft,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
                       'Applicant',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AdminColors.adminPrimary,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -316,9 +314,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFE3E7EF)),
+        border: Border.all(color: AdminColors.adminBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,10 +325,10 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: AppColors.primaryStart.withValues(alpha: 0.09),
+              color: AdminColors.adminPrimarySoft,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, size: 18, color: AppColors.primaryStart),
+            child: Icon(icon, size: 18, color: AdminColors.adminPrimary),
           ),
           const Spacer(),
           Text(
@@ -340,7 +338,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
+              color: AdminColors.adminText,
             ),
           ),
           const SizedBox(height: 3),
@@ -350,7 +348,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 10,
-              color: AppColors.textGray,
+              color: AdminColors.adminTextMuted,
             ),
           ),
         ],
@@ -380,9 +378,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
 
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         border: Border(
-          top: BorderSide(color: Color(0xFFE8EAF0)),
+          top: BorderSide(color: AdminColors.adminBorder),
         ),
       ),
       child: SafeArea(
@@ -390,10 +388,10 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         child: BottomNavigationBar(
           currentIndex: currentIndex,
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: AdminColors.adminSurface,
           elevation: 0,
-          selectedItemColor: AppColors.primaryStart,
-          unselectedItemColor: AppColors.textGray,
+          selectedItemColor: AdminColors.adminPrimary,
+          unselectedItemColor: AdminColors.adminTextMuted,
           selectedFontSize: 9.5,
           unselectedFontSize: 9.5,
           onTap: (index) {
@@ -467,7 +465,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
           ? double.infinity
           : 250,
       decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
+        color: AdminColors.navigationPrimary,
         borderRadius: isMobile
             ? BorderRadius.zero
             : const BorderRadius.only(
@@ -495,15 +493,13 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(
-                      alpha: 0.14,
-                    ),
+                    color: AdminColors.adminSurface,
                     borderRadius:
                         BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.school_rounded,
-                    color: Colors.white,
+                    color: AdminColors.adminPrimary,
                     size: 24,
                   ),
                 ),
@@ -518,7 +514,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AdminColors.adminText,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -526,7 +522,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         'Applicant Portal',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFFEDC8D0),
+                          color: AdminColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -552,13 +548,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(
-                    alpha: 0.10,
-                  ),
+                  color: AdminColors.adminSurface.withValues(alpha: 0.72),
                   border: Border.all(
-                    color: Colors.white.withValues(
-                      alpha: 0.12,
-                    ),
+                    color: AdminColors.adminBorder,
                   ),
                   borderRadius:
                       BorderRadius.circular(14),
@@ -569,14 +561,12 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(
-                          alpha: 0.16,
-                        ),
+                        color: AdminColors.adminPrimarySoft,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.person_outline_rounded,
-                        color: Colors.white,
+                        color: AdminColors.adminPrimary,
                         size: 20,
                       ),
                     ),
@@ -592,20 +582,17 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             overflow:
                                 TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AdminColors.adminText,
                               fontSize: 12.5,
                               fontWeight:
                                   FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          const Text(
                             'Applicant',
                             style: TextStyle(
-                              color: Colors.white
-                                  .withValues(
-                                alpha: 0.68,
-                              ),
+                              color: AdminColors.adminTextMuted,
                               fontSize: 10.5,
                             ),
                           ),
@@ -637,21 +624,21 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-      onTap: () {
-        setState(() {
-          _selectedMenu = label;
-        });
+          onTap: () {
+            setState(() {
+              _selectedMenu = label;
+            });
 
-        if (label == 'My Result' ||
-            label == 'Qualification' ||
-            label == 'Dashboard') {
-          _loadMyResults();
-        }
+            if (label == 'My Result' ||
+                label == 'Qualification' ||
+                label == 'Dashboard') {
+              _loadMyResults();
+            }
 
-        if (label == 'Admission Requirements') {
-          _loadApplicantAdmissionIntakes();
-        }
-      },
+            if (label == 'Admission Requirements') {
+              _loadApplicantAdmissionIntakes();
+            }
+          },
           borderRadius: isMobile
               ? BorderRadius.circular(14)
               : const BorderRadius.only(
@@ -685,8 +672,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: isMobile
-                          ? Colors.white
-                          : AppColors.adminBackground,
+                          ? AdminColors.adminSurface
+                          : AdminColors.adminBackground,
                       borderRadius: isMobile
                           ? BorderRadius.circular(14)
                           : const BorderRadius.only(
@@ -739,8 +726,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       TweenAnimationBuilder<Color?>(
                         tween: ColorTween(
                           end: isSelected
-                              ? AppColors.adminPrimary
-                              : Colors.white.withValues(alpha: 0.88),
+                              ? AdminColors.adminPrimary
+                              : AdminColors.adminText.withValues(alpha: 0.78),
                         ),
                         duration: const Duration(milliseconds: 220),
                         builder: (context, color, _) {
@@ -762,8 +749,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             color: isSelected
-                                ? AppColors.adminPrimary
-                                : Colors.white.withValues(alpha: 0.88),
+                                ? AdminColors.adminPrimary
+                                : AdminColors.adminText.withValues(alpha: 0.78),
                           ),
                           child: Text(
                             label,
@@ -931,91 +918,38 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       onRefresh: _refreshMobileDashboard,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: isCompact
-            ? const EdgeInsets.fromLTRB(18, 18, 18, 28)
-            : PortalHeader.pagePadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              height: PortalHeader.height,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: AppColors.adminPrimary,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: 0.20,
-                      child: Image.asset(
-                        'assets/images/enverga_login_background.png',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
+        padding: EdgeInsets.fromLTRB(
+          isCompact ? 18 : 24,
+          isCompact ? 18 : 22,
+          isCompact ? 18 : 24,
+          40,
+        ),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AdminPageHeading(
+                  title: 'Dashboard',
+                  subtitle:
+                      'Welcome back, ${widget.username}. Track your admission application, exam schedule, and results.',
+                  actions: [
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : _refreshMobileDashboard,
+                      icon: busy
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('Refresh'),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.adminPrimary,
-                            AppColors.adminPrimary.withValues(alpha: 0.88),
-                            Colors.transparent,
-                          ],
-                          stops: const [0, 0.48, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 17,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'APPLICANT PORTAL',
-                          style: TextStyle(
-                            color: Color(0xFFEDC8D0),
-                            fontSize: 10.5,
-                            letterSpacing: 0.7,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Welcome, ${widget.username}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Track your admission application, exam schedule, and results.',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+                  ],
+                ),
+                const SizedBox(height: 22),
             _dashboardCard(
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1025,7 +959,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF17202F),
+                      color: AdminColors.adminText,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -1061,8 +995,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: done || active
-                                ? AppColors.adminPrimary
-                                : const Color(0xFFE8EBF0),
+                                ? AdminColors.adminPrimary
+                                : AdminColors.adminSurfaceMuted,
                           ),
                           child: done
                               ? const Icon(Icons.check, color: Colors.white, size: 20)
@@ -1073,7 +1007,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                                     fontWeight: FontWeight.w700,
                                     color: active
                                         ? Colors.white
-                                        : const Color(0xFF667085),
+                                        : AdminColors.adminTextMuted,
                                   ),
                                 ),
                         );
@@ -1085,7 +1019,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             fontWeight: done || active
                                 ? FontWeight.w700
                                 : FontWeight.w400,
-                            color: const Color(0xFF344054),
+                            color: AdminColors.adminText,
                           ),
                         );
                         return narrow
@@ -1109,7 +1043,10 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             top: 20,
                             left: constraints.maxWidth / 10,
                             right: constraints.maxWidth / 10,
-                            child: Container(height: 2, color: const Color(0xFFE8EBF0)),
+                            child: Container(
+                              height: 2,
+                              color: AdminColors.adminBorder,
+                            ),
                           ),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1139,7 +1076,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                               'Next Step',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF667085),
+                                color: AdminColors.adminTextMuted,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1149,7 +1086,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF17202F),
+                                color: AdminColors.adminText,
                               ),
                             ),
                             const SizedBox(height: 7),
@@ -1157,7 +1094,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                               busy ? 'Please wait while your records load.' : nextDescription,
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF667085),
+                                color: AdminColors.adminTextMuted,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -1183,7 +1120,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       ),
                     ],
                   ),
-                  color: const Color(0xFFFFF4F5),
+                  color: AdminColors.adminPrimarySoft,
                 ),
                 _dashboardCard(
                   Column(
@@ -1194,7 +1131,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF17202F),
+                          color: AdminColors.adminText,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -1249,7 +1186,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                           'OSAS remarks: $remarks',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF667085),
+                            color: AdminColors.adminTextMuted,
                           ),
                         ),
                       ],
@@ -1269,7 +1206,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF17202F),
+                      color: AdminColors.adminText,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1292,7 +1229,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF17202F),
+                                color: AdminColors.adminText,
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -1302,7 +1239,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                                   : '${booking['schedule_date'] ?? ''} • ${booking['start_time'] ?? ''} – ${booking['end_time'] ?? ''}',
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF667085),
+                                color: AdminColors.adminTextMuted,
                               ),
                             ),
                           ],
@@ -1374,23 +1311,37 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             const SizedBox(height: 8),
             const Text(
               'Applicant dashboard • Your admission journey at a glance.',
-              style: TextStyle(fontSize: 11, color: Color(0xFF98A2B3)),
+              style: TextStyle(
+                fontSize: 11,
+                color: AdminColors.adminTextMuted,
+              ),
             ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _dashboardCard(Widget child, {Color color = Colors.white}) {
+  Widget _dashboardCard(Widget child, {Color? color}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFDDE2EA)),
-      ),
+      decoration: color == null
+          ? AdminDesign.panel
+          : BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AdminColors.adminBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x12326483),
+                  blurRadius: 18,
+                  offset: Offset(0, 7),
+                ),
+              ],
+            ),
       child: child,
     );
   }
@@ -1399,11 +1350,11 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     return Container(
       width: 54,
       height: 54,
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8E8EC),
-        shape: BoxShape.circle,
+      decoration: BoxDecoration(
+        color: AdminColors.adminPrimarySoft,
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Icon(icon, color: AppColors.adminPrimary, size: 28),
+      child: Icon(icon, color: AdminColors.adminPrimary, size: 26),
     );
   }
 
@@ -1455,7 +1406,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                   title,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF667085),
+                    color: AdminColors.adminTextMuted,
                   ),
                 ),
                 const SizedBox(height: 7),
@@ -1464,7 +1415,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF17202F),
+                    color: AdminColors.adminText,
                   ),
                 ),
               ],
@@ -1500,7 +1451,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF17202F),
+                        color: AdminColors.adminText,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -1508,13 +1459,16 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                       subtitle,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF667085),
+                        color: AdminColors.adminTextMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Color(0xFF667085)),
+              const Icon(
+                Icons.chevron_right,
+                color: AdminColors.adminTextMuted,
+              ),
             ],
           ),
         ),
@@ -1560,18 +1514,14 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                 Icon(
                   Icons.logout_rounded,
                   size: 19,
-                  color: Colors.white.withValues(
-                    alpha: 0.88,
-                  ),
+                  color: AdminColors.adminText,
                 ),
                 const SizedBox(width: 11),
-                Text(
+                const Text(
                   'Logout',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Colors.white.withValues(
-                      alpha: 0.88,
-                    ),
+                    color: AdminColors.adminText,
                     fontWeight:
                         FontWeight.w600,
                   ),
@@ -1629,7 +1579,7 @@ class _ApplicantSidebarConcaveCornerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.adminBackground
+      ..color = AdminColors.adminBackground
       ..style = PaintingStyle.fill;
 
     final path = Path();

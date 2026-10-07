@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
-import 'package:evalsmart_app/theme/portal_header.dart';
+import 'package:evalsmart_app/screens/admin/admin_design.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
@@ -12,6 +12,30 @@ part 'booking/applicant_booking.dart';
 part 'navigation/applicant_navigation.dart';
 part 'results/applicant_results.dart';
 part 'requirements/applicant_requirements.dart';
+
+class PortalHeader extends StatelessWidget {
+  final String portalLabel;
+  final String title;
+  final String subtitle;
+
+  const PortalHeader({
+    super.key,
+    required this.portalLabel,
+    required this.title,
+    required this.subtitle,
+  });
+
+  static const double height = 124;
+  static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(24, 22, 24, 40);
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminPageHeading(
+      title: title,
+      subtitle: subtitle,
+    );
+  }
+}
 
 class ApplicantDashboard extends StatefulWidget {
   final String username;
