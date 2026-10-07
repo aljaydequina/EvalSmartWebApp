@@ -296,12 +296,12 @@ class _LoginScreenState
             alignment: Alignment.center,
           ),
 
-          // Brightens the supplied campus photo.
+          // Soft blue wash keeps the campus photo subtle behind the form.
           Container(
-            color: Colors.white.withValues(alpha: 0.36),
+            color: AppColors.background.withValues(alpha: 0.78),
           ),
 
-          // Light maroon tint near the bottom.
+          // Cool blue tint near the bottom.
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -335,7 +335,7 @@ class _LoginScreenState
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 3.2,
-                  color: Color(0xFF667085),
+                  color: Color(0xFF3F6685),
                 ),
               ),
             ),
@@ -348,7 +348,7 @@ class _LoginScreenState
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 3.2,
-                  color: Color(0xFF667085),
+                  color: Color(0xFF3F6685),
                 ),
               ),
             ),
@@ -383,7 +383,7 @@ class _LoginScreenState
                         ),
                         decoration: BoxDecoration(
                           // Requested 90% opacity.
-                          color: Colors.white.withValues(alpha: 0.90),
+                          color: AppColors.surface.withValues(alpha: 0.96),
                           borderRadius: BorderRadius.circular(
                             isMobile ? 22 : 26,
                           ),
@@ -392,7 +392,7 @@ class _LoginScreenState
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.10),
+                              color: AppColors.shadow.withValues(alpha: 0.14),
                               blurRadius: 34,
                               offset: const Offset(0, 14),
                             ),
@@ -839,7 +839,7 @@ class _TopLeftDecoration extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 3,
-            color: Color(0xFF667085),
+            color: Color(0xFF3F6685),
           ),
         ),
         const SizedBox(height: 9),
@@ -849,7 +849,7 @@ class _TopLeftDecoration extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 3,
-            color: Color(0xFF667085),
+            color: Color(0xFF3F6685),
           ),
         ),
         const SizedBox(height: 9),
@@ -859,7 +859,7 @@ class _TopLeftDecoration extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 3,
-            color: Color(0xFF667085),
+            color: Color(0xFF3F6685),
           ),
         ),
         const SizedBox(height: 15),

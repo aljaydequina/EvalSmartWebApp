@@ -160,7 +160,7 @@ class _ApplicantResultsScreenState
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.35,
-                    color: Color(0xFFD9C2C8),
+                    color: AppColors.border,
                   ),
                 ),
               ],
@@ -288,7 +288,7 @@ class _ApplicantResultsScreenState
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -350,14 +350,14 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.adminSurface,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           border: Border.all(
             color: AppColors.adminBorder,
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: AppColors.shadow.withValues(alpha: 0.025),
               blurRadius: 14,
               offset: const Offset(0, 5),
             ),
@@ -402,14 +402,14 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.adminSurface,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           border: Border.all(
             color: AppColors.adminBorder,
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: AppColors.shadow.withValues(alpha: 0.025),
               blurRadius: 14,
               offset: const Offset(0, 5),
             ),
@@ -444,14 +444,14 @@ class _ApplicantResultsScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(
           color: AppColors.adminBorder,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -1372,7 +1372,7 @@ class _ApplicantResultsScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          color: AppColors.adminSurface,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           border: Border.all(
             color: AppColors.adminBorder,
           ),
@@ -1380,7 +1380,7 @@ class _ApplicantResultsScreenState
               BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: AppColors.shadow.withValues(alpha: 0.025),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),

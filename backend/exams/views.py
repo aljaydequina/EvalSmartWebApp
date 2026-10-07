@@ -114,6 +114,7 @@ from .answer_key_parser import (
 from .standardized_scoring import (
     StandardizedScoringError,
     score_standardized_pages,
+    validate_standardized_scan_context,
     attach_percentile_and_stanine,
     STANDARDIZED_SECTION_TITLES,
 )
@@ -2159,6 +2160,10 @@ class AdmissionStandardizedScorePreviewView(APIView):
                 exam,
                 booking.applicant,
             )
+            validate_standardized_scan_context(
+                pages, exam_id=exam.id, schedule_id=schedule.id,
+                applicant_id=booking.applicant.id,
+            )
             scoring = score_standardized_pages(
                 exam,
                 pages,
@@ -2177,6 +2182,9 @@ class AdmissionStandardizedScorePreviewView(APIView):
 
         existing_metrics = []
         if existing and existing.section_scores:
+            current_scores = {
+                row['section_title']: row for row in scoring['section_scores']
+            }
             existing_metrics = [
                 {
                     'section_title': item.get('section_title'),
@@ -2184,6 +2192,9 @@ class AdmissionStandardizedScorePreviewView(APIView):
                     'stanine': item.get('stanine'),
                 }
                 for item in existing.section_scores
+                if item.get('section_title') in current_scores
+                and item.get('raw_score') == current_scores[item['section_title']]['raw_score']
+                and item.get('total_items') == current_scores[item['section_title']]['total_items']
             ]
 
         scoring['applicant'] = {
@@ -2199,6 +2210,8 @@ class AdmissionStandardizedScorePreviewView(APIView):
             'required_stanine': program.required_stanine,
             'required_sections': required_sections,
         }
+        scoring['is_test_key'] = (exam.answer_key_source_name or '').upper().startswith('TEST_ONLY_')
+        scoring['answer_key_source'] = exam.answer_key_source_name or ''
         scoring['existing_metrics'] = existing_metrics
         return Response(scoring, status=status.HTTP_200_OK)
 
@@ -2254,6 +2267,10 @@ class AdmissionStandardizedResultSaveView(APIView):
             program, required_sections = _standardized_program_for_applicant(
                 exam,
                 booking.applicant,
+            )
+            validate_standardized_scan_context(
+                pages, exam_id=exam.id, schedule_id=schedule.id,
+                applicant_id=booking.applicant.id,
             )
             scoring = score_standardized_pages(
                 exam,

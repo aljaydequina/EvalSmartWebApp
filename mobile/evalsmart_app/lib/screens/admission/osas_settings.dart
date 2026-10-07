@@ -464,7 +464,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.35,
-                    color: Color(0xFFD9C2C8),
+                    color: AppColors.border,
                   ),
                 ),
               ],
@@ -1233,12 +1233,12 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -1431,7 +1431,7 @@ class _BrandColorPreset extends StatelessWidget {
         height: 31,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: AppColors.adminSurface,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: selected ? AppColors.adminPrimary : AppColors.adminBorder,

@@ -2,6 +2,8 @@ import re
 import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 
+from .answer_key_parser import KNOWN_SECTION_COUNTS
+
 
 STANDARDIZED_SECTION_TITLES = [
     'VERBAL REASONING',
@@ -65,7 +67,12 @@ def _answer_key_sections(exam):
         )
 
     result = []
+    seen_sections = set()
     for section in sections:
+        title = _normalize(section.get('section_title'))
+        if title in seen_sections:
+            raise StandardizedScoringError('Duplicate section in answer key.', code='INVALID_STANDARDIZED_ANSWER_KEY')
+        seen_sections.add(title)
         answers = section.get('answers') or []
         answer_map = {}
         for item in answers:
@@ -76,6 +83,14 @@ def _answer_key_sections(exam):
 
             answer = str(item.get('answer') or '').strip().upper()
             if answer:
+                if item_number in answer_map:
+                    raise StandardizedScoringError('Duplicate item in answer key.', code='INVALID_STANDARDIZED_ANSWER_KEY')
+                options = _standardized_options(title, item_number)
+                if options is not None and answer not in options:
+                    raise StandardizedScoringError(
+                        f'Invalid answer {answer} for {section.get("section_title")} item {item_number}. Use the printed bubble label.',
+                        code='INVALID_STANDARDIZED_ANSWER_KEY',
+                    )
                 answer_map[item_number] = answer
 
         if not answer_map:
@@ -97,6 +112,17 @@ def _answer_key_sections(exam):
     return sorted(result, key=lambda row: (row['section_order'], row['section_title']))
 
 
+def _standardized_options(title, item_number):
+    if title not in KNOWN_SECTION_COUNTS:
+        return None
+    if title == 'PERCEPTUAL SPEED AND ACCURACY PART 2':
+        return ('1', '2', '3', '4', '5')
+    if title == 'MECHANICAL REASONING':
+        return ('A', 'B', 'C')
+    count = 4 if title in {'SPACE RELATIONS', 'SPELLING'} else 5
+    return tuple(('ABCDE' if item_number % 2 else 'FGHJK')[:count])
+
+
 def _detected_sections(pages):
     detected = {}
     page_numbers = set()
@@ -106,16 +132,19 @@ def _detected_sections(pages):
             continue
 
         page_number = page.get('page_number')
-        try:
-            page_numbers.add(int(page_number))
-        except (TypeError, ValueError):
-            pass
+        number = _as_int(page_number, minimum=1, maximum=2, field='Page number')
+        if number in page_numbers:
+            raise StandardizedScoringError('Submit only one scan per page.', code='DUPLICATE_STANDARDIZED_PAGE')
+        page_numbers.add(number)
 
         for section in page.get('sections') or []:
             title = section.get('section') or section.get('section_title')
             normalized = _normalize(title)
             if not normalized:
                 continue
+
+            if normalized in detected:
+                raise StandardizedScoringError('A section appears in more than one scan.', code='DUPLICATE_STANDARDIZED_SECTION')
 
             target = detected.setdefault(normalized, {
                 'section_title': title,
@@ -128,6 +157,9 @@ def _detected_sections(pages):
                     item_number = int(answer.get('item'))
                 except (TypeError, ValueError):
                     continue
+
+                if item_number in target['answers']:
+                    raise StandardizedScoringError('A scanned item appears more than once.', code='DUPLICATE_STANDARDIZED_ITEM')
 
                 selected = answer.get('selected_answer')
                 if selected is not None:
@@ -153,6 +185,13 @@ def score_standardized_pages(exam, pages, required_sections=None):
             for title in required_sections
             if _normalize(title)
         }
+        available = {_normalize(section['section_title']) for section in key_sections}
+        missing = sorted(required_normalized - available)
+        if missing:
+            raise StandardizedScoringError(
+                'The answer key is missing required section(s): ' + ', '.join(missing),
+                code='INCOMPLETE_STANDARDIZED_ANSWER_KEY',
+            )
         key_sections = [
             section
             for section in key_sections
@@ -175,11 +214,23 @@ def score_standardized_pages(exam, pages, required_sections=None):
 
     for key_section in key_sections:
         normalized = _normalize(key_section['section_title'])
+        expected_count = KNOWN_SECTION_COUNTS.get(normalized)
+        if expected_count is not None and set(key_section['answers']) != set(range(1, expected_count + 1)):
+            raise StandardizedScoringError(
+                f'The answer key for {key_section["section_title"]} must contain every item from 1 to {expected_count}.',
+                code='INCOMPLETE_STANDARDIZED_ANSWER_KEY',
+            )
         scanned = detected.get(normalized)
 
         if scanned is None:
             raise StandardizedScoringError(
                 f'Missing scan data for {key_section["section_title"]}.',
+                code='INCOMPLETE_STANDARDIZED_SCAN',
+            )
+
+        if not set(key_section['answers']).issubset(scanned['answers']):
+            raise StandardizedScoringError(
+                f'Missing scanned items for {key_section["section_title"]}; rescan the page.',
                 code='INCOMPLETE_STANDARDIZED_SCAN',
             )
 
@@ -197,6 +248,14 @@ def score_standardized_pages(exam, pages, required_sections=None):
 
             status = detected_answer['status']
             selected = detected_answer['selected_answer']
+
+            if status not in {'OK', 'BLANK', 'UNCLEAR', 'MULTIPLE'}:
+                raise StandardizedScoringError('Unknown scan status; rescan the page.', code='INVALID_STANDARDIZED_SCAN')
+            if (status == 'OK' and selected is None) or (status == 'BLANK' and selected is not None):
+                raise StandardizedScoringError('Inconsistent scan answer; rescan the page.', code='INVALID_STANDARDIZED_SCAN')
+            options = _standardized_options(normalized, item_number)
+            if status == 'OK' and options is not None and selected not in options:
+                raise StandardizedScoringError('Invalid detected bubble label; rescan the page.', code='INVALID_STANDARDIZED_SCAN')
 
             if status in {'UNCLEAR', 'MULTIPLE'}:
                 review_count += 1
@@ -295,3 +354,19 @@ def attach_percentile_and_stanine(section_scores, metrics):
     overall = min(9, max(1, overall))
 
     return completed, average, overall
+
+
+def validate_standardized_scan_context(pages, *, exam_id, schedule_id, applicant_id):
+    """Reject scans retained from another applicant or selection."""
+    if not isinstance(pages, list) or not pages:
+        raise StandardizedScoringError('Scan the required pages first.', code='INCOMPLETE_STANDARDIZED_SCAN')
+    for page in pages:
+        if not isinstance(page, dict):
+            raise StandardizedScoringError('Invalid scan data.', code='INVALID_STANDARDIZED_SCAN')
+        for field, expected in [('exam', exam_id), ('schedule', schedule_id), ('applicant', applicant_id)]:
+            value = page.get(field)
+            if not isinstance(value, dict) or str(value.get('id')) != str(expected):
+                raise StandardizedScoringError(
+                    'This scan belongs to a different applicant, exam or schedule. Rescan for the current selection.',
+                    code='STANDARDIZED_SCAN_CONTEXT_MISMATCH',
+                )

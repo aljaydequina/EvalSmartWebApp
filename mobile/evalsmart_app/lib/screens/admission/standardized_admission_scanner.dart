@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'standardized_scan_helpers.dart';
 import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -27,6 +28,7 @@ class _StandardizedAdmissionScannerScreenState
   bool _loadingSchedules = false;
   bool _loadingContext = false;
   bool _scanning = false;
+  int _selectionVersion = 0;
 
   List<dynamic> _exams = [];
   List<dynamic> _schedules = [];
@@ -62,11 +64,15 @@ class _StandardizedAdmissionScannerScreenState
   }
 
   Future<void> _selectExam(int? examId) async {
+    if (_scanning) return;
+    final version = ++_selectionVersion;
     setState(() {
       _selectedExamId = examId;
       _selectedScheduleId = null;
       _selectedApplicantId = null;
       _selectedPage = 1;
+      _loadingSchedules = false;
+      _loadingContext = false;
       _schedules = [];
       _scannerContext = null;
       _scannedPages.clear();
@@ -82,23 +88,27 @@ class _StandardizedAdmissionScannerScreenState
         examId,
       );
 
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() {
         _schedules = schedules;
         _loadingSchedules = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() => _loadingSchedules = false);
       _showMessage(_cleanError(e), isError: true);
     }
   }
 
   Future<void> _selectSchedule(int? scheduleId) async {
+    if (_scanning) return;
+    final version = ++_selectionVersion;
     setState(() {
       _selectedScheduleId = scheduleId;
       _selectedApplicantId = null;
       _selectedPage = 1;
+      _loadingSchedules = false;
+      _loadingContext = false;
       _scannerContext = null;
       _scannedPages.clear();
     });
@@ -115,13 +125,13 @@ class _StandardizedAdmissionScannerScreenState
         scheduleId: scheduleId,
       );
 
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() {
         _scannerContext = context;
         _loadingContext = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() => _loadingContext = false);
       _showMessage(_cleanError(e), isError: true);
     }
@@ -195,55 +205,8 @@ class _StandardizedAdmissionScannerScreenState
   bool get _selectedProgramHasSections =>
       _selectedProgram != null && _selectedRequiredSections.isNotEmpty;
 
-  String _normalizeSectionName(String value) {
-    return value
-        .toUpperCase()
-        .replaceAll(RegExp(r'[^A-Z0-9]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-  }
-
-  List<int> get _requiredPages {
-    if (!_selectedProgramHasSections) {
-      return List<int>.generate(_expectedPages, (index) => index + 1);
-    }
-
-    const pageOneSections = {
-      'VERBAL REASONING',
-      'NUMERICAL REASONING',
-      'ABSTRACT REASONING',
-      'PERCEPTUAL SPEED AND ACCURACY PART 2',
-    };
-
-    const pageTwoSections = {
-      'MECHANICAL REASONING',
-      'SPACE RELATIONS',
-      'SPELLING',
-      'LANGUAGE USAGE',
-    };
-
-    final pages = <int>{};
-
-    for (final rawSection in _selectedRequiredSections) {
-      final section = _normalizeSectionName(rawSection);
-      if (pageOneSections.contains(section)) {
-        pages.add(1);
-      }
-      if (pageTwoSections.contains(section)) {
-        pages.add(2);
-      }
-    }
-
-    // If a future standardized profile introduces an unknown section name,
-    // scan every template page rather than accidentally skipping data.
-    if (pages.isEmpty) {
-      return List<int>.generate(_expectedPages, (index) => index + 1);
-    }
-
-    final sorted = pages.where((page) => page <= _expectedPages).toList()
-      ..sort();
-    return sorted;
-  }
+  List<int> get _requiredPages =>
+      standardizedRequiredPages(_selectedRequiredSections, _expectedPages);
 
   bool get _allPagesScanned {
     final requiredPages = _requiredPages;
@@ -311,6 +274,12 @@ class _StandardizedAdmissionScannerScreenState
       );
 
       if (!mounted) return;
+      if (_selectedExamId != examId || _selectedScheduleId != scheduleId ||
+          _selectedApplicantId != applicantId ||
+          !standardizedScanMatches(response, examId: examId,
+            scheduleId: scheduleId, applicantId: applicantId, pageNumber: pageToScan)) {
+        throw StateError('The selection changed or the scan belongs to another applicant. Please rescan.');
+      }
 
       setState(() {
         _scannedPages[pageToScan] = response;
@@ -351,6 +320,7 @@ class _StandardizedAdmissionScannerScreenState
   }
 
   Future<void> _openScoreReview() async {
+    if (_scanning) return;
     final examId = _selectedExamId;
     final scheduleId = _selectedScheduleId;
     final applicantId = _selectedApplicantId;
@@ -486,7 +456,7 @@ class _StandardizedAdmissionScannerScreenState
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: const Color(0xFFE3E7EF),
+                              color: const Color(0xFFC5C1CD),
                             ),
                           ),
                           child: Column(
@@ -723,7 +693,7 @@ class _StandardizedAdmissionScannerScreenState
           })
           .whereType<DropdownMenuItem<int>>()
           .toList(),
-      onChanged: _selectExam,
+      onChanged: _scanning ? null : _selectExam,
     );
   }
 
@@ -753,7 +723,7 @@ class _StandardizedAdmissionScannerScreenState
           })
           .whereType<DropdownMenuItem<int>>()
           .toList(),
-      onChanged: _loadingSchedules || _selectedExamId == null
+      onChanged: _scanning || _loadingSchedules || _selectedExamId == null
           ? null
           : _selectSchedule,
     );
@@ -843,7 +813,7 @@ class _StandardizedAdmissionScannerScreenState
           })
           .whereType<DropdownMenuItem<int>>()
           .toList(),
-      onChanged: (value) {
+      onChanged: _scanning || _loadingContext ? null : (value) {
         setState(() {
           _selectedApplicantId = value;
           _scannedPages.clear();
@@ -874,7 +844,7 @@ class _StandardizedAdmissionScannerScreenState
             ),
           )
           .toList(),
-      onChanged: requiredPages.isEmpty
+      onChanged: _scanning || requiredPages.isEmpty
           ? null
           : (value) {
               if (value == null) return;
@@ -1284,7 +1254,7 @@ class _StandardizedAdmissionScannerScreenState
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: const Color(0xFFE3E7EF),
+                    color: const Color(0xFFC5C1CD),
                   ),
                 ),
                 child: Row(
@@ -1363,7 +1333,7 @@ class _StandardizedAdmissionScannerScreenState
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _openScoreReview,
+                onPressed: _scanning ? null : _openScoreReview,
                 icon: const Icon(Icons.analytics_outlined),
                 label: const Text('Calculate Score & Finalize Result'),
                 style: ElevatedButton.styleFrom(
@@ -1383,7 +1353,7 @@ class _StandardizedAdmissionScannerScreenState
     return BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFE3E7EF)),
+      border: Border.all(color: const Color(0xFFC5C1CD)),
       boxShadow: const [
         BoxShadow(
           color: Color(0x08000000),

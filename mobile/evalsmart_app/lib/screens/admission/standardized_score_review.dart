@@ -138,7 +138,7 @@ class _StandardizedScoreReviewScreenState
   int? get _overallStanine {
     final average = _stanineAverage;
     if (average == null) return null;
-    final rounded = average.round();
+    final rounded = double.parse(average.toStringAsFixed(2)).round();
     return rounded.clamp(1, 9).toInt();
   }
 
@@ -269,6 +269,14 @@ class _StandardizedScoreReviewScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_preview?['is_test_key'] == true) ...[
+            const MaterialBanner(
+              content: Text('TEST-ONLY ANSWER KEY: These scores and entered norms are for scanner testing, not official admission decisions.'),
+              leading: Icon(Icons.science_outlined),
+              actions: [SizedBox.shrink()],
+            ),
+            const SizedBox(height: 12),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
@@ -581,7 +589,7 @@ class _StandardizedScoreReviewScreenState
     return BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFE3E7EF)),
+      border: Border.all(color: const Color(0xFFC5C1CD)),
       boxShadow: const [
         BoxShadow(
           color: Color(0x08000000),

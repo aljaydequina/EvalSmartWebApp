@@ -79,14 +79,14 @@ class _ApplicantVerificationScreenState
                       : 700,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.adminSurface,
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: AppColors.adminBorder,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
+                      color: AppColors.shadow.withValues(alpha: 0.06),
                       blurRadius: 26,
                       offset: const Offset(0, 10),
                     ),
@@ -620,12 +620,12 @@ class _ApplicantVerificationScreenState
     return Container(
       padding: EdgeInsets.all(isMobile ? 14 : 16),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: AppColors.shadow.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1478,7 +1478,7 @@ class _ApplicantVerificationScreenState
         width: double.infinity,
         padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
-          color: AppColors.adminSurface,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           borderRadius:
               BorderRadius.circular(16),
           border: Border.all(
@@ -1486,7 +1486,7 @@ class _ApplicantVerificationScreenState
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: AppColors.shadow.withValues(alpha: 0.025),
               blurRadius: 14,
               offset: const Offset(0, 5),
             ),
@@ -1530,14 +1530,14 @@ class _ApplicantVerificationScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppColors.adminBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -1581,12 +1581,12 @@ class _ApplicantVerificationScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.adminBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

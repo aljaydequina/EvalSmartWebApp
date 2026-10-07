@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/theme/app_shell.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -137,8 +138,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
       return Scaffold(
         backgroundColor: AppColors.adminBackground,
         appBar: AppBar(
-          backgroundColor: AppColors.adminPrimary,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.navigationPrimary,
+          foregroundColor: AppColors.textDark,
           elevation: 0,
           centerTitle: false,
           titleSpacing: 0,
@@ -147,7 +148,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               const Icon(
                 Icons.school_rounded,
                 size: 21,
-                color: Colors.white,
+                color: AppColors.textDark,
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -159,7 +160,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: AppColors.textDark,
                   ),
                 ),
               ),
@@ -168,7 +169,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
         ),
         drawer: Drawer(
           width: 290,
-          backgroundColor: AppColors.adminPrimary,
+          backgroundColor: AppColors.navigationPrimary,
           child: SafeArea(
             child: _buildSidebar(
               isMobile: true,
@@ -186,7 +187,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
 
     return Scaffold(
       backgroundColor: AppColors.adminBackground,
-      body: Row(
+      body: AppWorkspace(child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
@@ -216,7 +217,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -293,7 +294,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
           ? double.infinity
           : 250,
       decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
+        color: AppColors.navigationPrimary,
         borderRadius: isMobile
             ? BorderRadius.zero
             : const BorderRadius.only(
@@ -321,7 +322,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(
+                    color: AppColors.textDark.withValues(
                       alpha: 0.14,
                     ),
                     borderRadius:
@@ -329,7 +330,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   ),
                   child: const Icon(
                     Icons.school_rounded,
-                    color: Colors.white,
+                    color: AppColors.textDark,
                     size: 24,
                   ),
                 ),
@@ -344,7 +345,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AppColors.textDark,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -352,7 +353,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                         'OSAS | Admission Office',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFFEDC8D0),
+                          color: AppColors.textGray,
                         ),
                       ),
                     ],
@@ -421,11 +422,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(
+                  color: AppColors.textDark.withValues(
                     alpha: 0.10,
                   ),
                   border: Border.all(
-                    color: Colors.white.withValues(
+                    color: AppColors.textDark.withValues(
                       alpha: 0.12,
                     ),
                   ),
@@ -438,14 +439,14 @@ class _OsasDashboardState extends State<OsasDashboard> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(
+                        color: AppColors.textDark.withValues(
                           alpha: 0.16,
                         ),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.admin_panel_settings_outlined,
-                        color: Colors.white,
+                        color: AppColors.textDark,
                         size: 20,
                       ),
                     ),
@@ -461,7 +462,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                             overflow:
                                 TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textDark,
                               fontSize: 12.5,
                               fontWeight:
                                   FontWeight.w700,
@@ -471,7 +472,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                           Text(
                             'OSAS Admission Officer',
                             style: TextStyle(
-                              color: Colors.white
+                              color: AppColors.textDark
                                   .withValues(
                                 alpha: 0.68,
                               ),
@@ -531,7 +532,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 Icon(
                   Icons.logout_rounded,
                   size: 19,
-                  color: Colors.white.withValues(
+                  color: AppColors.textDark.withValues(
                     alpha: 0.88,
                   ),
                 ),
@@ -540,7 +541,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   'Log Out',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Colors.white.withValues(
+                    color: AppColors.textDark.withValues(
                       alpha: 0.88,
                     ),
                     fontWeight:
@@ -645,16 +646,16 @@ class _OsasDashboardState extends State<OsasDashboard> {
         icon: Icons.assignment_outlined,
         label: 'Active Exams',
         value: _activeExams.toString(),
-        backgroundColor: const Color(0xFFFDECEF),
-        iconBackground: const Color(0xFFF8D6DE),
+        backgroundColor: AppColors.background,
+        iconBackground: AppColors.border,
         iconColor: AppColors.adminPrimary,
       ),
       _OsasStatData(
         icon: Icons.people_outline_rounded,
         label: 'Applicants',
         value: _totalApplicants.toString(),
-        backgroundColor: const Color(0xFFEEF6FF),
-        iconBackground: const Color(0xFFDCEEFF),
+        backgroundColor: AppColors.surface,
+        iconBackground: AppColors.border,
         iconColor: const Color(0xFF2563EB),
       ),
       _OsasStatData(
@@ -937,7 +938,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                       'Capture and process a standardized OMR sheet',
                       style: TextStyle(
                         fontSize: 10.5,
-                        color: Color(0xFFF5DDE3),
+                        color: AppColors.background,
                         height: 1.3,
                       ),
                     ),
@@ -949,7 +950,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 width: 36,
                 height: 36,
                 decoration: const BoxDecoration(
-                  color: Colors.white,
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -1010,7 +1011,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             vertical: 12,
           ),
           decoration: BoxDecoration(
-            color: Colors.white,
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.adminBorder),
           ),
@@ -1020,7 +1021,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8E8EC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -1072,7 +1073,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.adminBorder),
       ),
@@ -1148,7 +1149,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8E8EC),
+                            color: AppColors.background,
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child: const Icon(
@@ -1228,7 +1229,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.adminBorder),
       ),
@@ -1340,7 +1341,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 9),
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
           border: const Border(
             top: BorderSide(
               color: AppColors.adminBorder,
@@ -1348,7 +1349,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: AppColors.shadow.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, -4),
             ),
@@ -1463,7 +1464,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
           end: Alignment.bottomRight,
           colors: [
             AppColors.adminPrimary,
-            Color(0xFF7A001F),
+            AppColors.adminPrimaryDark,
           ],
         ),
         borderRadius: BorderRadius.circular(18),
@@ -1603,7 +1604,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
+            color: AppColors.shadow.withValues(
               alpha: 0.025,
             ),
             blurRadius: 12,
@@ -1777,7 +1778,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                                   decoration:
                                       BoxDecoration(
                                     color: const Color(
-                                      0xFFF8E8EC,
+                                      0xFFD8D5DD,
                                     ),
                                     borderRadius:
                                         BorderRadius
@@ -1868,7 +1869,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                                           BoxDecoration(
                                         color:
                                             const Color(
-                                          0xFFF7F8FA,
+                                          0xFFD8D5DD,
                                         ),
                                         borderRadius:
                                             BorderRadius
@@ -1964,7 +1965,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                           ],
                           backgroundColor:
                               const Color(
-                            0xFFE5E7EB,
+                            0xFFC5C1CD,
                           ),
                         ),
                       ),
@@ -2095,7 +2096,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               subtitle:
                   'Capture the official standardized answer sheet using the phone camera',
               targetMenu: 'OMR Scanner',
-              softColor: const Color(0xFFFDECEF),
+              softColor: AppColors.background,
               iconColor: AppColors.adminPrimary,
             ),
             _OsasActionData(
@@ -2113,7 +2114,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               subtitle:
                   'Check scores, stanines, and qualification results',
               targetMenu: 'Applicant Results',
-              softColor: const Color(0xFFEEF6FF),
+              softColor: AppColors.surface,
               iconColor: const Color(0xFF2563EB),
             ),
           ]
@@ -2124,7 +2125,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               subtitle:
                   'Create and manage entrance examinations',
               targetMenu: 'Admission Exams',
-              softColor: const Color(0xFFFDECEF),
+              softColor: AppColors.background,
               iconColor: AppColors.adminPrimary,
             ),
             _OsasActionData(
@@ -2151,7 +2152,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
               subtitle:
                   'Check applicant results and qualifications',
               targetMenu: 'Applicant Results',
-              softColor: const Color(0xFFEEF6FF),
+              softColor: AppColors.surface,
               iconColor: const Color(0xFF2563EB),
             ),
           ];
@@ -2315,7 +2316,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(
           color: AppColors.adminBorder,
         ),
@@ -2323,7 +2324,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
             BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
+            color: AppColors.shadow.withValues(
               alpha: 0.025,
             ),
             blurRadius: 14,
@@ -2342,7 +2343,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                 height: 32,
                 decoration: BoxDecoration(
                   color: const Color(
-                    0xFFF8E8EC,
+                    0xFFD8D5DD,
                   ),
                   borderRadius:
                       BorderRadius.circular(
@@ -2463,7 +2464,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: isMobile
-                          ? Colors.white
+                          ? AppColors.textDark
                           : AppColors.adminBackground,
                       borderRadius: isMobile
                           ? BorderRadius.circular(14)
@@ -2518,7 +2519,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                         tween: ColorTween(
                           end: isSelected
                               ? AppColors.adminPrimary
-                              : Colors.white.withValues(alpha: 0.88),
+                              : AppColors.textDark.withValues(alpha: 0.88),
                         ),
                         duration: const Duration(milliseconds: 220),
                         builder: (context, color, _) {
@@ -2541,7 +2542,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                                 : FontWeight.w600,
                             color: isSelected
                                 ? AppColors.adminPrimary
-                                : Colors.white.withValues(alpha: 0.88),
+                                : AppColors.textDark.withValues(alpha: 0.88),
                           ),
                           child: Text(
                             _menuDisplayLabel(label),

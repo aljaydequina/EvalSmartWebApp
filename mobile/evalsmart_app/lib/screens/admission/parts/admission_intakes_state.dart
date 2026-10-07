@@ -204,12 +204,12 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -294,12 +294,12 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
           width: double.infinity,
           padding: EdgeInsets.all(isMobile ? 15 : 18),
           decoration: BoxDecoration(
-            color: AppColors.adminSurface,
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
             border: Border.all(color: AppColors.adminBorder),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.025),
+                color: AppColors.shadow.withValues(alpha: 0.025),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),

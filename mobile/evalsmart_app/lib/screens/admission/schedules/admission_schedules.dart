@@ -64,7 +64,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
               border: Border.all(color: const Color(0xFFE6E9EF)),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -80,7 +80,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
               final scheduleTable = Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
               border: Border.all(color: const Color(0xFFE6E9EF)),
               borderRadius: BorderRadius.circular(8),
             ),

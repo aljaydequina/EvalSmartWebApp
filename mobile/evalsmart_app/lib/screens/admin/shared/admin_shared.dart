@@ -43,12 +43,12 @@ extension _AdminSharedActions
 
     return Scaffold(
       backgroundColor:
-          AppColors.adminBackground,
+          AdminColors.adminBackground,
 
       appBar: AppBar(
         backgroundColor:
-            AppColors.adminPrimary,
-        foregroundColor: Colors.white,
+            AdminColors.navigationPrimary,
+        foregroundColor: AdminColors.adminText,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
@@ -57,15 +57,15 @@ extension _AdminSharedActions
             const Icon(
               Icons.school_rounded,
               size: 21,
-              color: Colors.white,
+              color: AdminColors.adminText,
             ),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
                 switch (selectedIndex) {
-                  1 =>
-                    'User Management',
-                  3 => 'Settings',
+                  1 => 'User Management',
+                  2 => 'Reports',
+                  3 => 'My profile',
                   _ => 'EvalSmart Admin',
                 },
                 overflow:
@@ -75,7 +75,7 @@ extension _AdminSharedActions
                   fontSize: 16,
                   fontWeight:
                       FontWeight.w800,
-                  color: Colors.white,
+                  color: AdminColors.adminText,
                 ),
               ),
             ),
@@ -86,7 +86,7 @@ extension _AdminSharedActions
       drawer: Drawer(
         width: 290,
         backgroundColor:
-            AppColors.adminPrimary,
+            AdminColors.navigationPrimary,
         shape:
             const RoundedRectangleBorder(
           borderRadius:
@@ -115,7 +115,7 @@ extension _AdminSharedActions
 
   Widget _buildAdminMobileDrawer() {
     return Container(
-      color: AppColors.adminPrimary,
+      color: AdminColors.navigationPrimary,
       padding:
           const EdgeInsets.fromLTRB(
         16,
@@ -139,7 +139,7 @@ extension _AdminSharedActions
                   height: 42,
                   decoration:
                       BoxDecoration(
-                    color: Colors.white
+                    color: AdminColors.adminText
                         .withValues(
                       alpha: 0.14,
                     ),
@@ -149,7 +149,7 @@ extension _AdminSharedActions
                   ),
                   child: const Icon(
                     Icons.school_rounded,
-                    color: Colors.white,
+                    color: AdminColors.adminText,
                     size: 24,
                   ),
                 ),
@@ -172,7 +172,7 @@ extension _AdminSharedActions
                               FontWeight
                                   .w800,
                           color:
-                              Colors.white,
+                              AdminColors.adminText,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -180,9 +180,7 @@ extension _AdminSharedActions
                         'Admin Portal',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(
-                            0xFFEDC8D0,
-                          ),
+                          color: AdminColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -217,11 +215,18 @@ extension _AdminSharedActions
           const SizedBox(height: 4),
 
           _adminMobileDrawerItem(
-            icon:
-                Icons.settings_outlined,
-            activeIcon:
-                Icons.settings_rounded,
-            title: 'Settings',
+            icon: Icons.bar_chart_outlined,
+            activeIcon: Icons.bar_chart,
+            title: 'Reports',
+            destination: 2,
+          ),
+
+          const SizedBox(height: 4),
+
+          _adminMobileDrawerItem(
+            icon: Icons.person_outline,
+            activeIcon: Icons.person,
+            title: 'My profile',
             destination: 3,
           ),
 
@@ -252,7 +257,7 @@ extension _AdminSharedActions
                     Icon(
                       Icons.logout_rounded,
                       size: 20,
-                      color: Colors.white
+                      color: AdminColors.adminText
                           .withValues(
                         alpha: 0.92,
                       ),
@@ -269,7 +274,7 @@ extension _AdminSharedActions
                         fontWeight:
                             FontWeight
                                 .w600,
-                        color: Colors.white
+                        color: AdminColors.adminText
                             .withValues(
                           alpha: 0.92,
                         ),
@@ -329,9 +334,9 @@ extension _AdminSharedActions
                     : icon,
                 size: 20,
                 color: selected
-                    ? AppColors
+                    ? AdminColors
                         .adminPrimary
-                    : Colors.white,
+                    : AdminColors.adminText,
               ),
 
               const SizedBox(
@@ -350,9 +355,9 @@ extension _AdminSharedActions
                             : FontWeight
                                 .w600,
                     color: selected
-                        ? AppColors
+                        ? AdminColors
                             .adminPrimary
-                        : Colors.white,
+                        : AdminColors.adminText,
                   ),
                 ),
               ),
@@ -364,393 +369,26 @@ extension _AdminSharedActions
   }
 
   Widget _buildMobileReports() {
-    return SingleChildScrollView(
-      padding:
-          const EdgeInsets.fromLTRB(
-        18,
-        20,
-        18,
-        30,
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          _mobilePageHeader(
-            title: 'Reports',
-            subtitle:
-                'Examination results and reports',
-            icon:
-                Icons.bar_chart_outlined,
-          ),
-
-          const SizedBox(height: 24),
-
-          Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 34,
-            ),
-            decoration: BoxDecoration(
-              color:
-                  AppColors.adminSurface,
-              borderRadius:
-                  BorderRadius.circular(
-                16,
-              ),
-              border: Border.all(
-                color:
-                    AppColors.adminBorder,
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration:
-                      BoxDecoration(
-                    color: AppColors
-                        .adminPrimarySoft,
-                    borderRadius:
-                        BorderRadius
-                            .circular(16),
-                  ),
-                  child: const Icon(
-                    Icons
-                        .bar_chart_outlined,
-                    color: AppColors
-                        .adminPrimary,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(
-                  height: 16,
-                ),
-                const Text(
-                  'Reports Module',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        AppColors.adminText,
-                  ),
-                ),
-                const SizedBox(
-                  height: 6,
-                ),
-                const Text(
-                  'View examination results and system reports.',
-                  textAlign:
-                      TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors
-                        .adminTextMuted,
-                  ),
-                ),
-                const SizedBox(
-                  height: 16,
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets
-                          .symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration:
-                      BoxDecoration(
-                    color: AppColors
-                        .adminPrimarySoft,
-                    borderRadius:
-                        BorderRadius
-                            .circular(20),
-                  ),
-                  child: const Text(
-                    'Module coming soon',
-                    style: TextStyle(
-                      color: AppColors
-                          .adminPrimary,
-                      fontSize: 11,
-                      fontWeight:
-                          FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return _buildModernReports();
   }
 
   Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding:
-          const EdgeInsets.fromLTRB(
-        18,
-        20,
-        18,
-        30,
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          _mobilePageHeader(
-            title: 'Profile',
-            subtitle:
-                'Administrator account',
-            icon:
-                Icons.person_outline_rounded,
-          ),
-
-          const SizedBox(height: 22),
-
-          Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets.all(
-              18,
-            ),
-            decoration: BoxDecoration(
-              color:
-                  AppColors.adminSurface,
-              borderRadius:
-                  BorderRadius.circular(
-                16,
-              ),
-              border: Border.all(
-                color:
-                    AppColors.adminBorder,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration:
-                      const BoxDecoration(
-                    color: AppColors
-                        .adminPrimarySoft,
-                    shape:
-                        BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons
-                        .admin_panel_settings_outlined,
-                    color: AppColors
-                        .adminPrimary,
-                    size: 28,
-                  ),
-                ),
-
-                const SizedBox(
-                  width: 14,
-                ),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-                    children: [
-                      Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow:
-                            TextOverflow
-                                .ellipsis,
-                        style:
-                            const TextStyle(
-                          fontSize: 18,
-                          fontWeight:
-                              FontWeight
-                                  .w800,
-                          color: AppColors
-                              .adminText,
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 4,
-                      ),
-                      const Text(
-                        'Administrator',
-                        style: TextStyle(
-                          color: AppColors
-                              .adminTextMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          Material(
-            color:
-                AppColors.adminSurface,
-            borderRadius:
-                BorderRadius.circular(
-              14,
-            ),
-            child: InkWell(
-              onTap:
-                  _showLogoutDialog,
-              borderRadius:
-                  BorderRadius.circular(
-                14,
-              ),
-              child: Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets
-                        .symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
-                decoration:
-                    BoxDecoration(
-                  borderRadius:
-                      BorderRadius
-                          .circular(14),
-                  border: Border.all(
-                    color: AppColors
-                        .adminBorder,
-                  ),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.logout_rounded,
-                      color: AppColors
-                          .adminDanger,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Logout',
-                        style:
-                            TextStyle(
-                          color: AppColors
-                              .adminText,
-                          fontWeight:
-                              FontWeight
-                                  .w600,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right,
-                      color: AppColors
-                          .adminTextMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _buildModernProfile();
   }
 
-  Widget
-      _buildMobileBottomNavigation() {
-    final mobileIndex =
-        switch (selectedIndex) {
-      1 => 1,
-      3 => 2,
-      _ => 0,
-    };
-
-    return Container(
-      decoration:
-          const BoxDecoration(
-        color: AppColors.adminSurface,
-        border: Border(
-          top: BorderSide(
-            color:
-                AppColors.adminBorder,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: BottomNavigationBar(
-          currentIndex: mobileIndex,
-          type: BottomNavigationBarType
-              .fixed,
-          backgroundColor:
-              AppColors.adminSurface,
-          elevation: 0,
-          selectedItemColor:
-              AppColors.adminPrimary,
-          unselectedItemColor:
-              AppColors.adminTextMuted,
-          selectedFontSize: 10.5,
-          unselectedFontSize: 10.5,
-          onTap: (index) {
-            final destination =
-                switch (index) {
-              1 => 1,
-              2 => 3,
-              _ => 0,
-            };
-
-            setState(() {
-              selectedIndex =
-                  destination;
-            });
-
-            if (destination == 0) {
-              _loadDashboardData();
-            }
-          },
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons.home_outlined,
-              ),
-              activeIcon: Icon(
-                Icons.home_rounded,
-              ),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons
-                    .people_outline_rounded,
-              ),
-              activeIcon: Icon(
-                Icons.people_rounded,
-              ),
-              label: 'Users',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons
-                    .settings_outlined,
-              ),
-              activeIcon: Icon(
-                Icons.settings_rounded,
-              ),
-              label: 'Settings',
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _buildMobileBottomNavigation() {
+    return NavigationBar(backgroundColor: AdminColors.adminSurface,
+      indicatorColor: AdminColors.adminPrimarySoft,
+      selectedIndex: selectedIndex.clamp(0, 3).toInt(),
+      onDestinationSelected: (index) {
+        setState(() => selectedIndex = index);
+        if (index == 0) _loadDashboardData();
+      }, destinations: const [
+        NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Users'),
+        NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
+        NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+      ]);
   }
 
   Widget _mobileErrorCard(
@@ -765,11 +403,11 @@ extension _AdminSharedActions
       padding:
           const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        color: AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.adminBorder,
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -778,7 +416,7 @@ extension _AdminSharedActions
             Icons
                 .error_outline_rounded,
             color:
-                AppColors.adminDanger,
+                AdminColors.adminDanger,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -787,7 +425,7 @@ extension _AdminSharedActions
               style:
                   const TextStyle(
                 color:
-                    AppColors.adminText,
+                    AdminColors.adminText,
                 fontSize: 12,
               ),
             ),
@@ -798,7 +436,7 @@ extension _AdminSharedActions
             child: const Text(
               'Retry',
               style: TextStyle(
-                color: AppColors
+                color: AdminColors
                     .adminPrimary,
               ),
             ),
@@ -847,6 +485,9 @@ extension _AdminSharedActions
           subtitle:
               'View examination results and system reports.',
         );
+
+      case 3:
+        return _buildModernProfile();
 
       default:
         return _buildDashboardPage(
@@ -953,9 +594,9 @@ extension _AdminSharedActions
       padding:
           const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        color: AdminColors.adminSurface,
         border: Border.all(
-          color: AppColors.adminBorder,
+          color: AdminColors.adminBorder,
         ),
         borderRadius:
             BorderRadius.circular(16),
@@ -980,7 +621,7 @@ extension _AdminSharedActions
               const Icon(
                 Icons.history_rounded,
                 size: 19,
-                color: AppColors
+                color: AdminColors
                     .adminPrimary,
               ),
 
@@ -995,7 +636,7 @@ extension _AdminSharedActions
                     fontSize: 15,
                     fontWeight:
                         FontWeight.w800,
-                    color: AppColors
+                    color: AdminColors
                         .adminText,
                   ),
                 ),
@@ -1012,7 +653,7 @@ extension _AdminSharedActions
                   Icons.refresh_rounded,
                   size: 18,
                 ),
-                color: AppColors
+                color: AdminColors
                     .adminTextMuted,
               ),
             ],
@@ -1026,7 +667,7 @@ extension _AdminSharedActions
             'Latest administrator actions recorded by EvalSmart',
             style: TextStyle(
               fontSize: 10.5,
-              color: AppColors
+              color: AdminColors
                   .adminTextMuted,
             ),
           ),
@@ -1046,7 +687,7 @@ extension _AdminSharedActions
                     CircularProgressIndicator(
                   strokeWidth: 2,
                   color:
-                      AppColors.adminPrimary,
+                      AdminColors.adminPrimary,
                 ),
               ),
             )
@@ -1060,14 +701,14 @@ extension _AdminSharedActions
               ),
               decoration:
                   BoxDecoration(
-                color: AppColors
+                color: AdminColors
                     .adminSurfaceMuted,
                 borderRadius:
                     BorderRadius.circular(
                   12,
                 ),
                 border: Border.all(
-                  color: AppColors
+                  color: AdminColors
                       .adminBorder,
                 ),
               ),
@@ -1077,14 +718,14 @@ extension _AdminSharedActions
                     Icons
                         .history_toggle_off_rounded,
                     size: 34,
-                    color: AppColors
+                    color: AdminColors
                         .adminTextMuted,
                   ),
                   SizedBox(height: 9),
                   Text(
                     'No admin activity yet',
                     style: TextStyle(
-                      color: AppColors
+                      color: AdminColors
                           .adminText,
                       fontSize: 12.5,
                       fontWeight:
@@ -1098,7 +739,7 @@ extension _AdminSharedActions
                     textAlign:
                         TextAlign.center,
                     style: TextStyle(
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                       fontSize: 10.5,
                       height: 1.35,

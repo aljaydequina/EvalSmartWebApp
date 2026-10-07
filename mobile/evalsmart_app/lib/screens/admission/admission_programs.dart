@@ -1086,7 +1086,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
           end: Alignment.bottomRight,
           colors: [
             AppColors.adminPrimary,
-            Color(0xFF7A001F),
+            AppColors.adminPrimaryDark,
           ],
         ),
         borderRadius: BorderRadius.circular(14),
@@ -1210,14 +1210,14 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
   Widget _buildProgramsPanel() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(
           color: AppColors.adminBorder,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -1492,14 +1492,14 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border.all(
           color: AppColors.adminBorder,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: AppColors.shadow.withValues(alpha: 0.025),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),

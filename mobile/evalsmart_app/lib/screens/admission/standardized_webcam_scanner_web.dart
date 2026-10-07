@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'standardized_scan_helpers.dart';
 import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -26,6 +27,7 @@ class _StandardizedWebcamScannerScreenState
   bool _loadingSchedules = false;
   bool _loadingContext = false;
   bool _scanning = false;
+  int _selectionVersion = 0;
 
   List<dynamic> _exams = [];
   List<dynamic> _schedules = [];
@@ -61,11 +63,15 @@ class _StandardizedWebcamScannerScreenState
   }
 
   Future<void> _selectExam(int? examId) async {
+    if (_scanning) return;
+    final version = ++_selectionVersion;
     setState(() {
       _selectedExamId = examId;
       _selectedScheduleId = null;
       _selectedApplicantId = null;
       _selectedPage = 1;
+      _loadingSchedules = false;
+      _loadingContext = false;
       _schedules = [];
       _scannerContext = null;
       _scannedPages.clear();
@@ -81,23 +87,27 @@ class _StandardizedWebcamScannerScreenState
         examId,
       );
 
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() {
         _schedules = schedules;
         _loadingSchedules = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() => _loadingSchedules = false);
       _showMessage(_cleanError(e), isError: true);
     }
   }
 
   Future<void> _selectSchedule(int? scheduleId) async {
+    if (_scanning) return;
+    final version = ++_selectionVersion;
     setState(() {
       _selectedScheduleId = scheduleId;
       _selectedApplicantId = null;
       _selectedPage = 1;
+      _loadingSchedules = false;
+      _loadingContext = false;
       _scannerContext = null;
       _scannedPages.clear();
     });
@@ -114,13 +124,13 @@ class _StandardizedWebcamScannerScreenState
         scheduleId: scheduleId,
       );
 
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() {
         _scannerContext = scannerContext;
         _loadingContext = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _selectionVersion) return;
       setState(() => _loadingContext = false);
       _showMessage(_cleanError(e), isError: true);
     }
@@ -194,15 +204,14 @@ class _StandardizedWebcamScannerScreenState
   bool get _selectedProgramHasSections =>
       _selectedProgram != null && _selectedRequiredSections.isNotEmpty;
 
-  bool get _allPagesScanned {
-    if (_expectedPages <= 0) return false;
-    for (var page = 1; page <= _expectedPages; page++) {
-      if (!_scannedPages.containsKey(page)) return false;
-    }
-    return true;
-  }
+  List<int> get _requiredPages =>
+      standardizedRequiredPages(_selectedRequiredSections, _expectedPages);
+
+  bool get _allPagesScanned => _requiredPages.isNotEmpty &&
+      _requiredPages.every(_scannedPages.containsKey);
 
   Future<void> _openScoreReview() async {
+    if (_scanning) return;
     final examId = _selectedExamId;
     final scheduleId = _selectedScheduleId;
     final applicantId = _selectedApplicantId;
@@ -216,12 +225,12 @@ class _StandardizedWebcamScannerScreenState
     }
 
     if (!_allPagesScanned) {
-      _showMessage('Capture both standardized pages first.', isError: true);
+      _showMessage('Capture all pages required by this program first.', isError: true);
       return;
     }
 
     final pages = <Map<String, dynamic>>[];
-    for (var page = 1; page <= _expectedPages; page++) {
+    for (final page in _requiredPages) {
       final data = _scannedPages[page];
       if (data != null) pages.add(Map<String, dynamic>.from(data));
     }
@@ -272,6 +281,10 @@ class _StandardizedWebcamScannerScreenState
       return;
     }
 
+    if (!_requiredPages.contains(pageNumber)) {
+      _showMessage('Select a page required by this applicant program.', isError: true);
+      return;
+    }
     setState(() => _scanning = true);
 
     try {
@@ -294,10 +307,18 @@ class _StandardizedWebcamScannerScreenState
       );
 
       if (!mounted) return;
+      if (_selectedExamId != examId || _selectedScheduleId != scheduleId ||
+          _selectedApplicantId != applicantId ||
+          !standardizedScanMatches(response, examId: examId,
+            scheduleId: scheduleId, applicantId: applicantId, pageNumber: pageNumber)) {
+        throw StateError('The selection changed or the scan belongs to another applicant. Please rescan.');
+      }
 
       setState(() {
         _scannedPages[pageNumber] = response;
         _scanning = false;
+        final remaining = _requiredPages.where((page) => !_scannedPages.containsKey(page));
+        if (remaining.isNotEmpty) _selectedPage = remaining.first;
       });
 
       final issues = (response['issues'] as List?) ?? const [];
@@ -398,7 +419,7 @@ class _StandardizedWebcamScannerScreenState
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFFE5E7EB),
+                            color: const Color(0xFFC5C1CD),
                           ),
                         ),
                         child: Column(
@@ -425,18 +446,9 @@ class _StandardizedWebcamScannerScreenState
 
                                 final answer =
                                     Map<String, dynamic>.from(rawAnswer);
-                                final order =
-                                    answer['order'] ?? answer['number'] ?? '?';
-                                final detected =
-                                    answer['answer']?.toString() ??
-                                        answer['detected']?.toString() ??
-                                        answer['status']?.toString() ??
-                                        'BLANK';
-
-                                final normalized = detected.toUpperCase();
-                                final issue = normalized == 'BLANK' ||
-                                    normalized == 'UNCLEAR' ||
-                                    normalized == 'MULTIPLE';
+                                final label = standardizedAnswerLabel(answer);
+                                final status = (answer['status']?.toString() ?? 'BLANK').toUpperCase();
+                                final issue = status != 'OK';
 
                                 return Container(
                                   padding: const EdgeInsets.symmetric(
@@ -455,7 +467,7 @@ class _StandardizedWebcamScannerScreenState
                                     ),
                                   ),
                                   child: Text(
-                                    '$order: $detected',
+                                    label,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
@@ -626,7 +638,7 @@ class _StandardizedWebcamScannerScreenState
                 ),
               );
             }).where((item) => item.value != null).toList(),
-            onChanged: _loadingExams ? null : _selectExam,
+            onChanged: _scanning || _loadingExams ? null : _selectExam,
           ),
           const SizedBox(height: 13),
           DropdownButtonFormField<int>(
@@ -648,7 +660,7 @@ class _StandardizedWebcamScannerScreenState
                 ),
               );
             }).where((item) => item.value != null).toList(),
-            onChanged: _loadingSchedules ? null : _selectSchedule,
+            onChanged: _scanning || _loadingSchedules ? null : _selectSchedule,
           ),
           const SizedBox(height: 13),
           DropdownButtonFormField<int>(
@@ -666,12 +678,13 @@ class _StandardizedWebcamScannerScreenState
                 child: Text(name, overflow: TextOverflow.ellipsis),
               );
             }).where((item) => item.value != null).toList(),
-            onChanged: _loadingContext
+            onChanged: _scanning || _loadingContext
                 ? null
                 : (value) {
                     setState(() {
                       _selectedApplicantId = value;
                       _scannedPages.clear();
+                      _selectedPage = _requiredPages.isEmpty ? 1 : _requiredPages.first;
                     });
                   },
           ),
@@ -691,8 +704,7 @@ class _StandardizedWebcamScannerScreenState
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            children: List.generate(_expectedPages, (index) {
-              final page = index + 1;
+            children: _requiredPages.map((page) {
               final selected = _selectedPage == page;
               final completed = _scannedPages.containsKey(page);
 
@@ -701,7 +713,7 @@ class _StandardizedWebcamScannerScreenState
                   completed ? 'Page $page ✓' : 'Page $page',
                 ),
                 selected: selected,
-                onSelected: (_) => setState(() => _selectedPage = page),
+                onSelected: _scanning ? null : (_) => setState(() => _selectedPage = page),
                 selectedColor: AppColors.adminPrimary.withValues(alpha: 0.14),
                 labelStyle: TextStyle(
                   color: selected
@@ -710,7 +722,7 @@ class _StandardizedWebcamScannerScreenState
                   fontWeight: FontWeight.w700,
                 ),
               );
-            }),
+            }).toList(),
           ),
           const SizedBox(height: 18),
           Container(
@@ -944,7 +956,7 @@ class _StandardizedWebcamScannerScreenState
                 border: Border.all(color: const Color(0xFFB7E4C7)),
               ),
               child: const Text(
-                'Both pages are ready. Continue to automatic raw scoring, percentile/stanine entry, and final qualification.',
+                'All required pages are ready. Continue to automatic raw scoring, percentile/stanine entry, and final qualification.',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: Color(0xFF166534),
@@ -955,7 +967,7 @@ class _StandardizedWebcamScannerScreenState
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _openScoreReview,
+                onPressed: _scanning ? null : _openScoreReview,
                 icon: const Icon(Icons.analytics_outlined),
                 label: const Text('Calculate Score & Finalize Result'),
                 style: ElevatedButton.styleFrom(

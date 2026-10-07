@@ -8,10 +8,14 @@ extension _AdminNavigationActions
         _isLoadingDashboard = true;
         _isLoadingActivity = true;
         _dashboardError = null;
+        _resultsLoadError = null;
+        _activityLoadError = null;
       });
     }
 
     try {
+      String? resultsLoadError;
+      String? activityLoadError;
       List<Map<String, dynamic>>
           activityLogs = [];
 
@@ -23,6 +27,7 @@ extension _AdminNavigationActions
         );
       } catch (_) {
         activityLogs = [];
+        activityLoadError = 'Recent activity could not be loaded. Refresh to try again.';
       }
 
       final users =
@@ -92,6 +97,7 @@ extension _AdminNavigationActions
               applicantsWithoutResults;
         }
       } catch (e) {
+        resultsLoadError = 'Admission results could not be loaded. Refresh to try again.';
         reportsGenerated = 0;
         qualified = 0;
         notQualified = 0;
@@ -109,6 +115,8 @@ extension _AdminNavigationActions
         _notQualified = notQualified;
         _pendingResults = pending;
         _activityLogs = activityLogs;
+        _resultsLoadError = resultsLoadError;
+        _activityLoadError = activityLoadError;
         _isLoadingActivity = false;
         _isLoadingDashboard = false;
       });
@@ -125,386 +133,7 @@ extension _AdminNavigationActions
   }
 
   Widget _buildMobileDashboard() {
-    final statistics = <_StatisticData>[
-      _StatisticData(
-        title: 'Total Users',
-        value: _totalUsers.toString(),
-        icon:
-            Icons.people_outline_rounded,
-      ),
-      _StatisticData(
-        title: 'Applicants',
-        value:
-            _totalApplicants.toString(),
-        icon:
-            Icons.person_search_outlined,
-      ),
-      _StatisticData(
-        title: 'Qualified',
-        value: _qualified.toString(),
-        icon: Icons
-            .check_circle_outline_rounded,
-      ),
-      _StatisticData(
-        title: 'Pending',
-        value:
-            _pendingResults.toString(),
-        icon:
-            Icons.access_time_rounded,
-      ),
-    ];
-
-    return RefreshIndicator(
-      color: AppColors.adminPrimary,
-      onRefresh: _loadDashboardData,
-      child: SingleChildScrollView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(
-                14,
-                16,
-                14,
-                28,
-              ),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Welcome, ${widget.username}',
-                    style:
-                        const TextStyle(
-                      fontSize: 22,
-                      height: 1.15,
-                      fontWeight:
-                          FontWeight.w800,
-                      color:
-                          AppColors.adminText,
-                    ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  const Text(
-                    'Here is your system overview for today.',
-                    style: TextStyle(
-                      color: AppColors
-                          .adminTextMuted,
-                      fontSize: 12,
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Overview',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight:
-                                FontWeight
-                                    .w800,
-                            color: AppColors
-                                .adminText,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh',
-                        onPressed:
-                            _isLoadingDashboard
-                                ? null
-                                : _loadDashboardData,
-                        style:
-                            IconButton.styleFrom(
-                          backgroundColor:
-                              AppColors
-                                  .adminSurface,
-                          foregroundColor:
-                              AppColors
-                                  .adminPrimary,
-                          side:
-                              const BorderSide(
-                            color: AppColors
-                                .adminBorder,
-                          ),
-                        ),
-                        icon:
-                            _isLoadingDashboard
-                                ? const SizedBox(
-                                    width: 17,
-                                    height: 17,
-                                    child:
-                                        CircularProgressIndicator(
-                                      strokeWidth:
-                                          2,
-                                      color: AppColors
-                                          .adminPrimary,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons
-                                        .refresh_rounded,
-                                    size: 20,
-                                  ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  if (_isLoadingDashboard)
-                    const Padding(
-                      padding:
-                          EdgeInsets.symmetric(
-                        vertical: 36,
-                      ),
-                      child: Center(
-                        child:
-                            CircularProgressIndicator(
-                          color: AppColors
-                              .adminPrimary,
-                        ),
-                      ),
-                    )
-                  else ...[
-                    if (_dashboardError !=
-                        null)
-                      _mobileErrorCard(
-                        _dashboardError!,
-                      ),
-
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics:
-                          const NeverScrollableScrollPhysics(),
-                      itemCount:
-                          statistics.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio:
-                            1.22,
-                      ),
-                      itemBuilder:
-                          (context, index) {
-                        final item =
-                            statistics[
-                                index];
-
-                        return _mobileStatCard(
-                          title: item.title,
-                          value: item.value,
-                          icon: item.icon,
-                        );
-                      },
-                    ),
-                  ],
-
-                  const SizedBox(height: 26),
-
-                  const Text(
-                    'Quick Actions',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight:
-                          FontWeight.w800,
-                      color:
-                          AppColors.adminText,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  const Text(
-                    'Common administrator tasks',
-                    style: TextStyle(
-                      color: AppColors
-                          .adminTextMuted,
-                      fontSize: 11.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _mobileActionCard(
-                    icon: Icons
-                        .person_add_alt_1_rounded,
-                    title: 'Add New User',
-                    subtitle:
-                        'Create a new system account',
-                    onTap: () {
-                      _openUserManagement(
-                        addUser: true,
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  _mobileActionCard(
-                    icon: Icons
-                        .people_outline_rounded,
-                    title: 'Manage Users',
-                    subtitle:
-                        'View, edit, or delete accounts',
-                    onTap: () {
-                      _openUserManagement();
-                    },
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  _mobileActionCard(
-                    icon:
-                        Icons.refresh_rounded,
-                    title: 'Refresh Dashboard',
-                    subtitle:
-                        'Reload statistics and activity',
-                    onTap:
-                        _loadDashboardData,
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Recent Activity',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight:
-                                FontWeight
-                                    .w800,
-                            color: AppColors
-                                .adminText,
-                          ),
-                        ),
-                      ),
-                      if (_activityLogs
-                          .isNotEmpty)
-                        Text(
-                          '${_activityLogs.length} recent',
-                          style:
-                              const TextStyle(
-                            fontSize: 10,
-                            color: AppColors
-                                .adminTextMuted,
-                          ),
-                        ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  if (_isLoadingActivity)
-                    const Padding(
-                      padding:
-                          EdgeInsets.symmetric(
-                        vertical: 20,
-                      ),
-                      child: Center(
-                        child:
-                            CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors
-                              .adminPrimary,
-                        ),
-                      ),
-                    )
-                  else if (_activityLogs
-                      .isEmpty)
-                    Container(
-                      width:
-                          double.infinity,
-                      padding:
-                          const EdgeInsets
-                              .all(18),
-                      decoration:
-                          BoxDecoration(
-                        color: AppColors
-                            .adminSurface,
-                        borderRadius:
-                            BorderRadius
-                                .circular(14),
-                        border:
-                            Border.all(
-                          color: AppColors
-                              .adminBorder,
-                        ),
-                      ),
-                      child:
-                          const Column(
-                        children: [
-                          Icon(
-                            Icons
-                                .history_toggle_off_rounded,
-                            size: 30,
-                            color: AppColors
-                                .adminTextMuted,
-                          ),
-                          SizedBox(
-                            height: 8,
-                          ),
-                          Text(
-                            'No admin activity yet',
-                            style:
-                                TextStyle(
-                              fontSize: 12,
-                              fontWeight:
-                                  FontWeight
-                                      .w700,
-                              color: AppColors
-                                  .adminText,
-                            ),
-                          ),
-                          SizedBox(
-                            height: 3,
-                          ),
-                          Text(
-                            'New account actions will appear here.',
-                            textAlign:
-                                TextAlign
-                                    .center,
-                            style:
-                                TextStyle(
-                              fontSize:
-                                  10.5,
-                              color: AppColors
-                                  .adminTextMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._activityLogs
-                        .take(5)
-                        .map(
-                          (activity) =>
-                              _activityItem(
-                            activity,
-                            compact: true,
-                          ),
-                        ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _buildModernDashboard();
   }
 
   Widget _buildSidebar() {
@@ -512,7 +141,7 @@ extension _AdminNavigationActions
       width: 250,
       decoration:
           const BoxDecoration(
-        color: AppColors.adminPrimary,
+        color: AdminColors.navigationPrimary,
         borderRadius: BorderRadius.only(
           topRight:
               Radius.circular(32),
@@ -544,7 +173,7 @@ extension _AdminNavigationActions
                   height: 42,
                   decoration:
                       BoxDecoration(
-                    color: Colors.white
+                    color: AdminColors.adminText
                         .withValues(
                       alpha: 0.14,
                     ),
@@ -554,7 +183,7 @@ extension _AdminNavigationActions
                   ),
                   child: const Icon(
                     Icons.school_rounded,
-                    color: Colors.white,
+                    color: AdminColors.adminText,
                     size: 24,
                   ),
                 ),
@@ -577,7 +206,7 @@ extension _AdminNavigationActions
                               FontWeight
                                   .w800,
                           color:
-                              Colors.white,
+                              AdminColors.adminText,
                         ),
                       ),
                       SizedBox(
@@ -587,9 +216,7 @@ extension _AdminNavigationActions
                         'Admin Portal',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(
-                            0xFFEDC8D0,
-                          ),
+                          color: AdminColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -630,12 +257,12 @@ extension _AdminNavigationActions
                 12,
               ),
               decoration: BoxDecoration(
-                color: Colors.white
+                color: AdminColors.adminText
                     .withValues(
                   alpha: 0.10,
                 ),
                 border: Border.all(
-                  color: Colors.white
+                  color: AdminColors.adminText
                       .withValues(
                     alpha: 0.12,
                   ),
@@ -652,7 +279,7 @@ extension _AdminNavigationActions
                     height: 38,
                     decoration:
                         BoxDecoration(
-                      color: Colors.white
+                      color: AdminColors.adminText
                           .withValues(
                         alpha: 0.16,
                       ),
@@ -663,7 +290,7 @@ extension _AdminNavigationActions
                       Icons
                           .admin_panel_settings_outlined,
                       color:
-                          Colors.white,
+                          AdminColors.adminText,
                       size: 20,
                     ),
                   ),
@@ -687,7 +314,7 @@ extension _AdminNavigationActions
                           style:
                               const TextStyle(
                             color:
-                                Colors.white,
+                                AdminColors.adminText,
                             fontSize: 12.5,
                             fontWeight:
                                 FontWeight
@@ -702,7 +329,7 @@ extension _AdminNavigationActions
                           style:
                               TextStyle(
                             color:
-                                Colors.white
+                                AdminColors.adminText
                                     .withValues(
                               alpha:
                                   0.68,
@@ -742,7 +369,7 @@ extension _AdminNavigationActions
               Icon(
                 Icons.logout_rounded,
                 size: 19,
-                color: Colors.white
+                color: AdminColors.adminText
                     .withValues(
                   alpha: 0.88,
                 ),
@@ -754,7 +381,7 @@ extension _AdminNavigationActions
                 'Log Out',
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: Colors.white
+                  color: AdminColors.adminText
                       .withValues(
                     alpha: 0.88,
                   ),
@@ -787,13 +414,13 @@ extension _AdminNavigationActions
             style: TextStyle(
               fontWeight:
                   FontWeight.w800,
-              color: AppColors.adminText,
+              color: AdminColors.adminText,
             ),
           ),
           content: const Text(
             'Are you sure you want to logout?',
             style: TextStyle(
-              color: AppColors
+              color: AdminColors
                   .adminTextMuted,
             ),
           ),
@@ -807,7 +434,7 @@ extension _AdminNavigationActions
               child: const Text(
                 'Cancel',
                 style: TextStyle(
-                  color: AppColors
+                  color: AdminColors
                       .adminTextMuted,
                 ),
               ),
@@ -827,7 +454,7 @@ extension _AdminNavigationActions
               style:
                   ElevatedButton.styleFrom(
                 backgroundColor:
-                    AppColors.adminPrimary,
+                    AdminColors.adminPrimary,
                 foregroundColor:
                     Colors.white,
                 elevation: 0,

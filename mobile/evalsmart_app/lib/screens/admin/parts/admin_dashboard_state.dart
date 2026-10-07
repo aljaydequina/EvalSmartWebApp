@@ -5,6 +5,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   bool _isLoadingDashboard = true;
   String? _dashboardError;
+  String? _resultsLoadError;
+  String? _activityLoadError;
 
   int _totalUsers = 0;
   int _totalApplicants = 0;
@@ -46,33 +48,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isMobile = width < 700;
-
-    if (isMobile) {
-      return _buildMobileScaffold();
-    }
-
-    return Scaffold(
-      backgroundColor: AppColors.adminBackground,
-      body: Row(
-        children: [
-          _buildSidebar(),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: animation,
-                  child: child,
-                );
-              },
-              child: _buildSelectedPage(),
-            ),
-          ),
-        ],
-      ),
-    );
+    return Theme(data: AdminDesign.theme, child: LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth < 900) return _buildMobileScaffold();
+      return Scaffold(backgroundColor: AdminColors.adminBackground,
+        body: AdminWorkspace(child: Row(children: [
+          _buildSidebar(), Expanded(child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
+            child: _buildSelectedPage())),
+        ])));
+    }));
   }
 
   Widget _mobilePageHeader({
@@ -86,12 +71,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: AppColors.adminPrimarySoft,
+            color: AdminColors.adminPrimarySoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             icon,
-            color: AppColors.adminPrimary,
+            color: AdminColors.adminPrimary,
             size: 22,
           ),
         ),
@@ -103,7 +88,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               Text(
                 title,
                 style: const TextStyle(
-                  color: AppColors.adminText,
+                  color: AdminColors.adminText,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
@@ -112,7 +97,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  color: AppColors.adminTextMuted,
+                  color: AdminColors.adminTextMuted,
                   fontSize: 12,
                 ),
               ),
@@ -131,9 +116,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.adminBorder),
+        border: Border.all(color: AdminColors.adminBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.025),
@@ -149,12 +134,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.adminPrimarySoft,
+              color: AdminColors.adminPrimarySoft,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               icon,
-              color: AppColors.adminPrimary,
+              color: AdminColors.adminPrimary,
               size: 19,
             ),
           ),
@@ -162,7 +147,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Text(
             value,
             style: const TextStyle(
-              color: AppColors.adminText,
+              color: AdminColors.adminText,
               fontSize: 23,
               fontWeight: FontWeight.w800,
             ),
@@ -173,7 +158,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: AppColors.adminTextMuted,
+              color: AdminColors.adminTextMuted,
               fontSize: 10.5,
             ),
           ),
@@ -189,7 +174,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: AppColors.adminSurface,
+      color: AdminColors.adminSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -199,7 +184,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.adminBorder),
+            border: Border.all(color: AdminColors.adminBorder),
           ),
           child: Row(
             children: [
@@ -207,12 +192,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppColors.adminPrimarySoft,
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
                   icon,
-                  color: AppColors.adminPrimary,
+                  color: AdminColors.adminPrimary,
                   size: 20,
                 ),
               ),
@@ -224,7 +209,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     Text(
                       title,
                       style: const TextStyle(
-                        color: AppColors.adminText,
+                        color: AdminColors.adminText,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -233,7 +218,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: AppColors.adminTextMuted,
+                        color: AdminColors.adminTextMuted,
                         fontSize: 10.5,
                       ),
                     ),
@@ -242,7 +227,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.adminTextMuted,
+                color: AdminColors.adminTextMuted,
               ),
             ],
           ),
@@ -260,9 +245,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.adminBorder),
+        border: Border.all(color: AdminColors.adminBorder),
       ),
       child: Row(
         children: [
@@ -270,13 +255,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.adminPrimarySoft,
+              color: AdminColors.adminPrimarySoft,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               icon,
               size: 18,
-              color: AppColors.adminPrimary,
+              color: AdminColors.adminPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -287,7 +272,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: AppColors.adminText,
+                    color: AdminColors.adminText,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -296,7 +281,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    color: AppColors.adminTextMuted,
+                    color: AdminColors.adminTextMuted,
                     fontSize: 10.5,
                   ),
                 ),
@@ -385,7 +370,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       const DecoratedBox(
                     decoration:
                         BoxDecoration(
-                      color: AppColors
+                      color: AdminColors
                           .adminBackground,
                       borderRadius:
                           BorderRadius.only(
@@ -473,10 +458,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         tween:
                             ColorTween(
                           end: isSelected
-                              ? AppColors
+                              ? AdminColors
                                   .adminPrimary
-                              : Colors
-                                  .white
+                              : AdminColors.adminText
                                   .withValues(
                                   alpha:
                                       0.88,
@@ -524,10 +508,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         .w600,
                             color:
                                 isSelected
-                                    ? AppColors
+                                    ? AdminColors
                                         .adminPrimary
-                                    : Colors
-                                        .white
+                                    : AdminColors.adminText
                                         .withValues(
                                         alpha:
                                             0.88,
@@ -558,8 +541,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
       decoration: BoxDecoration(
-        color: AppColors.adminSurface,
-        border: Border.all(color: AppColors.adminBorder),
+        color: AdminColors.adminSurface,
+        border: Border.all(color: AdminColors.adminBorder),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -568,13 +551,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
             width: 34,
             height: 34,
             decoration: const BoxDecoration(
-              color: AppColors.adminPrimarySoft,
+              color: AdminColors.adminPrimarySoft,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.admin_panel_settings_outlined,
               size: 18,
-              color: AppColors.adminPrimary,
+              color: AdminColors.adminPrimary,
             ),
           ),
           const SizedBox(width: 9),
@@ -586,14 +569,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.adminText,
+                  color: AdminColors.adminText,
                 ),
               ),
               const Text(
                 'Administrator',
                 style: TextStyle(
                   fontSize: 9.5,
-                  color: AppColors.adminTextMuted,
+                  color: AdminColors.adminTextMuted,
                 ),
               ),
             ],
@@ -612,7 +595,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
+        color: AdminColors.adminPrimary,
         borderRadius:
             BorderRadius.circular(
           18,
@@ -637,8 +620,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.adminPrimary,
-                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    AdminColors.adminPrimary,
+                    AdminColors.adminPrimary.withValues(alpha: 0.88),
                     Colors.transparent,
                   ],
                   stops: const [0, 0.48, 1],
@@ -802,235 +785,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
 
-  Widget _buildDashboardPage({
-    required Key key,
-  }) {
-    return Container(
-      key: key,
-      color:
-          AppColors.adminBackground,
-      child: SafeArea(
-        child: RefreshIndicator(
-          color:
-              AppColors.adminPrimary,
-          onRefresh:
-              _loadDashboardData,
-          child:
-              SingleChildScrollView(
-            physics:
-                const AlwaysScrollableScrollPhysics(),
-            padding:
-                const EdgeInsets
-                    .fromLTRB(
-              16,
-              12,
-              16,
-              18,
-            ),
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                _buildAdminDashboardHeader(),
-
-                const SizedBox(
-                  height: 12,
-                ),
-
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'System Overview',
-                        style:
-                            TextStyle(
-                          fontSize:
-                              15.5,
-                          fontWeight:
-                              FontWeight
-                                  .w800,
-                          color:
-                              AppColors
-                                  .adminText,
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed:
-                          _isLoadingDashboard
-                              ? null
-                              : _loadDashboardData,
-                      icon:
-                          _isLoadingDashboard
-                              ? const SizedBox(
-                                  width:
-                                      14,
-                                  height:
-                                      14,
-                                  child:
-                                      CircularProgressIndicator(
-                                    strokeWidth:
-                                        2,
-                                    color:
-                                        AppColors.adminPrimary,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons
-                                      .refresh_rounded,
-                                  size:
-                                      17,
-                                ),
-                      label:
-                          const Text(
-                        'Refresh',
-                      ),
-                      style:
-                          OutlinedButton
-                              .styleFrom(
-                        foregroundColor:
-                            AppColors
-                                .adminPrimary,
-                        side:
-                            const BorderSide(
-                          color:
-                              AppColors
-                                  .adminBorder,
-                        ),
-                        backgroundColor:
-                            AppColors
-                                .adminSurface,
-                        padding:
-                            const EdgeInsets
-                                .symmetric(
-                          horizontal:
-                              14,
-                          vertical:
-                              11,
-                        ),
-                        shape:
-                            RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius
-                                  .circular(
-                            10,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
-                if (_isLoadingDashboard)
-                  const Padding(
-                    padding:
-                        EdgeInsets
-                            .symmetric(
-                      vertical: 56,
-                    ),
-                    child: Center(
-                      child:
-                          CircularProgressIndicator(
-                        color:
-                            AppColors
-                                .adminPrimary,
-                      ),
-                    ),
-                  )
-                else ...[
-                  if (_dashboardError !=
-                      null)
-                    Container(
-                      width:
-                          double.infinity,
-                      margin:
-                          const EdgeInsets
-                              .only(
-                        bottom: 12,
-                      ),
-                      padding:
-                          const EdgeInsets
-                              .all(
-                        14,
-                      ),
-                      decoration:
-                          BoxDecoration(
-                        color:
-                            AppColors
-                                .adminDangerSoft,
-                        borderRadius:
-                            BorderRadius
-                                .circular(
-                          12,
-                        ),
-                        border:
-                            Border.all(
-                          color: AppColors
-                              .adminDanger
-                              .withValues(
-                            alpha: 0.22,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons
-                                .error_outline_rounded,
-                            color:
-                                AppColors
-                                    .adminDanger,
-                          ),
-                          const SizedBox(
-                            width: 10,
-                          ),
-                          Expanded(
-                            child: Text(
-                              _dashboardError!,
-                              style:
-                                  const TextStyle(
-                                color:
-                                    AppColors.adminText,
-                                fontSize:
-                                    12,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed:
-                                _loadDashboardData,
-                            child:
-                                const Text(
-                              'Retry',
-                              style:
-                                  TextStyle(
-                                color:
-                                    AppColors.adminPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  _buildStatisticsGrid(),
-
-                  const SizedBox(
-                    height: 12,
-                  ),
-
-                  _buildDesktopActivityAndActions(),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Widget _buildDashboardPage({required Key key}) {
+    return _buildModernDashboard(key: key);
   }
 
 
@@ -1038,27 +794,27 @@ class _AdminDashboardState extends State<AdminDashboard> {
     _StatisticData data,
   ) {
     Color background =
-        const Color(0xFFFDECEF);
+        const Color(0xFFEAF1F7);
     Color iconBackground =
-        const Color(0xFFF8D6DE);
+        const Color(0xFFD9E2E9);
     Color iconColor =
-        AppColors.adminPrimary;
+        AdminColors.adminPrimary;
 
     switch (data.title) {
       case 'Total Users':
         background =
-            const Color(0xFFFDECEF);
+            const Color(0xFFEAF1F7);
         iconBackground =
-            const Color(0xFFF8D6DE);
+            const Color(0xFFD9E2E9);
         iconColor =
-            AppColors.adminPrimary;
+            AdminColors.adminPrimary;
         break;
 
       case 'Reports Generated':
         background =
-            const Color(0xFFEEF6FF);
+            const Color(0xFFF7F9FC);
         iconBackground =
-            const Color(0xFFDCEEFF);
+            const Color(0xFFD9E2E9);
         iconColor =
             const Color(0xFF2563EB);
         break;
@@ -1109,7 +865,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         color: background,
         border: Border.all(
           color:
-              AppColors.adminBorder,
+              AdminColors.adminBorder,
         ),
         borderRadius:
             BorderRadius.circular(
@@ -1170,7 +926,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     fontWeight:
                         FontWeight.w800,
                     color:
-                        AppColors
+                        AdminColors
                             .adminText,
                   ),
                 ),
@@ -1187,7 +943,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       const TextStyle(
                     fontSize: 10.5,
                     color:
-                        AppColors
+                        AdminColors
                             .adminTextMuted,
                   ),
                 ),
@@ -1279,17 +1035,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
     switch (type) {
       case 'CREATED_ACCOUNT':
       case 'CREATED_RECORD':
-        return AppColors.adminSuccess;
+        return AdminColors.adminSuccess;
 
       case 'DELETED_ACCOUNT':
       case 'DELETED_RECORD':
-        return AppColors.adminDanger;
+        return AdminColors.adminDanger;
 
       case 'CHANGED_ACCOUNT_STATUS':
-        return AppColors.adminWarning;
+        return AdminColors.adminWarning;
 
       default:
-        return AppColors.adminPrimary;
+        return AdminColors.adminPrimary;
     }
   }
 
@@ -1304,17 +1060,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
     switch (type) {
       case 'CREATED_ACCOUNT':
       case 'CREATED_RECORD':
-        return AppColors.adminSuccessSoft;
+        return AdminColors.adminSuccessSoft;
 
       case 'DELETED_ACCOUNT':
       case 'DELETED_RECORD':
-        return AppColors.adminDangerSoft;
+        return AdminColors.adminDangerSoft;
 
       case 'CHANGED_ACCOUNT_STATUS':
-        return AppColors.adminWarningSoft;
+        return AdminColors.adminWarningSoft;
 
       default:
-        return AppColors.adminPrimarySoft;
+        return AdminColors.adminPrimarySoft;
     }
   }
 
@@ -1443,10 +1199,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
         vertical: compact ? 11 : 13,
       ),
       decoration: BoxDecoration(
-        color: AppColors.adminSurfaceMuted,
+        color: AdminColors.adminSurfaceMuted,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.adminBorder,
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -1474,7 +1230,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   title,
                   style: TextStyle(
                     fontSize: compact ? 12 : 12.5,
-                    color: AppColors.adminText,
+                    color: AdminColors.adminText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1487,7 +1243,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     style: const TextStyle(
                       fontSize: 10.5,
                       height: 1.35,
-                      color: AppColors.adminTextMuted,
+                      color: AdminColors.adminTextMuted,
                     ),
                   ),
                 ],
@@ -1501,21 +1257,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: const TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.adminTextMuted,
+                        color: AdminColors.adminTextMuted,
                       ),
                     ),
                     const Text(
                       '•',
                       style: TextStyle(
                         fontSize: 9.5,
-                        color: AppColors.adminTextMuted,
+                        color: AdminColors.adminTextMuted,
                       ),
                     ),
                     Text(
                       time,
                       style: const TextStyle(
                         fontSize: 9.5,
-                        color: AppColors.adminTextMuted,
+                        color: AdminColors.adminTextMuted,
                       ),
                     ),
                   ],
@@ -1538,11 +1294,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }) {
     final cardBackground =
         background ??
-            AppColors.adminPrimarySoft;
+            AdminColors.adminPrimarySoft;
 
     final cardForeground =
         foreground ??
-            AppColors.adminPrimary;
+            AdminColors.adminPrimary;
 
     return Material(
       color: Colors.transparent,
@@ -1569,7 +1325,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             border: Border.all(
               color:
-                  AppColors.adminBorder,
+                  AdminColors.adminBorder,
             ),
           ),
           child: Row(
@@ -1579,7 +1335,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 height: 42,
                 decoration:
                     BoxDecoration(
-                  color: AppColors
+                  color: AdminColors
                       .adminSurface
                       .withValues(
                     alpha: 0.78,
@@ -1614,7 +1370,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style:
                           const TextStyle(
                         color:
-                            AppColors
+                            AdminColors
                                 .adminText,
                         fontSize:
                             12.5,
@@ -1635,7 +1391,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style:
                           const TextStyle(
                         color:
-                            AppColors
+                            AdminColors
                                 .adminTextMuted,
                         fontSize:
                             10.5,
@@ -1669,8 +1425,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         Icons.person_add_alt_1_rounded,
         'Add New User',
         'Create a new system account',
-        const Color(0xFFFDECEF),
-        AppColors.adminPrimary,
+        const Color(0xFFEAF1F7),
+        AdminColors.adminPrimary,
         () {
           _openUserManagement(
             addUser: true,
@@ -1703,7 +1459,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         Icons.refresh_rounded,
         'Refresh Dashboard',
         'Reload statistics and activity',
-        const Color(0xFFEEF6FF),
+        const Color(0xFFF7F9FC),
         const Color(0xFF2563EB),
         () {
           _loadDashboardData();
@@ -1719,14 +1475,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       decoration: BoxDecoration(
         color:
-            AppColors.adminSurface,
+            AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           16,
         ),
         border: Border.all(
           color:
-              AppColors.adminBorder,
+              AdminColors.adminBorder,
         ),
         boxShadow: [
           BoxShadow(
@@ -1753,7 +1509,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icons.bolt_rounded,
                 size: 19,
                 color:
-                    AppColors
+                    AdminColors
                         .adminPrimary,
               ),
               SizedBox(
@@ -1768,7 +1524,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       FontWeight
                           .w800,
                   color:
-                      AppColors
+                      AdminColors
                           .adminText,
                 ),
               ),
@@ -1784,7 +1540,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             style: TextStyle(
               fontSize: 10.5,
               color:
-                  AppColors
+                  AdminColors
                       .adminTextMuted,
             ),
           ),
@@ -1897,14 +1653,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       decoration: BoxDecoration(
         color:
-            AppColors.adminSurface,
+            AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           16,
         ),
         border: Border.all(
           color:
-              AppColors.adminBorder,
+              AdminColors.adminBorder,
         ),
         boxShadow: [
           BoxShadow(
@@ -1932,7 +1688,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 height: 38,
                 decoration:
                     BoxDecoration(
-                  color: AppColors
+                  color: AdminColors
                       .adminPrimarySoft,
                   borderRadius:
                       BorderRadius
@@ -1945,7 +1701,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       .calendar_month_outlined,
                   size: 19,
                   color:
-                      AppColors
+                      AdminColors
                           .adminPrimary,
                 ),
               ),
@@ -1968,7 +1724,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             FontWeight
                                 .w800,
                         color:
-                            AppColors
+                            AdminColors
                                 .adminText,
                       ),
                     ),
@@ -1982,7 +1738,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         fontSize:
                             10.5,
                         color:
-                            AppColors
+                            AdminColors
                                 .adminTextMuted,
                       ),
                     ),
@@ -1999,7 +1755,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   fontWeight:
                       FontWeight.w700,
                   color:
-                      AppColors
+                      AdminColors
                           .adminText,
                 ),
               ),
@@ -2060,7 +1816,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             FontWeight
                                 .w700,
                         color:
-                            AppColors
+                            AdminColors
                                 .adminTextMuted,
                         letterSpacing:
                             0.4,
@@ -2145,7 +1901,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             BoxDecoration(
                           color:
                               isToday
-                                  ? AppColors
+                                  ? AdminColors
                                       .adminPrimary
                                   : Colors
                                       .transparent,
@@ -2169,7 +1925,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                 isToday
                                     ? Colors
                                         .white
-                                    : AppColors
+                                    : AdminColors
                                         .adminText,
                           ),
                         ),
@@ -2201,7 +1957,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             decoration:
                 BoxDecoration(
-              color: AppColors
+              color: AdminColors
                   .adminSurfaceMuted,
               borderRadius:
                   BorderRadius.circular(
@@ -2209,7 +1965,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
               border: Border.all(
                 color:
-                    AppColors
+                    AdminColors
                         .adminBorder,
               ),
             ),
@@ -2221,7 +1977,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   decoration:
                       const BoxDecoration(
                     color:
-                        AppColors
+                        AdminColors
                             .adminPrimary,
                     shape:
                         BoxShape.circle,
@@ -2240,7 +1996,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           FontWeight
                               .w600,
                       color:
-                          AppColors
+                          AdminColors
                               .adminTextMuted,
                     ),
                   ),
@@ -2265,7 +2021,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         TextStyle(
                       fontSize: 10,
                       color:
-                          AppColors
+                          AdminColors
                               .adminPrimary,
                       fontWeight:
                           FontWeight
@@ -2288,7 +2044,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }) {
     return Material(
       color:
-          AppColors.adminSurface,
+          AdminColors.adminSurface,
       borderRadius:
           BorderRadius.circular(
         9,
@@ -2309,7 +2065,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             border: Border.all(
               color:
-                  AppColors
+                  AdminColors
                       .adminBorder,
             ),
           ),
@@ -2317,7 +2073,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             icon,
             size: 18,
             color:
-                AppColors
+                AdminColors
                     .adminTextMuted,
           ),
         ),
@@ -2445,85 +2201,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
 
-  Widget _buildComingSoonPage({
-    required Key key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      key: key,
-      color: AppColors.adminBackground,
-      child: SafeArea(
-        child: Center(
-          child: Container(
-            width: 520,
-            padding: const EdgeInsets.all(38),
-            margin: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppColors.adminSurface,
-              border: Border.all(color: AppColors.adminBorder),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 66,
-                  height: 66,
-                  decoration: BoxDecoration(
-                    color: AppColors.adminPrimarySoft,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 31,
-                    color: AppColors.adminPrimary,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.adminText,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.adminTextMuted,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.adminPrimarySoft,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Module coming soon',
-                    style: TextStyle(
-                      color: AppColors.adminPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Widget _buildComingSoonPage({required Key key, required IconData icon,
+    required String title, required String subtitle}) {
+    return _buildModernReports(key: key);
   }
 }
 
@@ -2543,7 +2223,7 @@ class _AdminSidebarConcaveCornerPainter
   ) {
     final paint = Paint()
       ..color =
-          AppColors.adminBackground
+          AdminColors.adminBackground
       ..style =
           PaintingStyle.fill;
 

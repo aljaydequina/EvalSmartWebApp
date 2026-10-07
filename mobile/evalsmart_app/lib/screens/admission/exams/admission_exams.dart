@@ -1205,7 +1205,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
         border: Border(bottom: BorderSide(color: Color(0xFFEEF0F4))),
       ),
       child: Row(
@@ -1410,7 +1410,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
               border: Border.all(color: const Color(0xFFE6E9EF)),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -1426,7 +1426,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
               final sectionTable = Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
               border: Border.all(color: const Color(0xFFE6E9EF)),
               borderRadius: BorderRadius.circular(8),
             ),

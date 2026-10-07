@@ -190,7 +190,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.adminSurface,
+                          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
                           border: Border.all(color: AppColors.adminBorder),
                           borderRadius: BorderRadius.circular(10),
                         ),

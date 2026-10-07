@@ -918,7 +918,7 @@ class _RegisterScreenState
                         const TextStyle(
                       color:
                           Color(
-                        0xFFF4CBD4,
+                        0xFF9FD9FF,
                       ),
                       fontSize: 11,
                     ),
@@ -994,7 +994,7 @@ class _RegisterScreenState
                           TextStyle(
                         color:
                             Color(
-                          0xFFF4CBD4,
+                          0xFF9FD9FF,
                         ),
                         fontSize: 11,
                       ),
@@ -1024,7 +1024,7 @@ class _RegisterScreenState
             'Complete your applicant profile once. Your information will stay connected to your admission record.',
             style: TextStyle(
               color: Color(
-                0xFFF4CBD4,
+                0xFF9FD9FF,
               ),
               fontSize: 12,
               height: 1.6,
@@ -1086,7 +1086,7 @@ class _RegisterScreenState
                         TextStyle(
                       color:
                           Color(
-                        0xFFF4CBD4,
+                        0xFF9FD9FF,
                       ),
                       fontSize: 10.5,
                       height: 1.45,
@@ -1172,7 +1172,7 @@ class _RegisterScreenState
                       completed
                   ? _primaryMaroon
                   : const Color(
-                      0xFFF4CBD4,
+                      0xFF9FD9FF,
                     ),
             ),
           ),
@@ -1192,7 +1192,7 @@ class _RegisterScreenState
                     color: active
                         ? Colors.white
                         : const Color(
-                            0xFFF4CBD4,
+                            0xFF9FD9FF,
                           ),
                     fontSize: 13,
                     fontWeight:

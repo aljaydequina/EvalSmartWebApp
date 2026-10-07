@@ -19,6 +19,7 @@ class _UserManagementState extends State<UserManagement> {
   List<dynamic> departments = [];
 
   bool isLoading = true;
+  String? _usersLoadError;
   bool _isLoadingDepartments = false;
   String searchText = '';
 
@@ -61,6 +62,7 @@ class _UserManagementState extends State<UserManagement> {
     if (mounted) {
       setState(() {
         isLoading = true;
+        _usersLoadError = null;
       });
     }
 
@@ -79,12 +81,15 @@ class _UserManagementState extends State<UserManagement> {
 
       setState(() {
         isLoading = false;
+        _usersLoadError = users.isEmpty
+            ? 'Accounts could not be loaded. Refresh to try again.'
+            : 'Refresh failed. The accounts below are from the last successful load.';
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to load users: $e'),
-          backgroundColor: AppColors.adminDanger,
+          backgroundColor: AdminColors.adminDanger,
         ),
       );
     }
@@ -206,7 +211,7 @@ class _UserManagementState extends State<UserManagement> {
             return AlertDialog(
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(20),
               ),
 
               title: Row(
@@ -220,7 +225,7 @@ class _UserManagementState extends State<UserManagement> {
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.adminText,
+                            color: AdminColors.adminText,
                           ),
                         ),
                         SizedBox(height: 4),
@@ -229,7 +234,7 @@ class _UserManagementState extends State<UserManagement> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.normal,
-                            color: AppColors.adminTextMuted,
+                            color: AdminColors.adminTextMuted,
                           ),
                         ),
                       ],
@@ -237,7 +242,7 @@ class _UserManagementState extends State<UserManagement> {
                   ),
 
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.adminTextMuted),
+                    icon: const Icon(Icons.close, color: AdminColors.adminTextMuted),
                     onPressed: isCreating
                         ? null
                         : () {
@@ -295,7 +300,7 @@ class _UserManagementState extends State<UserManagement> {
                               obscurePassword
                                   ? Icons.visibility_off
                                   : Icons.visibility,
-                              color: AppColors.adminTextMuted,
+                              color: AdminColors.adminTextMuted,
                             ),
                             onPressed: () {
                               setDialogState(() {
@@ -455,7 +460,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Please fill in all required fields.',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                   return;
@@ -467,7 +472,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Password must be at least 6 characters.',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                   return;
@@ -484,7 +489,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Please select a department.',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
 
@@ -517,7 +522,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'User successfully created!',
                                       ),
-                                      backgroundColor: AppColors.adminSuccess,
+                                      backgroundColor: AdminColors.adminSuccess,
                                     ),
                                   );
 
@@ -536,13 +541,13 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Failed to create user: $e',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.adminPrimary,
+                          backgroundColor: AdminColors.adminPrimary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -575,9 +580,9 @@ class _UserManagementState extends State<UserManagement> {
                                 Navigator.pop(dialogContext);
                               },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.adminText,
+                          foregroundColor: AdminColors.adminText,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          side: const BorderSide(color: AppColors.adminBorder),
+                          side: const BorderSide(color: AdminColors.adminBorder),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -627,7 +632,7 @@ class _UserManagementState extends State<UserManagement> {
             return AlertDialog(
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(20),
               ),
 
               title: Row(
@@ -641,7 +646,7 @@ class _UserManagementState extends State<UserManagement> {
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.adminText,
+                            color: AdminColors.adminText,
                           ),
                         ),
                         SizedBox(height: 4),
@@ -650,7 +655,7 @@ class _UserManagementState extends State<UserManagement> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.normal,
-                            color: AppColors.adminTextMuted,
+                            color: AdminColors.adminTextMuted,
                           ),
                         ),
                       ],
@@ -658,7 +663,7 @@ class _UserManagementState extends State<UserManagement> {
                   ),
 
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.adminTextMuted),
+                    icon: const Icon(Icons.close, color: AdminColors.adminTextMuted),
                     onPressed: isSaving
                         ? null
                         : () {
@@ -807,7 +812,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Please fill in all required fields.',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                   return;
@@ -823,7 +828,7 @@ class _UserManagementState extends State<UserManagement> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text('Invalid user ID.'),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                   return;
@@ -855,7 +860,7 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'User successfully updated!',
                                       ),
-                                      backgroundColor: AppColors.adminSuccess,
+                                      backgroundColor: AdminColors.adminSuccess,
                                     ),
                                   );
 
@@ -874,13 +879,13 @@ class _UserManagementState extends State<UserManagement> {
                                       content: Text(
                                         'Failed to update user: $e',
                                       ),
-                                      backgroundColor: AppColors.adminDanger,
+                                      backgroundColor: AdminColors.adminDanger,
                                     ),
                                   );
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.adminPrimary,
+                          backgroundColor: AdminColors.adminPrimary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -913,9 +918,9 @@ class _UserManagementState extends State<UserManagement> {
                                 Navigator.pop(dialogContext);
                               },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.adminText,
+                          foregroundColor: AdminColors.adminText,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          side: const BorderSide(color: AppColors.adminBorder),
+                          side: const BorderSide(color: AdminColors.adminBorder),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -979,14 +984,14 @@ class _UserManagementState extends State<UserManagement> {
                 children: [
                   Icon(
                     Icons.school_outlined,
-                    color: AppColors.adminPrimary,
+                    color: AdminColors.adminPrimary,
                   ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Create Student Account',
                       style: TextStyle(
-                        color: AppColors.adminText,
+                        color: AdminColors.adminText,
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1004,7 +1009,7 @@ class _UserManagementState extends State<UserManagement> {
                       Text(
                         applicantName.isEmpty ? 'Applicant' : applicantName,
                         style: const TextStyle(
-                          color: AppColors.adminText,
+                          color: AdminColors.adminText,
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1015,7 +1020,7 @@ class _UserManagementState extends State<UserManagement> {
                             ? 'No registered personal email'
                             : personalEmail,
                         style: const TextStyle(
-                          color: AppColors.adminTextMuted,
+                          color: AdminColors.adminTextMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -1044,7 +1049,7 @@ class _UserManagementState extends State<UserManagement> {
                         '23 means entry year 2023. Copy the assigned digits '
                         'after the hyphen exactly, including leading zeros.',
                         style: TextStyle(
-                          color: AppColors.adminTextMuted,
+                          color: AdminColors.adminTextMuted,
                           fontSize: 12,
                           height: 1.4,
                         ),
@@ -1096,7 +1101,7 @@ class _UserManagementState extends State<UserManagement> {
                           color: const Color(0xFFF9FAFB),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: AppColors.adminBorder,
+                            color: AdminColors.adminBorder,
                           ),
                         ),
                         child: Column(
@@ -1105,7 +1110,7 @@ class _UserManagementState extends State<UserManagement> {
                             const Text(
                               'Student Portal Login',
                               style: TextStyle(
-                                color: AppColors.adminTextMuted,
+                                color: AdminColors.adminTextMuted,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1114,7 +1119,7 @@ class _UserManagementState extends State<UserManagement> {
                             Text(
                               schoolEmail,
                               style: const TextStyle(
-                                color: AppColors.adminPrimary,
+                                color: AdminColors.adminPrimary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1123,7 +1128,7 @@ class _UserManagementState extends State<UserManagement> {
                             const Text(
                               'The login credentials will be sent to the applicant\'s registered personal email.',
                               style: TextStyle(
-                                color: AppColors.adminTextMuted,
+                                color: AdminColors.adminTextMuted,
                                 fontSize: 11,
                                 height: 1.4,
                               ),
@@ -1158,7 +1163,7 @@ class _UserManagementState extends State<UserManagement> {
                                 content: Text(
                                   numberError ?? 'Select a department.',
                                 ),
-                                backgroundColor: AppColors.adminDanger,
+                                backgroundColor: AdminColors.adminDanger,
                               ),
                             );
                             return;
@@ -1201,7 +1206,7 @@ class _UserManagementState extends State<UserManagement> {
                                   content: Text(
                                     'Student account created, but credentials were not sent: $sendError',
                                   ),
-                                  backgroundColor: AppColors.adminDanger,
+                                  backgroundColor: AdminColors.adminDanger,
                                 ),
                               );
                             } else {
@@ -1214,7 +1219,7 @@ class _UserManagementState extends State<UserManagement> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(text),
-                                  backgroundColor: AppColors.adminSuccess,
+                                  backgroundColor: AdminColors.adminSuccess,
                                 ),
                               );
                             }
@@ -1226,13 +1231,13 @@ class _UserManagementState extends State<UserManagement> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Failed to create student account: $e'),
-                                backgroundColor: AppColors.adminDanger,
+                                backgroundColor: AdminColors.adminDanger,
                               ),
                             );
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.adminPrimary,
+                    backgroundColor: AdminColors.adminPrimary,
                     foregroundColor: Colors.white,
                   ),
                   icon: saving
@@ -1283,7 +1288,7 @@ class _UserManagementState extends State<UserManagement> {
           title: const Text(
             'Send Student Login',
             style: TextStyle(
-              color: AppColors.adminText,
+              color: AdminColors.adminText,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1293,7 +1298,7 @@ class _UserManagementState extends State<UserManagement> {
             'Student No.: $studentNumber\n'
             'Login: $schoolEmail',
             style: const TextStyle(
-              color: AppColors.adminText,
+              color: AdminColors.adminText,
               height: 1.45,
             ),
           ),
@@ -1305,7 +1310,7 @@ class _UserManagementState extends State<UserManagement> {
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.adminPrimary,
+                backgroundColor: AdminColors.adminPrimary,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.send_outlined),
@@ -1334,7 +1339,7 @@ class _UserManagementState extends State<UserManagement> {
                 ? 'Email is in console mode. Check the Django terminal for the credentials.'
                 : 'Student login credentials sent successfully.',
           ),
-          backgroundColor: AppColors.adminSuccess,
+          backgroundColor: AdminColors.adminSuccess,
         ),
       );
     } catch (e) {
@@ -1342,7 +1347,7 @@ class _UserManagementState extends State<UserManagement> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to send student login: $e'),
-          backgroundColor: AppColors.adminDanger,
+          backgroundColor: AdminColors.adminDanger,
         ),
       );
     }
@@ -1369,17 +1374,17 @@ class _UserManagementState extends State<UserManagement> {
         return AlertDialog(
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(20),
           ),
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.adminDanger),
+              Icon(Icons.warning_amber_rounded, color: AdminColors.adminDanger),
               SizedBox(width: 10),
               Text(
                 'Delete User',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.adminText,
+                  color: AdminColors.adminText,
                 ),
               ),
             ],
@@ -1388,7 +1393,7 @@ class _UserManagementState extends State<UserManagement> {
             'Are you sure you want to delete '
             '$displayName?\n\n'
             'This action cannot be undone.',
-            style: const TextStyle(color: AppColors.adminText),
+            style: const TextStyle(color: AdminColors.adminText),
           ),
           actions: [
             TextButton(
@@ -1405,7 +1410,7 @@ class _UserManagementState extends State<UserManagement> {
               icon: const Icon(Icons.delete_outline),
               label: const Text('Delete'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.adminDanger,
+                backgroundColor: AdminColors.adminDanger,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -1428,7 +1433,7 @@ class _UserManagementState extends State<UserManagement> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Invalid user ID.'),
-          backgroundColor: AppColors.adminDanger,
+          backgroundColor: AdminColors.adminDanger,
         ),
       );
 
@@ -1446,7 +1451,7 @@ class _UserManagementState extends State<UserManagement> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('User successfully deleted!'),
-          backgroundColor: AppColors.adminSuccess,
+          backgroundColor: AdminColors.adminSuccess,
         ),
       );
 
@@ -1457,7 +1462,7 @@ class _UserManagementState extends State<UserManagement> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to delete user: $e'),
-          backgroundColor: AppColors.adminDanger,
+          backgroundColor: AdminColors.adminDanger,
         ),
       );
     }
@@ -1487,22 +1492,22 @@ class _UserManagementState extends State<UserManagement> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: AppColors.adminTextMuted),
-      prefixIcon: icon == null ? null : Icon(icon, color: AppColors.adminTextMuted),
+      labelStyle: const TextStyle(color: AdminColors.adminTextMuted),
+      prefixIcon: icon == null ? null : Icon(icon, color: AdminColors.adminTextMuted),
       suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.adminBorder),
+        borderSide: const BorderSide(color: AdminColors.adminBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.adminBorder),
+        borderSide: const BorderSide(color: AdminColors.adminBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.adminPrimary, width: 1.4),
+        borderSide: const BorderSide(color: AdminColors.adminPrimary, width: 1.4),
       ),
     );
   }
@@ -1513,256 +1518,8 @@ class _UserManagementState extends State<UserManagement> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile =
-        MediaQuery.of(context).size.width < 700;
-
-    final activeCount = users
-        .where(
-          (user) =>
-              user['is_active'] == true,
-        )
-        .length;
-
-    final inactiveCount =
-        users.length - activeCount;
-
-    return Scaffold(
-      backgroundColor:
-          AppColors.adminBackground,
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(
-          isMobile ? 14 : 16,
-          isMobile ? 16 : 12,
-          isMobile ? 14 : 16,
-          isMobile ? 20 : 18,
-        ),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            _buildUserManagementHeader(
-              isMobile: isMobile,
-            ),
-
-            const SizedBox(
-              height: 12,
-            ),
-
-            if (!isMobile)
-              Row(
-                children: [
-                  Expanded(
-                    child:
-                        _userSummaryCard(
-                      icon: Icons
-                          .groups_2_outlined,
-                      label:
-                          'Total Users',
-                      value:
-                          users.length
-                              .toString(),
-                      background:
-                          const Color(
-                        0xFFFDECEF,
-                      ),
-                      iconBackground:
-                          const Color(
-                        0xFFF8D6DE,
-                      ),
-                      iconColor:
-                          AppColors
-                              .adminPrimary,
-                    ),
-                  ),
-                  const SizedBox(
-                    width: 10,
-                  ),
-                  Expanded(
-                    child:
-                        _userSummaryCard(
-                      icon: Icons
-                          .check_circle_outline_rounded,
-                      label: 'Active',
-                      value: activeCount
-                          .toString(),
-                      background:
-                          const Color(
-                        0xFFECFDF3,
-                      ),
-                      iconBackground:
-                          const Color(
-                        0xFFD7F7E3,
-                      ),
-                      iconColor:
-                          AppColors
-                              .adminSuccess,
-                    ),
-                  ),
-                  const SizedBox(
-                    width: 10,
-                  ),
-                  Expanded(
-                    child:
-                        _userSummaryCard(
-                      icon: Icons
-                          .block_outlined,
-                      label: 'Inactive',
-                      value:
-                          inactiveCount
-                              .toString(),
-                      background:
-                          const Color(
-                        0xFFFEF2F2,
-                      ),
-                      iconBackground:
-                          const Color(
-                        0xFFFEE2E2,
-                      ),
-                      iconColor:
-                          AppColors
-                              .adminDanger,
-                    ),
-                  ),
-                ],
-              ),
-
-            if (!isMobile)
-              const SizedBox(
-                height: 12,
-              ),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.adminBorder),
-              ),
-              child: isMobile
-                  ? Column(
-                      children: [
-                        _buildUserSearchField(),
-                        const SizedBox(height: 10),
-                        _buildFilterDropdown(
-                          label: 'Department',
-                          value: selectedDepartmentFilter,
-                          items: _departmentFilterItems(),
-                          icon: Icons.account_balance_outlined,
-                          onChanged: (value) => _applyUserFilters(
-                            department: value ?? 'ALL',
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildFilterDropdown(
-                          label: 'Role',
-                          value: selectedRoleFilter,
-                          items: _roleFilterItems(),
-                          icon: Icons.badge_outlined,
-                          onChanged: (value) => _applyUserFilters(
-                            role: value ?? 'ALL',
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildFilterDropdown(
-                          label: 'Status',
-                          value: selectedStatusFilter,
-                          items: _statusFilterItems(),
-                          icon: Icons.toggle_on_outlined,
-                          onChanged: (value) => _applyUserFilters(
-                            status: value ?? 'ALL',
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildClearFiltersButton(),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: _buildUserSearchField(),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildFilterDropdown(
-                            label: 'Department',
-                            value: selectedDepartmentFilter,
-                            items: _departmentFilterItems(),
-                            icon: Icons.account_balance_outlined,
-                            onChanged: (value) => _applyUserFilters(
-                              department: value ?? 'ALL',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildFilterDropdown(
-                            label: 'Role',
-                            value: selectedRoleFilter,
-                            items: _roleFilterItems(),
-                            icon: Icons.badge_outlined,
-                            onChanged: (value) => _applyUserFilters(
-                              role: value ?? 'ALL',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildFilterDropdown(
-                            label: 'Status',
-                            value: selectedStatusFilter,
-                            items: _statusFilterItems(),
-                            icon: Icons.toggle_on_outlined,
-                            onChanged: (value) => _applyUserFilters(
-                              status: value ?? 'ALL',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildClearFiltersButton(),
-                      ],
-                    ),
-            ),
-
-            const SizedBox(height: 7),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                'Showing ${filteredUsers.length} of ${users.length} users',
-                style: const TextStyle(
-                  color: AppColors.adminTextMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-
-            const SizedBox(
-              height: 12,
-            ),
-
-            Expanded(
-              child: isLoading
-                  ? const Center(
-                      child:
-                          CircularProgressIndicator(
-                        color: AppColors
-                            .adminPrimary,
-                      ),
-                    )
-                  : filteredUsers
-                          .isEmpty
-                      ? _buildEmptyState()
-                      : isMobile
-                          ? _buildMobileUserList()
-                          : _buildUserTable(),
-            ),
-          ],
-        ),
-      ),
-    );
+    return Theme(data: AdminDesign.theme, child: Scaffold(
+      backgroundColor: AdminColors.adminBackground, body: _buildModernUsers()));
   }
 
   Widget _buildUserSearchField() {
@@ -1772,39 +1529,39 @@ class _UserManagementState extends State<UserManagement> {
       decoration: InputDecoration(
         hintText: 'Search users...',
         hintStyle: const TextStyle(
-          color: AppColors.adminTextMuted,
+          color: AdminColors.adminTextMuted,
           fontSize: 12,
         ),
         prefixIcon: const Icon(
           Icons.search_rounded,
           size: 20,
-          color: AppColors.adminTextMuted,
+          color: AdminColors.adminTextMuted,
         ),
         suffixIcon: searchText.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                onPressed: () => _clearUserFilters(),
+                onPressed: () { searchController.clear(); searchUsers(''); },
                 icon: const Icon(Icons.close_rounded, size: 18),
               ),
         filled: true,
-        fillColor: const Color(0xFFFAFAFB),
+        fillColor: const Color(0xFFF7F9FC),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.adminBorder),
+          borderSide: const BorderSide(color: AdminColors.adminBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.adminBorder),
+          borderSide: const BorderSide(color: AdminColors.adminBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(
-            color: AppColors.adminPrimary,
+            color: AdminColors.adminPrimary,
             width: 1.4,
           ),
         ),
@@ -1828,31 +1585,31 @@ class _UserManagementState extends State<UserManagement> {
       icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, size: 18, color: AppColors.adminTextMuted),
+        prefixIcon: Icon(icon, size: 18, color: AdminColors.adminTextMuted),
         filled: true,
-        fillColor: const Color(0xFFFAFAFB),
+        fillColor: const Color(0xFFF7F9FC),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 10,
           vertical: 10,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.adminBorder),
+          borderSide: const BorderSide(color: AdminColors.adminBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.adminBorder),
+          borderSide: const BorderSide(color: AdminColors.adminBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(
-            color: AppColors.adminPrimary,
+            color: AdminColors.adminPrimary,
             width: 1.4,
           ),
         ),
       ),
       style: const TextStyle(
-        color: AppColors.adminText,
+        color: AdminColors.adminText,
         fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
@@ -1870,7 +1627,7 @@ class _UserManagementState extends State<UserManagement> {
         label: const Text('Clear filters'),
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: AppColors.adminPrimary,
+          backgroundColor: AdminColors.adminPrimary,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           shape: RoundedRectangleBorder(
@@ -1954,7 +1711,7 @@ class _UserManagementState extends State<UserManagement> {
       clipBehavior:
           Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
+        color: AdminColors.adminPrimary,
         borderRadius:
             BorderRadius.circular(
           18,
@@ -1978,8 +1735,8 @@ class _UserManagementState extends State<UserManagement> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.adminPrimary,
-                    AppColors.adminPrimary.withValues(alpha: 0.88),
+                    AdminColors.adminPrimary,
+                    AdminColors.adminPrimary.withValues(alpha: 0.88),
                     Colors.transparent,
                   ],
                   stops: const [0, 0.48, 1],
@@ -2130,7 +1887,7 @@ class _UserManagementState extends State<UserManagement> {
                     backgroundColor:
                         Colors.white,
                     foregroundColor:
-                        AppColors
+                        AdminColors
                             .adminPrimary,
                     padding:
                         EdgeInsets.symmetric(
@@ -2182,7 +1939,7 @@ class _UserManagementState extends State<UserManagement> {
         ),
         border: Border.all(
           color:
-              AppColors.adminBorder,
+              AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -2217,7 +1974,7 @@ class _UserManagementState extends State<UserManagement> {
                 value,
                 style:
                     const TextStyle(
-                  color: AppColors
+                  color: AdminColors
                       .adminText,
                   fontSize: 22,
                   fontWeight:
@@ -2232,7 +1989,7 @@ class _UserManagementState extends State<UserManagement> {
                 label,
                 style:
                     const TextStyle(
-                  color: AppColors
+                  color: AdminColors
                       .adminTextMuted,
                   fontSize: 10.5,
                   fontWeight:
@@ -2310,7 +2067,7 @@ class _UserManagementState extends State<UserManagement> {
               14,
             ),
             border: Border.all(
-              color: AppColors
+              color: AdminColors
                   .adminBorder,
             ),
           ),
@@ -2326,7 +2083,7 @@ class _UserManagementState extends State<UserManagement> {
                     decoration:
                         BoxDecoration(
                       color:
-                          AppColors
+                          AdminColors
                               .adminPrimary
                               .withValues(
                         alpha: 0.10,
@@ -2345,7 +2102,7 @@ class _UserManagementState extends State<UserManagement> {
                       ),
                       style:
                           const TextStyle(
-                        color: AppColors
+                        color: AdminColors
                             .adminPrimary,
                         fontSize: 11,
                         fontWeight:
@@ -2375,7 +2132,7 @@ class _UserManagementState extends State<UserManagement> {
                           style:
                               const TextStyle(
                             color:
-                                AppColors
+                                AdminColors
                                     .adminText,
                             fontSize: 14,
                             fontWeight:
@@ -2395,7 +2152,7 @@ class _UserManagementState extends State<UserManagement> {
                           style:
                               const TextStyle(
                             color:
-                                AppColors
+                                AdminColors
                                     .adminTextMuted,
                             fontSize: 11,
                           ),
@@ -2405,7 +2162,7 @@ class _UserManagementState extends State<UserManagement> {
                           Text(
                             (user['student_number'] ?? '').toString(),
                             style: const TextStyle(
-                              color: AppColors.adminPrimary,
+                              color: AdminColors.adminPrimary,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -2440,7 +2197,7 @@ class _UserManagementState extends State<UserManagement> {
                               Icon(
                                 Icons.school_outlined,
                                 size: 18,
-                                color: AppColors.adminPrimary,
+                                color: AdminColors.adminPrimary,
                               ),
                               SizedBox(width: 10),
                               Text('Create Student Account'),
@@ -2456,7 +2213,7 @@ class _UserManagementState extends State<UserManagement> {
                               Icon(
                                 Icons.send_outlined,
                                 size: 18,
-                                color: AppColors.adminPrimary,
+                                color: AdminColors.adminPrimary,
                               ),
                               SizedBox(width: 10),
                               Text('Send Student Login'),
@@ -2472,7 +2229,7 @@ class _UserManagementState extends State<UserManagement> {
                               Icons
                                   .edit_outlined,
                               size: 18,
-                              color: AppColors
+                              color: AdminColors
                                   .adminPrimary,
                             ),
                             SizedBox(
@@ -2493,7 +2250,7 @@ class _UserManagementState extends State<UserManagement> {
                               Icons
                                   .delete_outline,
                               size: 18,
-                              color: AppColors
+                              color: AdminColors
                                   .adminDanger,
                             ),
                             SizedBox(
@@ -2504,7 +2261,7 @@ class _UserManagementState extends State<UserManagement> {
                               style:
                                   TextStyle(
                                 color:
-                                    AppColors
+                                    AdminColors
                                         .adminDanger,
                               ),
                             ),
@@ -2548,14 +2305,14 @@ class _UserManagementState extends State<UserManagement> {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: AppColors.adminBorder),
+        border: Border.all(color: AdminColors.adminBorder),
         borderRadius: BorderRadius.circular(8),
       ),
       child: const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.people_outline, size: 54, color: AppColors.adminTextMuted),
+            Icon(Icons.people_outline, size: 54, color: AdminColors.adminTextMuted),
 
             SizedBox(height: 12),
 
@@ -2564,7 +2321,7 @@ class _UserManagementState extends State<UserManagement> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: AppColors.adminText,
+                color: AdminColors.adminText,
               ),
             ),
 
@@ -2572,7 +2329,7 @@ class _UserManagementState extends State<UserManagement> {
 
             Text(
               'Try adding a new user or changing your search.',
-              style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
+              style: TextStyle(fontSize: 12, color: AdminColors.adminTextMuted),
             ),
           ],
         ),
@@ -2595,7 +2352,7 @@ class _UserManagementState extends State<UserManagement> {
         ),
         border: Border.all(
           color:
-              AppColors.adminBorder,
+              AdminColors.adminBorder,
         ),
       ),
       clipBehavior:
@@ -2612,11 +2369,11 @@ class _UserManagementState extends State<UserManagement> {
             decoration:
                 const BoxDecoration(
               color: Color(
-                0xFFFAFAFB,
+                0xFFF7F9FC,
               ),
               border: Border(
                 bottom: BorderSide(
-                  color: AppColors
+                  color: AdminColors
                       .adminBorder,
                 ),
               ),
@@ -2632,7 +2389,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontWeight:
                           FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                     ),
                   ),
@@ -2646,7 +2403,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontWeight:
                           FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                     ),
                   ),
@@ -2660,7 +2417,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontWeight:
                           FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                     ),
                   ),
@@ -2673,7 +2430,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors.adminTextMuted,
+                      color: AdminColors.adminTextMuted,
                     ),
                   ),
                 ),
@@ -2686,7 +2443,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontWeight:
                           FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                     ),
                   ),
@@ -2700,7 +2457,7 @@ class _UserManagementState extends State<UserManagement> {
                       fontWeight:
                           FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: AppColors
+                      color: AdminColors
                           .adminTextMuted,
                     ),
                   ),
@@ -2719,7 +2476,7 @@ class _UserManagementState extends State<UserManagement> {
                       const Divider(
                 height: 1,
                 thickness: 1,
-                color: AppColors
+                color: AdminColors
                     .adminBorder,
               ),
               itemBuilder:
@@ -2790,7 +2547,7 @@ class _UserManagementState extends State<UserManagement> {
                                       .center,
                               decoration:
                                   BoxDecoration(
-                                color: AppColors
+                                color: AdminColors
                                     .adminPrimary
                                     .withValues(
                                   alpha:
@@ -2812,7 +2569,7 @@ class _UserManagementState extends State<UserManagement> {
                                 style:
                                     const TextStyle(
                                   color:
-                                      AppColors
+                                      AdminColors
                                           .adminPrimary,
                                   fontSize:
                                       10,
@@ -2838,7 +2595,7 @@ class _UserManagementState extends State<UserManagement> {
                                 style:
                                     const TextStyle(
                                   color:
-                                      AppColors
+                                      AdminColors
                                           .adminText,
                                   fontSize:
                                       12.5,
@@ -2862,7 +2619,7 @@ class _UserManagementState extends State<UserManagement> {
                           style:
                               const TextStyle(
                             color:
-                                AppColors
+                                AdminColors
                                     .adminTextMuted,
                             fontSize: 12,
                           ),
@@ -2888,7 +2645,7 @@ class _UserManagementState extends State<UserManagement> {
                           departmentLabel,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.adminTextMuted,
+                            color: AdminColors.adminTextMuted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -2916,8 +2673,8 @@ class _UserManagementState extends State<UserManagement> {
                               _userActionButton(
                                 tooltip: 'Create student account',
                                 icon: Icons.school_outlined,
-                                foreground: AppColors.adminPrimary,
-                                background: AppColors.adminPrimary.withValues(alpha: 0.08),
+                                foreground: AdminColors.adminPrimary,
+                                background: AdminColors.adminPrimary.withValues(alpha: 0.08),
                                 onPressed: () {
                                   showCreateStudentAccountDialog(user);
                                 },
@@ -2928,8 +2685,8 @@ class _UserManagementState extends State<UserManagement> {
                               _userActionButton(
                                 tooltip: 'Send student login',
                                 icon: Icons.send_outlined,
-                                foreground: AppColors.adminPrimary,
-                                background: AppColors.adminPrimary.withValues(alpha: 0.08),
+                                foreground: AdminColors.adminPrimary,
+                                background: AdminColors.adminPrimary.withValues(alpha: 0.08),
                                 onPressed: () {
                                   showSendStudentLoginDialog(user);
                                 },
@@ -2942,10 +2699,10 @@ class _UserManagementState extends State<UserManagement> {
                               icon: Icons
                                   .edit_outlined,
                               foreground:
-                                  AppColors
+                                  AdminColors
                                       .adminPrimary,
                               background:
-                                  AppColors
+                                  AdminColors
                                       .adminPrimary
                                       .withValues(
                                 alpha:
@@ -2967,10 +2724,10 @@ class _UserManagementState extends State<UserManagement> {
                               icon: Icons
                                   .delete_outline,
                               foreground:
-                                  AppColors
+                                  AdminColors
                                       .adminDanger,
                               background:
-                                  AppColors
+                                  AdminColors
                                       .adminDanger
                                       .withValues(
                                 alpha:
@@ -3092,13 +2849,13 @@ class _UserManagementState extends State<UserManagement> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.adminPrimary.withValues(alpha: 0.10),
+        color: AdminColors.adminPrimary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
         style: const TextStyle(
-          color: AppColors.adminPrimary,
+          color: AdminColors.adminPrimary,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -3115,14 +2872,14 @@ class _UserManagementState extends State<UserManagement> {
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: active
-            ? AppColors.adminSuccess.withValues(alpha: 0.10)
-            : AppColors.adminDanger.withValues(alpha: 0.10),
+            ? AdminColors.adminSuccess.withValues(alpha: 0.10)
+            : AdminColors.adminDanger.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         active ? 'Active' : 'Inactive',
         style: TextStyle(
-          color: active ? AppColors.adminSuccess : AppColors.adminDanger,
+          color: active ? AdminColors.adminSuccess : AdminColors.adminDanger,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
