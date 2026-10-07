@@ -32,11 +32,11 @@ extension _InstructorResultsActions on _InstructorDashboardState {
   }
 
   Widget _buildAcademicResults(Map<String, dynamic> subject) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryBlue = AdminColors.adminPrimary;
+    const softBlue = AdminColors.adminPrimarySoft;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     final subjectId = _toInt(subject['id']);
     final grouped = <int, List<Map<String, dynamic>>>{};
@@ -67,12 +67,12 @@ extension _InstructorResultsActions on _InstructorDashboardState {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: softMaroon,
+                color: softBlue,
                 borderRadius: BorderRadius.circular(11),
               ),
               child: const Icon(
                 Icons.analytics_outlined,
-                color: primaryMaroon,
+                color: primaryBlue,
                 size: 21,
               ),
             ),
@@ -105,9 +105,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   ? null
                   : () => _loadAcademicResultsForSubject(subjectId),
               style: OutlinedButton.styleFrom(
-                foregroundColor: primaryMaroon,
+                foregroundColor: primaryBlue,
                 side: const BorderSide(color: border),
-                backgroundColor: Colors.white,
+                backgroundColor: AdminColors.adminSurface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 12,
@@ -152,7 +152,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 42),
             child: Center(
-              child: CircularProgressIndicator(color: primaryMaroon),
+              child: CircularProgressIndicator(color: primaryBlue),
             ),
           )
         else if (_academicResultsError != null)
@@ -160,7 +160,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
             width: double.infinity,
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AdminColors.adminSurface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: border),
             ),
@@ -188,7 +188,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
               vertical: 38,
             ),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AdminColors.adminSurface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: border),
             ),
@@ -196,7 +196,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
               children: [
                 Icon(
                   Icons.fact_check_outlined,
-                  color: Color(0xFF98A2B3),
+                  color: AdminColors.adminTextMuted,
                   size: 34,
                 ),
                 SizedBox(height: 9),
@@ -239,16 +239,16 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     required String value,
     required IconData icon,
   }) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryBlue = AdminColors.adminPrimary;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     return Container(
       width: 205,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border),
       ),
@@ -258,10 +258,10 @@ extension _InstructorResultsActions on _InstructorDashboardState {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF8E8EC),
+              color: AdminColors.adminPrimarySoft,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, color: primaryMaroon, size: 19),
+            child: Icon(icon, color: primaryBlue, size: 19),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -296,10 +296,10 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     required int testId,
     required List<Map<String, dynamic>> results,
   }) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryBlue = AdminColors.adminPrimary;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     final first = results.first;
     final title = first['test_title']?.toString() ?? 'Academic Test';
@@ -321,7 +321,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: border),
       ),
@@ -336,12 +336,12 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8E8EC),
+                    color: AdminColors.adminPrimarySoft,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.assignment_turned_in_outlined,
-                    color: primaryMaroon,
+                    color: primaryBlue,
                     size: 20,
                   ),
                 ),
@@ -378,7 +378,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     testTitle: title,
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryMaroon,
+                    foregroundColor: primaryBlue,
                     side: const BorderSide(color: border),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -409,14 +409,14 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FA),
+        color: AdminColors.adminSurfaceMuted,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAECF0)),
+        border: Border.all(color: AdminColors.adminBorder),
       ),
       child: Text(
         text,
         style: const TextStyle(
-          color: Color(0xFF667085),
+          color: AdminColors.adminTextMuted,
           fontSize: 9.5,
           fontWeight: FontWeight.w600,
         ),
@@ -425,9 +425,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
   }
 
   Widget _academicResultRow(Map<String, dynamic> result) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
+    const primaryBlue = AdminColors.adminPrimary;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
 
     final score = _resultInt(result['score']);
     final total = _resultInt(result['total_items']);
@@ -450,12 +450,12 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8E8EC),
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.person_outline_rounded,
-                  color: primaryMaroon,
+                  color: primaryBlue,
                   size: 20,
                 ),
               ),
@@ -493,7 +493,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     Text(
                       '$score / $total',
                       style: const TextStyle(
-                        color: primaryMaroon,
+                        color: primaryBlue,
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
                       ),
@@ -544,7 +544,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   : () => _showAcademicAnswerReview(result),
               icon: const Icon(Icons.fact_check_outlined, size: 18),
               label: const Text('View Answers'),
-              style: TextButton.styleFrom(foregroundColor: primaryMaroon),
+              style: TextButton.styleFrom(foregroundColor: primaryBlue),
             ),
           ),
         ),
@@ -575,7 +575,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(
-        child: CircularProgressIndicator(color: Color(0xFF7A0019)),
+        child: CircularProgressIndicator(color: AdminColors.adminPrimary),
       ),
     );
 
@@ -608,11 +608,11 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     required Map<String, dynamic> analytics,
     required String fallbackTitle,
   }) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryBlue = AdminColors.adminPrimary;
+    const softBlue = AdminColors.adminPrimarySoft;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     final test = _resultMap(analytics['test']);
     final summary = _resultMap(analytics['summary']);
@@ -636,7 +636,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
         width: dialogWidth,
         constraints: BoxConstraints(maxHeight: maxDialogHeight),
         decoration: BoxDecoration(
-          color: const Color(0xFFF7F8FA),
+          color: AdminColors.adminSurfaceMuted,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -644,7 +644,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 18, 14, 18),
               decoration: const BoxDecoration(
-                color: primaryMaroon,
+                color: primaryBlue,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
               ),
               child: Row(
@@ -679,7 +679,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                           Text(
                             '$mode • Results & Analytics',
                             style: const TextStyle(
-                              color: Color(0xFFECCFD5),
+                              color: AdminColors.adminPrimarySoft,
                               fontSize: 11,
                             ),
                           ),
@@ -773,7 +773,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AdminColors.adminSurface,
                             borderRadius: BorderRadius.circular(9),
                             border: Border.all(color: border),
                           ),
@@ -798,7 +798,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AdminColors.adminSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: border),
                       ),
@@ -840,9 +840,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                                   child: LinearProgressIndicator(
                                     value: progress,
                                     minHeight: 7,
-                                    backgroundColor: softMaroon,
+                                    backgroundColor: softBlue,
                                     valueColor: const AlwaysStoppedAnimation<Color>(
-                                      primaryMaroon,
+                                      primaryBlue,
                                     ),
                                   ),
                                 ),
@@ -865,7 +865,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AdminColors.adminSurface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: border),
                         ),
@@ -903,7 +903,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                                         '${_resultDouble(topics[index]['percentage']).toStringAsFixed(1)}%',
                                         textAlign: TextAlign.right,
                                         style: const TextStyle(
-                                          color: primaryMaroon,
+                                          color: primaryBlue,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -929,7 +929,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AdminColors.adminSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: border),
                       ),
@@ -937,7 +937,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                         scrollDirection: Axis.horizontal,
                         child: DataTable(
                           headingRowColor: WidgetStateProperty.all(
-                            const Color(0xFFF9FAFB),
+                            AdminColors.adminSurfaceMuted,
                           ),
                           columns: const [
                             DataColumn(label: Text('Item')),
@@ -992,19 +992,19 @@ extension _InstructorResultsActions on _InstructorDashboardState {
       width: 142,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: AdminColors.adminBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: const Color(0xFF7A0019), size: 19),
+          Icon(icon, color: AdminColors.adminPrimary, size: 19),
           const SizedBox(height: 9),
           Text(
             value,
             style: const TextStyle(
-              color: Color(0xFF1F2937),
+              color: AdminColors.adminText,
               fontSize: 17,
               fontWeight: FontWeight.w900,
             ),
@@ -1013,7 +1013,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
           Text(
             title,
             style: const TextStyle(
-              color: Color(0xFF667085),
+              color: AdminColors.adminTextMuted,
               fontSize: 9.5,
             ),
           ),
@@ -1034,12 +1034,12 @@ extension _InstructorResultsActions on _InstructorDashboardState {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: const Color(0xFFF8E8EC),
+            color: AdminColors.adminPrimarySoft,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Icon(
             icon,
-            color: const Color(0xFF7A0019),
+            color: AdminColors.adminPrimary,
             size: 18,
           ),
         ),
@@ -1051,7 +1051,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
               Text(
                 title,
                 style: const TextStyle(
-                  color: Color(0xFF1F2937),
+                  color: AdminColors.adminText,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1060,7 +1060,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  color: Color(0xFF667085),
+                  color: AdminColors.adminTextMuted,
                   fontSize: 10.5,
                 ),
               ),

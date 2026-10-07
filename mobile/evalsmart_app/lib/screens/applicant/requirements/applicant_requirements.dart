@@ -995,12 +995,9 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     }
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 32,
-        isMobile ? 18 : 32,
-        isMobile ? 16 : 32,
-        isMobile ? 18 : 32,
-      ),
+      padding: isMobile
+          ? const EdgeInsets.fromLTRB(16, 18, 16, 18)
+          : PortalHeader.pagePadding,
       child: Align(
         // Keep the page content beside the fixed sidebar instead of centering
         // it across the available workspace.
@@ -1012,7 +1009,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
             children: [
               Container(
                 width: double.infinity,
-                height: 124,
+                height: PortalHeader.height,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.adminPrimary,

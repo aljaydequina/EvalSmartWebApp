@@ -404,225 +404,57 @@ extension _StudentSharedActions on _StudentDashboardState {
 
   Widget _buildMobileSettings() {
     return SingleChildScrollView(
-      padding:
-          const EdgeInsets.fromLTRB(
-        18,
-        20,
-        18,
-        30,
+      padding: const EdgeInsets.fromLTRB(
+        18, 20, 18, 30,
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _mobilePageHeader(
-            title:
-                'Profile',
-            subtitle:
-                'Student account',
-            icon: Icons
-                .person_outline_rounded,
+            title: 'Profile',
+            subtitle: 'Manage your personal information',
+            icon: Icons.person_outline_rounded,
           ),
-          const SizedBox(
-            height: 22,
+          const SizedBox(height: 22),
+          _studentProfileCard(
+            child: _buildStudentProfileContent(),
           ),
-          Container(
-            width:
-                double.infinity,
-            padding:
-                const EdgeInsets.all(
-              18,
-            ),
-            decoration:
-                BoxDecoration(
-              color: Colors.white,
-              borderRadius:
-                  BorderRadius.circular(
-                16,
-              ),
-              border: Border.all(
-                color: const Color(
-                  0xFFE3E7EF,
-                ),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration:
-                      BoxDecoration(
-                    color: AppColors
-                        .primaryStart
-                        .withValues(
-                      alpha: 0.10,
-                    ),
-                    shape:
-                        BoxShape.circle,
-                  ),
-                  child:
-                      const Icon(
-                    Icons
-                        .person_outline_rounded,
-                    color: AppColors
-                        .primaryStart,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(
-                  width: 14,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-                    children: [
-                      Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow:
-                            TextOverflow
-                                .ellipsis,
-                        style:
-                            const TextStyle(
-                          fontSize: 18,
-                          fontWeight:
-                              FontWeight
-                                  .w800,
-                          color: AppColors
-                              .textDark,
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 4,
-                      ),
-                      Text(
-                        widget.studentNumber.isNotEmpty
-                            ? widget.studentNumber
-                            : 'Student',
-                        style: const TextStyle(
-                          color: AppColors.textGray,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (widget.schoolEmail.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          widget.schoolEmail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textGray,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(
-            height: 14,
-          ),
-          Container(
-            width:
-                double.infinity,
-            padding:
-                const EdgeInsets.all(
-              16,
-            ),
-            decoration:
-                BoxDecoration(
-              color: Colors.white,
-              borderRadius:
-                  BorderRadius.circular(
-                14,
-              ),
-              border: Border.all(
-                color: const Color(
-                  0xFFE3E7EF,
-                ),
-              ),
-            ),
-            child:
-                const Text(
-              'Profile editing will be connected to the existing profile API later.',
-              style: TextStyle(
-                color:
-                    AppColors.textGray,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-          ),
-          const SizedBox(
-            height: 14,
-          ),
+          const SizedBox(height: 14),
           InkWell(
-            onTap:
-                _confirmLogout,
-            borderRadius:
-                BorderRadius.circular(
-              14,
-            ),
+            onTap: _confirmLogout,
+            borderRadius: BorderRadius.circular(14),
             child: Container(
-              width:
-                  double.infinity,
-              padding:
-                  const EdgeInsets
-                      .symmetric(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 16,
               ),
-              decoration:
-                  BoxDecoration(
+              decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius:
-                    BorderRadius
-                        .circular(
-                  14,
-                ),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: const Color(
-                    0xFFE3E7EF,
-                  ),
+                  color: AppColors.border,
                 ),
               ),
-              child:
-                  const Row(
+              child: const Row(
                 children: [
                   Icon(
-                    Icons
-                        .logout_rounded,
-                    color:
-                        AppColors.error,
+                    Icons.logout_rounded,
+                    color: AppColors.error,
                   ),
-                  SizedBox(
-                    width: 12,
-                  ),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Logout',
-                      style:
-                          TextStyle(
-                        color: AppColors
-                            .textDark,
-                        fontWeight:
-                            FontWeight
-                                .w600,
+                      style: TextStyle(
+                        color: AppColors.textDark,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Icon(
-                    Icons
-                        .chevron_right,
-                    color: AppColors
-                        .textGray,
+                    Icons.chevron_right,
+                    color: AppColors.textGray,
                   ),
                 ],
               ),
@@ -922,134 +754,578 @@ extension _StudentSharedActions on _StudentDashboardState {
   Widget _buildSettings() {
     return _simplePage(
       title: 'Profile',
-      subtitle:
-          'Manage your personal '
-          'information',
-      child: Container(
-        width: 680,
-        padding:
-            const EdgeInsets.all(
-          24,
+      subtitle: 'Manage your personal information',
+      child: SizedBox(
+        width: 760,
+        child: _studentProfileCard(
+          child: _buildStudentProfileContent(),
         ),
-        decoration:
-            BoxDecoration(
-          color: Colors.white,
-          border: Border.all(
-            color: const Color(
-              0xFFE3E7EF,
+      ),
+    );
+  }
+
+  Widget _studentProfileCard({
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.surfaceHighlight,
+            AppColors.surfaceTint,
+          ],
+        ),
+        border: Border.all(
+          color: AppColors.adminBorder,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _studentProfileAvatar(
+                size: 38,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Profile Information',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Your student account details.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Divider(
+            height: 1,
+            color: AppColors.adminBorder,
+          ),
+          const SizedBox(height: 20),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStudentProfileContent() {
+    if (_isLoadingProfile) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 36),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_isEditingProfile) {
+      return _buildStudentProfileEditor();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _studentProfileInfoRow(
+          'Full Name',
+          _studentFullName,
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'ACCOUNT INFORMATION',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.9,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.adminSurface,
+            border: Border.all(
+              color: AppColors.adminBorder,
             ),
+            borderRadius: BorderRadius.circular(12),
           ),
-          borderRadius:
-              BorderRadius.circular(
-            10,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment
-                  .start,
-          children: [
-            Row(
-              children: [
-                const CircleAvatar(
-                  radius: 36,
-                  backgroundColor:
-                      AppColors
-                          .primaryStart,
-                  child: Icon(
-                    Icons
-                        .person_outline,
-                    color: Colors.white,
-                    size: 38,
-                  ),
-                ),
-
-                const SizedBox(
-                  width: 18,
-                ),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-                    children: [
-                      Text(
-                        widget.username,
-                        style:
-                            const TextStyle(
-                          fontSize: 20,
-                          fontWeight:
-                              FontWeight
-                                  .bold,
-                          color: AppColors
-                              .textDark,
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 5,
-                      ),
-
-                      Container(
-                        padding:
-                            const EdgeInsets
-                                .symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration:
-                            BoxDecoration(
-                          color: AppColors
-                              .primaryStart
-                              .withValues(
-                            alpha: 0.10,
-                          ),
-                          borderRadius:
-                              BorderRadius
-                                  .circular(
-                            20,
-                          ),
-                        ),
-                        child: Text(
-                          widget.studentNumber.isNotEmpty
-                              ? widget.studentNumber
-                              : 'Student',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.primaryStart,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+          child: Column(
+            children: [
+              _studentProfileInfoRow(
+                'Username',
+                _studentProfileUsername,
+              ),
+              if (_studentProfileEmail.isNotEmpty) ...[
+                const Divider(height: 26),
+                _studentProfileInfoRow(
+                  'Personal Email',
+                  _studentProfileEmail,
                 ),
               ],
+              if (_studentProfileNumber.isNotEmpty) ...[
+                const Divider(height: 26),
+                _studentProfileInfoRow(
+                  'Student Number',
+                  _studentProfileNumber,
+                ),
+              ],
+              if (_studentSchoolEmail.isNotEmpty) ...[
+                const Divider(height: 26),
+                _studentProfileInfoRow(
+                  'School Email',
+                  _studentSchoolEmail,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 14,
+              color: AppColors.adminTextMuted,
             ),
-
-            const SizedBox(
-              height: 24,
-            ),
-
-            const Divider(),
-
-            const SizedBox(
-              height: 18,
-            ),
-
-            const Text(
-              'Profile editing will '
-              'be connected to the '
-              'existing profile API '
-              'later.',
-              style: TextStyle(
-                color:
-                    AppColors.textGray,
-                fontSize: 13,
+            SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Account information is managed by the school and cannot be edited here.',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.4,
+                  color: AppColors.adminTextMuted,
+                ),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          onPressed: _startEditingStudentProfile,
+          icon: const Icon(
+            Icons.edit_outlined,
+            size: 17,
+          ),
+          label: const Text('Edit Profile'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.adminPrimary,
+            side: const BorderSide(
+              color: AppColors.adminBorder,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 13,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStudentProfileEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'PERSONAL DETAILS',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.9,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final firstNameField = _studentProfileField(
+              label: 'First Name',
+              controller: _profileFirstNameController,
+              hintText: 'Enter first name',
+            );
+            final lastNameField = _studentProfileField(
+              label: 'Last Name',
+              controller: _profileLastNameController,
+              hintText: 'Enter last name',
+            );
+
+            if (constraints.maxWidth < 520) {
+              return Column(
+                children: [
+                  firstNameField,
+                  const SizedBox(height: 16),
+                  lastNameField,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: firstNameField),
+                const SizedBox(width: 16),
+                Expanded(child: lastNameField),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Your username, email, student number, and school email cannot be changed here.',
+          style: TextStyle(
+            fontSize: 10.5,
+            height: 1.4,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 22),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TextButton(
+              onPressed: _isSavingProfile ||
+                      _isSavingPassword
+                  ? null
+                  : _cancelEditingStudentProfile,
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: _isSavingProfile ||
+                      _isSavingPassword
+                  ? null
+                  : _saveStudentProfile,
+              icon: _isSavingProfile
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.check_rounded,
+                      size: 17,
+                    ),
+              label: Text(
+                _isSavingProfile
+                    ? 'Saving...'
+                    : 'Save Changes',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        const Divider(
+          height: 1,
+          color: AppColors.adminBorder,
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'CHANGE PASSWORD',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.9,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Enter your current password before setting a new one.',
+          style: TextStyle(
+            fontSize: 10.5,
+            height: 1.4,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _studentProfileField(
+          label: 'Current Password',
+          controller: _currentPasswordController,
+          hintText: 'Enter current password',
+          obscureText: !_showCurrentPassword,
+          onToggleVisibility: () {
+            setState(() {
+              _showCurrentPassword =
+                  !_showCurrentPassword;
+            });
+          },
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final newPasswordField =
+                _studentProfileField(
+              label: 'New Password',
+              controller: _newPasswordController,
+              hintText: 'At least 8 characters',
+              obscureText: !_showNewPassword,
+              onToggleVisibility: () {
+                setState(() {
+                  _showNewPassword =
+                      !_showNewPassword;
+                });
+              },
+            );
+            final confirmPasswordField =
+                _studentProfileField(
+              label: 'Confirm New Password',
+              controller: _confirmPasswordController,
+              hintText: 'Re-enter new password',
+              obscureText: !_showConfirmPassword,
+              onToggleVisibility: () {
+                setState(() {
+                  _showConfirmPassword =
+                      !_showConfirmPassword;
+                });
+              },
+            );
+
+            if (constraints.maxWidth < 520) {
+              return Column(
+                children: [
+                  newPasswordField,
+                  const SizedBox(height: 16),
+                  confirmPasswordField,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: newPasswordField),
+                const SizedBox(width: 16),
+                Expanded(child: confirmPasswordField),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+        ElevatedButton.icon(
+          onPressed: _isSavingPassword ||
+                  _isSavingProfile
+              ? null
+              : _changeStudentPassword,
+          icon: _isSavingPassword
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(
+                  Icons.lock_reset_rounded,
+                  size: 18,
+                ),
+          label: Text(
+            _isSavingPassword
+                ? 'Updating...'
+                : 'Update Password',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _studentProfileAvatar({
+    double size = 40,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.adminPrimarySoft,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppColors.adminBorder,
+        ),
+      ),
+      child: Icon(
+        Icons.person_outline_rounded,
+        size: size * 0.50,
+        color: AppColors.adminPrimary,
+      ),
+    );
+  }
+
+  Widget _studentProfileField({
+    required String label,
+    required TextEditingController controller,
+    required String hintText,
+    TextInputType? keyboardType,
+    bool obscureText = false,
+    VoidCallback? onToggleVisibility,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 7),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          obscureText: obscureText,
+          enabled: !_isSavingProfile &&
+              !_isSavingPassword,
+          decoration: _studentProfileFieldDecoration(
+            hintText: hintText,
+          ).copyWith(
+            suffixIcon: onToggleVisibility == null
+                ? null
+                : IconButton(
+                    tooltip: obscureText
+                        ? 'Show password'
+                        : 'Hide password',
+                    onPressed: onToggleVisibility,
+                    icon: Icon(
+                      obscureText
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 18,
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _studentProfileInfoRow(
+    String label,
+    String value,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 520) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.adminTextMuted,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adminText,
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 140,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.adminTextMuted,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adminText,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  InputDecoration _studentProfileFieldDecoration({
+    required String hintText,
+    bool disabled = false,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      filled: true,
+      fillColor: disabled
+          ? AppColors.adminSurfaceMuted
+          : AppColors.adminSurface,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 14,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(
+          color: AppColors.adminBorder,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(
+          color: AppColors.adminBorder,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(
+          color: AppColors.adminPrimary,
+          width: 1.5,
+        ),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(
+          color: AppColors.adminBorder,
         ),
       ),
     );

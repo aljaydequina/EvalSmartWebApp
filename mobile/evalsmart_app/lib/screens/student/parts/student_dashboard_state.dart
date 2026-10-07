@@ -8,6 +8,31 @@ class _StudentDashboardState
       _invitationCodeController =
       TextEditingController();
 
+  final TextEditingController
+      _profileFirstNameController =
+      TextEditingController();
+  final TextEditingController
+      _profileLastNameController =
+      TextEditingController();
+  final TextEditingController
+      _currentPasswordController =
+      TextEditingController();
+  final TextEditingController
+      _newPasswordController =
+      TextEditingController();
+  final TextEditingController
+      _confirmPasswordController =
+      TextEditingController();
+
+  Map<String, dynamic>? _studentProfile;
+  bool _isLoadingProfile = true;
+  bool _isEditingProfile = false;
+  bool _isSavingProfile = false;
+  bool _isSavingPassword = false;
+  bool _showCurrentPassword = false;
+  bool _showNewPassword = false;
+  bool _showConfirmPassword = false;
+
   bool _isEnrolling = false;
   bool _isLoadingSubjects = true;
 
@@ -37,13 +62,280 @@ class _StudentDashboardState
     _loadMySubjects();
     _loadAcademicCalendar();
     _loadNotifications();
+    _loadStudentProfile();
   }
 
 
   @override
   void dispose() {
     _invitationCodeController.dispose();
+    _profileFirstNameController.dispose();
+    _profileLastNameController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  String get _studentProfileUsername {
+    final username =
+        _studentProfile?['username']
+                ?.toString()
+                .trim() ??
+            '';
+    return username.isNotEmpty
+        ? username
+        : widget.username;
+  }
+
+  String get _studentProfileEmail {
+    final email =
+        _studentProfile?['email']
+                ?.toString()
+                .trim() ??
+            '';
+    return email;
+  }
+
+  String get _studentFirstName =>
+      _studentProfile?['first_name']
+              ?.toString()
+              .trim() ??
+          '';
+
+  String get _studentLastName =>
+      _studentProfile?['last_name']
+              ?.toString()
+              .trim() ??
+          '';
+
+  String get _studentFullName {
+    final fullName = [
+      _studentFirstName,
+      _studentLastName,
+    ].where((part) => part.isNotEmpty).join(' ');
+
+    return fullName.isNotEmpty ? fullName : '-';
+  }
+
+  String get _studentSchoolEmail {
+    final schoolEmail =
+        _studentProfile?['school_email']
+                ?.toString()
+                .trim() ??
+            '';
+    return schoolEmail.isNotEmpty
+        ? schoolEmail
+        : widget.schoolEmail;
+  }
+
+  String get _studentProfileNumber {
+    final studentNumber =
+        _studentProfile?['student_number']
+                ?.toString()
+                .trim() ??
+            '';
+    return studentNumber.isNotEmpty
+        ? studentNumber
+        : widget.studentNumber;
+  }
+
+  Future<void> _loadStudentProfile() async {
+    try {
+      final profile =
+          await AuthService.getProfile(
+        widget.token,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _studentProfile = profile;
+        _profileFirstNameController.text =
+            profile['first_name']
+                    ?.toString() ??
+                '';
+        _profileLastNameController.text =
+            profile['last_name']
+                    ?.toString() ??
+                '';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      _profileFirstNameController.text = '';
+      _profileLastNameController.text = '';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingProfile = false;
+        });
+      }
+    }
+  }
+
+  void _startEditingStudentProfile() {
+    setState(() {
+      _profileFirstNameController.text =
+          _studentFirstName;
+      _profileLastNameController.text =
+          _studentLastName;
+      _clearStudentPasswordFields();
+      _isEditingProfile = true;
+    });
+  }
+
+  void _cancelEditingStudentProfile() {
+    setState(() {
+      _profileFirstNameController.text =
+          _studentFirstName;
+      _profileLastNameController.text =
+          _studentLastName;
+      _clearStudentPasswordFields();
+      _isEditingProfile = false;
+    });
+  }
+
+  void _clearStudentPasswordFields() {
+    _currentPasswordController.clear();
+    _newPasswordController.clear();
+    _confirmPasswordController.clear();
+    _showCurrentPassword = false;
+    _showNewPassword = false;
+    _showConfirmPassword = false;
+  }
+
+  Future<void> _saveStudentProfile() async {
+    final firstName =
+        _profileFirstNameController.text
+            .trim();
+    final lastName =
+        _profileLastNameController.text
+            .trim();
+    setState(() {
+      _isSavingProfile = true;
+    });
+
+    try {
+      final updatedProfile =
+          await AuthService.updateProfile(
+        widget.token,
+        _studentProfileUsername,
+        _studentProfileEmail,
+        firstName: firstName,
+        lastName: lastName,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _studentProfile =
+            updatedProfile;
+        _profileFirstNameController.text =
+            updatedProfile['first_name']
+                    ?.toString() ??
+                firstName;
+        _profileLastNameController.text =
+            updatedProfile['last_name']
+                    ?.toString() ??
+                lastName;
+        _clearStudentPasswordFields();
+        _isEditingProfile = false;
+      });
+
+      _showMessage(
+        'Profile updated successfully.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        _cleanErrorMessage(e),
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingProfile = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _changeStudentPassword() async {
+    final currentPassword =
+        _currentPasswordController.text;
+    final newPassword =
+        _newPasswordController.text;
+    final confirmPassword =
+        _confirmPasswordController.text;
+
+    if (currentPassword.isEmpty ||
+        newPassword.isEmpty ||
+        confirmPassword.isEmpty) {
+      _showMessage(
+        'Complete all password fields.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      _showMessage(
+        'New password must be at least 8 characters.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      _showMessage(
+        'New passwords do not match.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (currentPassword == newPassword) {
+      _showMessage(
+        'New password must be different from the current password.',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() {
+      _isSavingPassword = true;
+    });
+
+    try {
+      await AuthService.changePassword(
+        widget.token,
+        currentPassword,
+        newPassword,
+      );
+
+      if (!mounted) return;
+
+      setState(_clearStudentPasswordFields);
+
+      _showMessage(
+        'Password updated successfully.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        _cleanErrorMessage(e),
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingPassword = false;
+        });
+      }
+    }
   }
 
 
@@ -321,21 +613,24 @@ class _StudentDashboardState
   ) {
     final isMobile = MediaQuery.sizeOf(context).width < 700;
 
-    if (isMobile) {
-      return _buildMobileScaffold();
-    }
-
-    return Scaffold(
-      backgroundColor: _studentBackground,
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSidebar(),
-          Expanded(
-            child: _buildContent(),
-          ),
-        ],
-      ),
+    return Theme(
+      data: AdminDesign.theme,
+      child: isMobile
+          ? _buildMobileScaffold()
+          : Scaffold(
+              backgroundColor: AdminColors.adminBackground,
+              body: AdminWorkspace(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildSidebar(),
+                    Expanded(
+                      child: _buildContent(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -1551,8 +1846,8 @@ class _StudentDashboardState
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: isMobile
-                          ? Colors.white
-                          : _studentBackground,
+                          ? AdminColors.adminSurface
+                          : AdminColors.adminBackground,
                       borderRadius: isMobile
                           ? BorderRadius.circular(14)
                           : const BorderRadius.only(
@@ -1605,8 +1900,8 @@ class _StudentDashboardState
                       TweenAnimationBuilder<Color?>(
                         tween: ColorTween(
                           end: selected
-                              ? _studentPrimary
-                              : Colors.white.withValues(alpha: 0.88),
+                              ? AdminColors.adminPrimary
+                              : AdminColors.adminText.withValues(alpha: 0.88),
                         ),
                         duration: const Duration(milliseconds: 220),
                         builder: (context, color, _) {
@@ -1628,8 +1923,8 @@ class _StudentDashboardState
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             color: selected
-                                ? _studentPrimary
-                                : Colors.white.withValues(alpha: 0.88),
+                                ? AdminColors.adminPrimary
+                                : AdminColors.adminText.withValues(alpha: 0.88),
                           ),
                           child: Text(
                             label,
@@ -2777,117 +3072,12 @@ class _StudentDashboardState
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-          if (title == 'Academic Calendar' ||
-              title == 'Results' ||
-              title == 'Profile')
-            Container(
-              width: double.infinity,
-              height: 124,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: _studentPrimary,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: 0.20,
-                      child: Image.asset(
-                        'assets/images/enverga_login_background.png',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (_, __, ___) =>
-                            const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            _studentPrimary,
-                            _studentPrimary.withValues(alpha: 0.88),
-                            Colors.transparent,
-                          ],
-                          stops: const [0, 0.48, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 17,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'STUDENT PORTAL',
-                          style: TextStyle(
-                            color: Color(0xFFEDC8D0),
-                            fontSize: 10.5,
-                            letterSpacing: 0.7,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-          Text(
-            title,
-            style:
-                const TextStyle(
-              fontSize: 25,
-              fontWeight:
-                  FontWeight.bold,
-              color:
-                  AppColors.textDark,
-            ),
+          AdminPageHeading(
+            title: title,
+            subtitle: subtitle,
           ),
 
-          const SizedBox(
-            height: 6,
-          ),
-
-          Text(
-            subtitle,
-            style:
-                const TextStyle(
-              fontSize: 14,
-              color:
-                  AppColors.textGray,
-            ),
-          ),
-          ],
-
-          const SizedBox(height: 16),
+          const SizedBox(height: 26),
 
           child,
         ],
@@ -2901,60 +3091,10 @@ class _StudentDashboardState
     required String value,
     required IconData icon,
   }) {
-    return Container(
-      height: 104,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _studentBorder),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _studentSoft,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              color: _studentPrimary,
-              size: 21,
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: _studentTextDark,
-                    fontSize: 24,
-                    height: 1,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _studentTextMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return AdminMetricCard(
+      title: title,
+      value: value,
+      icon: icon,
     );
   }
 
@@ -2963,29 +3103,9 @@ class _StudentDashboardState
     required String title,
     required Widget child,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _studentBorder),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: _studentTextDark,
-            ),
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
+    return AdminPanel(
+      title: title,
+      child: child,
     );
   }
 
@@ -2995,56 +3115,10 @@ class _StudentDashboardState
     required String title,
     required String subtitle,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 24,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFB),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFEAECF0),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: _studentSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              size: 21,
-              color: _studentPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: _studentTextDark,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 10.5,
-              height: 1.35,
-              color: _studentTextMuted,
-            ),
-          ),
-        ],
-      ),
+    return AdminEmptyState(
+      icon: icon,
+      title: title,
+      message: subtitle,
     );
   }
 

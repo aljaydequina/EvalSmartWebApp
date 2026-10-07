@@ -30,76 +30,580 @@ extension _InstructorSharedActions on _InstructorDashboardState {
   // SETTINGS
   // =========================================================
 
-  Widget _buildSettings() {
+  Widget _buildSettings({bool compact = false}) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-
-        children: [
-          _buildInstructorPageHeader(
-            title: 'Settings',
-            subtitle: 'Manage your instructor profile and account settings.',
-          ),
-
-          const SizedBox(height: 16),
-
-          Container(
-            width: 650,
-
-            padding: const EdgeInsets.all(24),
-
-            decoration: BoxDecoration(
-              color: Colors.white,
-
-              borderRadius: BorderRadius.circular(10),
-            ),
-
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 34,
-
-                  backgroundColor: AppColors.primaryStart,
-
-                  child: Icon(
-                    Icons.person_outline,
-
-                    color: Colors.white,
-
-                    size: 34,
+      padding: EdgeInsets.fromLTRB(
+        compact ? 14 : 32,
+        compact ? 16 : 28,
+        compact ? 14 : 32,
+        40,
+      ),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (compact) ...[
+                const Text(
+                  'Settings',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AdminColors.adminText,
                   ),
                 ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Manage your instructor profile and account security.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: AdminColors.adminTextMuted,
+                  ),
+                ),
+              ] else
+                _buildInstructorPageHeader(
+                  title: 'Settings',
+                  subtitle:
+                      'Manage your instructor profile and account security.',
+                ),
+              const SizedBox(height: 22),
+              _buildInstructorProfileSummary(),
+              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final personalInformation =
+                      _buildInstructorPersonalInformation();
+                  final password = _buildInstructorPasswordSettings();
 
-                const SizedBox(width: 18),
+                  if (constraints.maxWidth < 820) {
+                    return Column(
+                      children: [
+                        personalInformation,
+                        const SizedBox(height: 18),
+                        password,
+                      ],
+                    );
+                  }
 
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 11, child: personalInformation),
+                      const SizedBox(width: 18),
+                      Expanded(flex: 9, child: password),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                  children: [
-                    Text(
-                      widget.username,
-
-                      style: const TextStyle(
-                        fontSize: 19,
-
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const Text(
-                      'Instructor',
-
-                      style: TextStyle(color: AppColors.textGray),
-                    ),
-                  ],
+  Widget _buildInstructorProfileSummary() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: AdminDesign.panel,
+      child: Row(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: AdminColors.adminPrimarySoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: AdminColors.adminBorder),
+            ),
+            child: const Icon(
+              Icons.person_outline_rounded,
+              color: AdminColors.adminPrimary,
+              size: 29,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _instructorFullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AdminColors.adminText,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _instructorDepartment == '-'
+                      ? 'Instructor account'
+                      : _instructorDepartment,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: AdminColors.adminTextMuted,
+                  ),
                 ),
               ],
             ),
           ),
+          if (_isLoadingInstructorProfile)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
         ],
       ),
+    );
+  }
+
+  Widget _buildInstructorPersonalInformation() {
+    return _instructorSettingsCard(
+      icon: Icons.badge_outlined,
+      title: 'Personal Information',
+      subtitle: 'Update your name and review your assigned account details.',
+      child: _isLoadingInstructorProfile
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : _instructorProfile == null
+              ? Column(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_outlined,
+                      size: 30,
+                      color: AdminColors.adminTextMuted,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Unable to load your profile information.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AdminColors.adminTextMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _loadInstructorProfile,
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('Try Again'),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final firstName = _instructorSettingsField(
+                          label: 'First Name',
+                          controller: _instructorFirstNameController,
+                          hintText: 'Enter first name',
+                        );
+                        final lastName = _instructorSettingsField(
+                          label: 'Last Name',
+                          controller: _instructorLastNameController,
+                          hintText: 'Enter last name',
+                        );
+
+                        if (constraints.maxWidth < 520) {
+                          return Column(
+                            children: [
+                              firstName,
+                              const SizedBox(height: 15),
+                              lastName,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: firstName),
+                            const SizedBox(width: 14),
+                            Expanded(child: lastName),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'READ-ONLY ACCOUNT DETAILS',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                        color: AdminColors.adminTextMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AdminColors.adminSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AdminColors.adminBorder),
+                      ),
+                      child: Column(
+                        children: [
+                          _instructorSettingsInfoRow(
+                            'Email',
+                            _instructorProfileEmail.isEmpty
+                                ? '-'
+                                : _instructorProfileEmail,
+                          ),
+                          const Divider(height: 24),
+                          _instructorSettingsInfoRow(
+                            'Instructor ID',
+                            _instructorProfileUsername,
+                          ),
+                          const Divider(height: 24),
+                          _instructorSettingsInfoRow(
+                            'Department',
+                            _instructorDepartment,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 14,
+                          color: AdminColors.adminTextMuted,
+                        ),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Email, instructor ID, department, and access role are managed by the school.',
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: AdminColors.adminTextMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    ElevatedButton.icon(
+                      onPressed: _isSavingInstructorProfile ||
+                              _isSavingInstructorPassword
+                          ? null
+                          : _saveInstructorProfile,
+                      icon: _isSavingInstructorProfile
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined, size: 17),
+                      label: Text(
+                        _isSavingInstructorProfile
+                            ? 'Saving...'
+                            : 'Save Changes',
+                      ),
+                    ),
+                  ],
+                ),
+    );
+  }
+
+  Widget _buildInstructorPasswordSettings() {
+    return _instructorSettingsCard(
+      icon: Icons.lock_reset_rounded,
+      title: 'Change Password',
+      subtitle: 'Use your current password before setting a new one.',
+      child: Column(
+        children: [
+          _instructorSettingsField(
+            label: 'Current Password',
+            controller: _instructorCurrentPasswordController,
+            hintText: 'Enter current password',
+            obscureText: !_showInstructorCurrentPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _showInstructorCurrentPassword =
+                    !_showInstructorCurrentPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 15),
+          _instructorSettingsField(
+            label: 'New Password',
+            controller: _instructorNewPasswordController,
+            hintText: 'At least 8 characters',
+            obscureText: !_showInstructorNewPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _showInstructorNewPassword = !_showInstructorNewPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 15),
+          _instructorSettingsField(
+            label: 'Confirm New Password',
+            controller: _instructorConfirmPasswordController,
+            hintText: 'Re-enter new password',
+            obscureText: !_showInstructorConfirmPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _showInstructorConfirmPassword =
+                    !_showInstructorConfirmPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 10),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Your new password must contain at least 8 characters.',
+              style: TextStyle(
+                fontSize: 10,
+                height: 1.4,
+                color: AdminColors.adminTextMuted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ElevatedButton.icon(
+              onPressed: _isSavingInstructorPassword ||
+                      _isSavingInstructorProfile
+                  ? null
+                  : _changeInstructorPassword,
+              icon: _isSavingInstructorPassword
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.lock_reset_rounded, size: 18),
+              label: Text(
+                _isSavingInstructorPassword
+                    ? 'Updating...'
+                    : 'Update Password',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _instructorSettingsCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: AdminDesign.panel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AdminColors.adminPrimarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: AdminColors.adminPrimary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AdminColors.adminText,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        height: 1.4,
+                        color: AdminColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Divider(height: 1, color: AdminColors.adminBorder),
+          const SizedBox(height: 18),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _instructorSettingsField({
+    required String label,
+    required TextEditingController controller,
+    required String hintText,
+    bool obscureText = false,
+    VoidCallback? onToggleVisibility,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: AdminColors.adminTextMuted,
+          ),
+        ),
+        const SizedBox(height: 7),
+        TextField(
+          controller: controller,
+          obscureText: obscureText,
+          enabled: !_isSavingInstructorProfile &&
+              !_isSavingInstructorPassword,
+          decoration: InputDecoration(
+            hintText: hintText,
+            filled: true,
+            fillColor: AdminColors.adminSurface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AdminColors.adminBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AdminColors.adminBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(
+                color: AdminColors.adminPrimary,
+                width: 1.5,
+              ),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AdminColors.adminBorder),
+            ),
+            suffixIcon: onToggleVisibility == null
+                ? null
+                : IconButton(
+                    tooltip: obscureText
+                        ? 'Show password'
+                        : 'Hide password',
+                    onPressed: onToggleVisibility,
+                    icon: Icon(
+                      obscureText
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 18,
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _instructorSettingsInfoRow(String label, String value) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 430) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AdminColors.adminTextMuted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AdminColors.adminText,
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 105,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AdminColors.adminTextMuted,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AdminColors.adminText,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

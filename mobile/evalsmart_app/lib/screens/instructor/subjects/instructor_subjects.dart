@@ -618,9 +618,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   Icon(
                     Icons
                         .add_box_outlined,
-                    color: Color(
-                      0xFF7A0019,
-                    ),
+                    color: AdminColors.adminPrimary,
                   ),
                   SizedBox(
                     width: 10,
@@ -748,25 +746,17 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               showCheckmark:
                                   false,
                               selectedColor:
-                                  const Color(
-                                0xFFF8E8EC,
-                              ),
+                                  AdminColors.adminPrimarySoft,
                               side:
                                   BorderSide(
                                 color: selected
-                                    ? const Color(
-                                        0xFF7A0019,
-                                      )
-                                    : const Color(
-                                        0xFFE5E7EB,
-                                      ),
+                                    ? AdminColors.adminPrimary
+                                    : AdminColors.adminBorder,
                               ),
                               labelStyle:
                                   TextStyle(
                                 color: selected
-                                    ? const Color(
-                                        0xFF7A0019,
-                                      )
+                                    ? AdminColors.adminPrimary
                                     : AppColors
                                         .textGray,
                                 fontWeight:
@@ -914,18 +904,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         ),
                         decoration:
                             BoxDecoration(
-                          color: const Color(
-                            0xFFFAF5F6,
-                          ),
+                          color: AdminColors.adminSurfaceMuted,
                           borderRadius:
                               BorderRadius
                                   .circular(
                             10,
                           ),
                           border: Border.all(
-                            color: const Color(
-                              0xFFF0DADF,
-                            ),
+                            color: AdminColors.adminBorder,
                           ),
                         ),
                         child: Row(
@@ -934,9 +920,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               Icons
                                   .calendar_month_outlined,
                               color:
-                                  Color(
-                                0xFF7A0019,
-                              ),
+                                  AdminColors.adminPrimary,
                               size: 20,
                             ),
                             const SizedBox(
@@ -1027,9 +1011,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       ElevatedButton.styleFrom(
                     elevation: 0,
                     backgroundColor:
-                        const Color(
-                      0xFF7A0019,
-                    ),
+                        AdminColors.adminPrimary,
                     foregroundColor:
                         Colors.white,
                     padding:
@@ -1089,14 +1071,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     final isNarrow =
         MediaQuery.sizeOf(context).width < 700;
 
-    const primaryMaroon =
-        Color(0xFF7A0019);
+    const primaryBlue =
+        AdminColors.adminPrimary;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -1117,7 +1099,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                 const Text(
                   'INSTRUCTOR PORTAL',
                   style: TextStyle(
-                    color: primaryMaroon,
+                    color: primaryBlue,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1,
@@ -1158,7 +1140,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         ElevatedButton.styleFrom(
                       elevation: 0,
                       backgroundColor:
-                          primaryMaroon,
+                          primaryBlue,
                       foregroundColor:
                           Colors.white,
                       padding:
@@ -1194,7 +1176,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                                     CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color:
-                                      primaryMaroon,
+                                      primaryBlue,
                                 ),
                               )
                             : const Icon(
@@ -1207,7 +1189,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     style:
                         OutlinedButton.styleFrom(
                       foregroundColor:
-                          primaryMaroon,
+                          primaryBlue,
                       side: const BorderSide(
                         color: border,
                       ),
@@ -1240,7 +1222,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       Text(
                         'INSTRUCTOR PORTAL',
                         style: TextStyle(
-                          color: primaryMaroon,
+                          color: primaryBlue,
                           fontSize: 10,
                           fontWeight:
                               FontWeight.w800,
@@ -1286,7 +1268,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                                   CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color:
-                                    primaryMaroon,
+                                    primaryBlue,
                               ),
                             )
                           : const Icon(
@@ -1297,7 +1279,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   style:
                       OutlinedButton.styleFrom(
                     foregroundColor:
-                        primaryMaroon,
+                        primaryBlue,
                     backgroundColor:
                         Colors.white,
                     side: const BorderSide(
@@ -1332,7 +1314,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       ElevatedButton.styleFrom(
                     elevation: 0,
                     backgroundColor:
-                        primaryMaroon,
+                        primaryBlue,
                     foregroundColor:
                         Colors.white,
                     padding:
@@ -1371,7 +1353,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                             height: 15,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.adminPrimary,
                             ),
                           )
                         : const Icon(
@@ -1380,12 +1362,11 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                           ),
                     label: const Text('Refresh'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.45),
+                      foregroundColor: AppColors.adminPrimary,
+                      side: const BorderSide(
+                        color: AppColors.adminBorder,
                       ),
-                      backgroundColor:
-                          Colors.white.withValues(alpha: 0.10),
+                      backgroundColor: AppColors.adminSurface,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 11,
@@ -1402,8 +1383,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     label: const Text('Create Subject'),
                     style: ElevatedButton.styleFrom(
                       elevation: 0,
-                      backgroundColor: Colors.white,
-                      foregroundColor: primaryMaroon,
+                      backgroundColor: AppColors.adminPrimary,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 11,
@@ -1425,7 +1406,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               isNarrow ? 16 : 20,
             ),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AdminColors.adminSurface,
               borderRadius:
                   BorderRadius.circular(14),
               border: Border.all(
@@ -1443,9 +1424,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       height: 40,
                       decoration:
                           BoxDecoration(
-                        color: const Color(
-                          0xFFF8E8EC,
-                        ),
+                        color: AdminColors.adminPrimarySoft,
                         borderRadius:
                             BorderRadius.circular(
                           10,
@@ -1453,7 +1432,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       ),
                       child: const Icon(
                         Icons.menu_book_rounded,
-                        color: primaryMaroon,
+                        color: primaryBlue,
                         size: 20,
                       ),
                     ),
@@ -1492,9 +1471,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         ),
                         decoration:
                             BoxDecoration(
-                          color: const Color(
-                            0xFFF8E8EC,
-                          ),
+                          color: AdminColors.adminPrimarySoft,
                           borderRadius:
                               BorderRadius.circular(
                             20,
@@ -1504,7 +1481,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                           '${_subjects.length} subject${_subjects.length == 1 ? '' : 's'}',
                           style:
                               const TextStyle(
-                            color: primaryMaroon,
+                            color: primaryBlue,
                             fontSize: 10,
                             fontWeight:
                                 FontWeight.w700,
@@ -1625,16 +1602,16 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _subjectCard(
     Map<String, dynamic> subject,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AdminColors.adminPrimary;
+    const softBlue =
+        AdminColors.adminPrimarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final code =
         subject['code']?.toString() ??
@@ -1679,7 +1656,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           padding:
               const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AdminColors.adminSurface,
             borderRadius:
                 BorderRadius.circular(13),
             border: Border.all(
@@ -1710,7 +1687,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     height: 44,
                     decoration:
                         BoxDecoration(
-                      color: softMaroon,
+                      color: softBlue,
                       borderRadius:
                           BorderRadius.circular(
                         11,
@@ -1718,7 +1695,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     ),
                     child: const Icon(
                       Icons.menu_book_rounded,
-                      color: primaryMaroon,
+                      color: primaryBlue,
                       size: 21,
                     ),
                   ),
@@ -1743,7 +1720,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               style:
                                   const TextStyle(
                                 color:
-                                    primaryMaroon,
+                                    primaryBlue,
                                 fontSize: 11,
                                 fontWeight:
                                     FontWeight.w800,
@@ -1760,9 +1737,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                                 decoration:
                                     BoxDecoration(
                                   color:
-                                      const Color(
-                                    0xFFF2F4F7,
-                                  ),
+                                      AdminColors.adminSurfaceMuted,
                                   borderRadius:
                                       BorderRadius.circular(
                                     20,
@@ -1802,9 +1777,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   const SizedBox(width: 8),
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: Color(
-                      0xFF98A2B3,
-                    ),
+                    color: AdminColors.adminTextMuted,
                     size: 21,
                   ),
                 ],
@@ -1818,15 +1791,11 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(
-                    0xFFFAFAFB,
-                  ),
+                  color: AdminColors.adminSurfaceMuted,
                   borderRadius:
                       BorderRadius.circular(9),
                   border: Border.all(
-                    color: const Color(
-                      0xFFEAECF0,
-                    ),
+                    color: AdminColors.adminBorder,
                   ),
                 ),
                 child: Row(
@@ -1838,7 +1807,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       size: 16,
                       color:
                           schedule.isNotEmpty
-                              ? primaryMaroon
+                              ? primaryBlue
                               : mutedText,
                     ),
                     const SizedBox(width: 8),
@@ -1916,7 +1885,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   Text(
                     'Open Subject',
                     style: TextStyle(
-                      color: primaryMaroon,
+                      color: primaryBlue,
                       fontSize: 11,
                       fontWeight:
                           FontWeight.w700,
@@ -1926,7 +1895,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   Icon(
                     Icons.arrow_forward_rounded,
                     size: 15,
-                    color: primaryMaroon,
+                    color: primaryBlue,
                   ),
                 ],
               ),
@@ -1944,16 +1913,16 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _buildSubjectDetails() {
     final subject = _selectedSubject!;
 
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AdminColors.adminPrimary;
+    const softBlue =
+        AdminColors.adminPrimarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final code =
         subject['code']?.toString() ??
@@ -2019,7 +1988,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             style:
                 TextButton.styleFrom(
               foregroundColor:
-                  primaryMaroon,
+                  primaryBlue,
               padding:
                   const EdgeInsets.symmetric(
                 horizontal: 0,
@@ -2056,7 +2025,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   height: 54,
                   decoration:
                       BoxDecoration(
-                    color: softMaroon,
+                    color: softBlue,
                     borderRadius:
                         BorderRadius.circular(
                       14,
@@ -2065,7 +2034,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   child: const Icon(
                     Icons.menu_book_rounded,
                     color:
-                        primaryMaroon,
+                        primaryBlue,
                     size: 27,
                   ),
                 ),
@@ -2091,7 +2060,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                             style:
                                 const TextStyle(
                               color:
-                                  primaryMaroon,
+                                  primaryBlue,
                               fontSize: 12,
                               fontWeight:
                                   FontWeight
@@ -2112,9 +2081,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               decoration:
                                   BoxDecoration(
                                 color:
-                                    const Color(
-                                  0xFFF2F4F7,
-                                ),
+                                    AdminColors.adminSurfaceMuted,
                                 borderRadius:
                                     BorderRadius
                                         .circular(
@@ -2190,20 +2157,6 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
           const SizedBox(height: 28),
 
-          Row(
-            children: [
-              _subjectTab('Overview', Icons.dashboard_outlined),
-
-              _subjectTab('Students', Icons.people_outline),
-
-              _subjectTab('Tests', Icons.assignment_outlined),
-
-              _subjectTab('Question Bank', Icons.inventory_2_outlined),
-
-              _subjectTab('Results', Icons.bar_chart_rounded),
-            ],
-          ),
-
           Container(
             width: double.infinity,
             padding:
@@ -2211,7 +2164,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               6,
             ),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AdminColors.adminSurface,
               borderRadius:
                   BorderRadius.circular(
                 12,
@@ -2247,6 +2200,16 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     'Tests',
                     Icons
                         .assignment_outlined,
+                  ),
+                ),
+                const SizedBox(
+                  width: 6,
+                ),
+                Expanded(
+                  child: _subjectTab(
+                    'Question Bank',
+                    Icons
+                        .inventory_2_outlined,
                   ),
                 ),
                 const SizedBox(
@@ -2293,17 +2256,13 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         vertical: 7,
       ),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFFFAFAFB,
-        ),
+        color: AdminColors.adminSurfaceMuted,
         borderRadius:
             BorderRadius.circular(
           9,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFEAECF0,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -2313,9 +2272,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           Icon(
             icon,
             size: 15,
-            color: const Color(
-              0xFF667085,
-            ),
+            color: AdminColors.adminTextMuted,
           ),
           const SizedBox(
             width: 6,
@@ -2323,9 +2280,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           Text(
             label,
             style: const TextStyle(
-              color: Color(
-                0xFF667085,
-              ),
+              color: AdminColors.adminTextMuted,
               fontSize: 10,
               fontWeight:
                   FontWeight.w600,
@@ -2340,8 +2295,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     String label,
     IconData icon,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
+    const primaryBlue =
+        AdminColors.adminPrimary;
 
     final selected =
         _selectedSubjectTab ==
@@ -2370,9 +2325,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         ),
         decoration: BoxDecoration(
           color: selected
-              ? const Color(
-                  0xFFF8E8EC,
-                )
+              ? AdminColors.adminPrimarySoft
               : Colors.transparent,
           borderRadius:
               BorderRadius.circular(
@@ -2387,10 +2340,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               icon,
               size: 18,
               color: selected
-                  ? primaryMaroon
-                  : const Color(
-                      0xFF98A2B3,
-                    ),
+                  ? primaryBlue
+                  : AdminColors.adminTextMuted,
             ),
             const SizedBox(
               width: 8,
@@ -2399,10 +2350,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               label,
               style: TextStyle(
                 color: selected
-                    ? primaryMaroon
-                    : const Color(
-                        0xFF667085,
-                      ),
+                    ? primaryBlue
+                    : AdminColors.adminTextMuted,
                 fontSize: 12,
                 fontWeight:
                     selected
@@ -2425,14 +2374,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _buildOverview(
     Map<String, dynamic> subject,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
+    const primaryBlue =
+        AdminColors.adminPrimary;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final enrolled =
         _toInt(
@@ -2541,9 +2490,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     decoration:
                         BoxDecoration(
                       color:
-                          const Color(
-                        0xFFF8E8EC,
-                      ),
+                          AdminColors.adminPrimarySoft,
                       borderRadius:
                           BorderRadius
                               .circular(
@@ -2555,7 +2502,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       Icons
                           .info_outline_rounded,
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                       size: 20,
                     ),
                   ),
@@ -2673,8 +2620,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
     required String subtitle,
     required IconData icon,
   }) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
+    const primaryBlue =
+        AdminColors.adminPrimary;
 
     return Container(
       constraints: const BoxConstraints(
@@ -2690,9 +2637,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           14,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE5E7EB,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -2702,9 +2647,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             height: 46,
             decoration:
                 BoxDecoration(
-              color: const Color(
-                0xFFF8E8EC,
-              ),
+              color: AdminColors.adminPrimarySoft,
               borderRadius:
                   BorderRadius.circular(
                 12,
@@ -2713,7 +2656,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             child: Icon(
               icon,
               color:
-                  primaryMaroon,
+                  primaryBlue,
               size: 22,
             ),
           ),
@@ -2731,9 +2674,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   title,
                   style:
                       const TextStyle(
-                    color: Color(
-                      0xFF667085,
-                    ),
+                    color: AdminColors.adminTextMuted,
                     fontSize: 11,
                     fontWeight:
                         FontWeight.w600,
@@ -2746,9 +2687,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   value,
                   style:
                       const TextStyle(
-                    color: Color(
-                      0xFF1F2937,
-                    ),
+                    color: AdminColors.adminText,
                     fontSize: 25,
                     height: 1,
                     fontWeight:
@@ -2762,9 +2701,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   subtitle,
                   style:
                       const TextStyle(
-                    color: Color(
-                      0xFF98A2B3,
-                    ),
+                    color: AdminColors.adminTextMuted,
                     fontSize: 10,
                   ),
                 ),
@@ -2793,9 +2730,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             height: 34,
             decoration:
                 BoxDecoration(
-              color: const Color(
-                0xFFFAFAFB,
-              ),
+              color: AdminColors.adminSurfaceMuted,
               borderRadius:
                   BorderRadius.circular(
                 8,
@@ -2804,9 +2739,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             child: Icon(
               icon,
               size: 17,
-              color: const Color(
-                0xFF667085,
-              ),
+              color: AdminColors.adminTextMuted,
             ),
           ),
           const SizedBox(
@@ -2818,9 +2751,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               label,
               style:
                   const TextStyle(
-                color: Color(
-                  0xFF667085,
-                ),
+                color: AdminColors.adminTextMuted,
                 fontSize: 11,
                 fontWeight:
                     FontWeight.w600,
@@ -2835,9 +2766,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               value,
               style:
                   const TextStyle(
-                color: Color(
-                  0xFF1F2937,
-                ),
+                color: AdminColors.adminText,
                 fontSize: 12,
                 fontWeight:
                     FontWeight.w600,
@@ -2857,16 +2786,16 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _buildStudents(
     Map<String, dynamic> subject,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AdminColors.adminPrimary;
+    const softBlue =
+        AdminColors.adminPrimarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
     const success =
         Color(0xFF15803D);
     const successSoft =
@@ -2942,7 +2871,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   ElevatedButton.styleFrom(
                 elevation: 0,
                 backgroundColor:
-                    primaryMaroon,
+                    primaryBlue,
                 foregroundColor:
                     Colors.white,
                 padding:
@@ -2990,7 +2919,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     height: 42,
                     decoration:
                         BoxDecoration(
-                      color: softMaroon,
+                      color: softBlue,
                       borderRadius:
                           BorderRadius.circular(
                         11,
@@ -2999,7 +2928,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     child: const Icon(
                       Icons.key_rounded,
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                       size: 21,
                     ),
                   ),
@@ -3047,18 +2976,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   decoration:
                       BoxDecoration(
                     color:
-                        const Color(
-                      0xFFFAFAFB,
-                    ),
+                        AdminColors.adminSurfaceMuted,
                     borderRadius:
                         BorderRadius.circular(
                       11,
                     ),
                     border: Border.all(
                       color:
-                          const Color(
-                        0xFFEAECF0,
-                      ),
+                          AdminColors.adminBorder,
                     ),
                   ),
                   child: Row(
@@ -3087,7 +3012,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               style:
                                   const TextStyle(
                                 color:
-                                    primaryMaroon,
+                                    primaryBlue,
                                 fontSize: 24,
                                 fontWeight:
                                     FontWeight.w800,
@@ -3165,18 +3090,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   decoration:
                       BoxDecoration(
                     color:
-                        const Color(
-                      0xFFFAFAFB,
-                    ),
+                        AdminColors.adminSurfaceMuted,
                     borderRadius:
                         BorderRadius.circular(
                       11,
                     ),
                     border: Border.all(
                       color:
-                          const Color(
-                        0xFFEAECF0,
-                      ),
+                          AdminColors.adminBorder,
                     ),
                   ),
                   child: const Row(
@@ -3228,7 +3149,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                                   CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color:
-                                    primaryMaroon,
+                                    primaryBlue,
                               ),
                             )
                           : const Icon(
@@ -3247,11 +3168,11 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   style:
                       OutlinedButton.styleFrom(
                     foregroundColor:
-                        primaryMaroon,
+                        primaryBlue,
                     side:
                         const BorderSide(
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                     ),
                     padding:
                         const EdgeInsets
@@ -3301,7 +3222,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     height: 40,
                     decoration:
                         BoxDecoration(
-                      color: softMaroon,
+                      color: softBlue,
                       borderRadius:
                           BorderRadius.circular(
                         10,
@@ -3311,7 +3232,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       Icons
                           .groups_2_rounded,
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                       size: 20,
                     ),
                   ),
@@ -3350,7 +3271,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     ),
                     decoration:
                         BoxDecoration(
-                      color: softMaroon,
+                      color: softBlue,
                       borderRadius:
                           BorderRadius.circular(
                         20,
@@ -3361,7 +3282,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                       style:
                           const TextStyle(
                         color:
-                            primaryMaroon,
+                            primaryBlue,
                         fontSize: 10,
                         fontWeight:
                             FontWeight.w800,
@@ -3383,11 +3304,9 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     style:
                         IconButton.styleFrom(
                       foregroundColor:
-                          primaryMaroon,
+                          primaryBlue,
                       backgroundColor:
-                          const Color(
-                        0xFFFAFAFB,
-                      ),
+                          AdminColors.adminSurfaceMuted,
                       side:
                           const BorderSide(
                         color: border,
@@ -3413,7 +3332,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     child:
                         CircularProgressIndicator(
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                     ),
                   ),
                 )
@@ -3432,9 +3351,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   decoration:
                       BoxDecoration(
                     color:
-                        const Color(
-                      0xFFFAFAFB,
-                    ),
+                        AdminColors.adminSurfaceMuted,
                     borderRadius:
                         BorderRadius.circular(
                       11,
@@ -3446,9 +3363,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         Icons
                             .person_search_outlined,
                         color:
-                            Color(
-                          0xFF98A2B3,
-                        ),
+                            AdminColors.adminTextMuted,
                         size: 30,
                       ),
                       SizedBox(height: 8),
@@ -3495,14 +3410,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _studentCard(
     Map<String, dynamic> student,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
+    const primaryBlue =
+        AdminColors.adminPrimary;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final first =
         student['first_name']
@@ -3557,9 +3472,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         14,
       ),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFFFAFAFB,
-        ),
+        color: AdminColors.adminSurfaceMuted,
         borderRadius:
             BorderRadius.circular(
           10,
@@ -3573,15 +3486,13 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
           CircleAvatar(
             radius: 20,
             backgroundColor:
-                const Color(
-              0xFFF8E8EC,
-            ),
+                AdminColors.adminPrimarySoft,
             child: Text(
               initial,
               style:
                   const TextStyle(
                 color:
-                    primaryMaroon,
+                    primaryBlue,
                 fontWeight:
                     FontWeight.w800,
               ),

@@ -38,7 +38,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
               decoration:
                   const BoxDecoration(
                 color:
-                    _studentPrimary,
+                    AdminColors.navigationPrimary,
                 borderRadius:
                     BorderRadius.only(
                   bottomLeft:
@@ -58,8 +58,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                         height: 40,
                         decoration:
                             BoxDecoration(
-                          color: AppColors
-                              .primaryStart,
+                          color: AdminColors.adminSurface,
                           borderRadius:
                               BorderRadius
                                   .circular(11),
@@ -69,7 +68,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                           Icons
                               .school_outlined,
                           color:
-                              Colors.white,
+                              AdminColors.adminPrimary,
                           size: 21,
                         ),
                       ),
@@ -86,8 +85,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                               'EvalSmart',
                               style:
                                   TextStyle(
-                                color: Colors
-                                    .white,
+                                color: AdminColors.adminText,
                                 fontSize: 18,
                                 fontWeight:
                                     FontWeight
@@ -98,8 +96,8 @@ extension _StudentNavigationActions on _StudentDashboardState {
                               'Student Portal',
                               style:
                                   TextStyle(
-                                color: AppColors
-                                    .sidebarText,
+                                color: AdminColors
+                                    .adminTextMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -122,12 +120,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
                             style: IconButton
                                 .styleFrom(
                               backgroundColor:
-                                  Colors.white
-                                      .withValues(
-                                alpha: 0.10,
-                              ),
+                                  AdminColors.adminSurface,
                               foregroundColor:
-                                  Colors.white,
+                                  AdminColors.adminText,
                             ),
                             icon:
                                 const Icon(
@@ -184,12 +179,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
                         style: IconButton
                             .styleFrom(
                           backgroundColor:
-                              Colors.white
-                                  .withValues(
-                            alpha: 0.10,
-                          ),
+                              AdminColors.adminSurface,
                           foregroundColor:
-                              Colors.white,
+                              AdminColors.adminText,
                         ),
                         icon:
                             const Icon(
@@ -206,10 +198,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                   Text(
                     'Welcome back,',
                     style: TextStyle(
-                      color: Colors.white
-                          .withValues(
-                        alpha: 0.72,
-                      ),
+                      color: AdminColors.adminTextMuted,
                       fontSize: 13,
                     ),
                   ),
@@ -217,14 +206,14 @@ extension _StudentNavigationActions on _StudentDashboardState {
                     height: 4,
                   ),
                   Text(
-                    widget.username,
+                    _studentProfileUsername,
                     maxLines: 1,
                     overflow:
                         TextOverflow
                             .ellipsis,
                     style:
                         const TextStyle(
-                      color: Colors.white,
+                      color: AdminColors.adminText,
                       fontSize: 27,
                       height: 1.1,
                       fontWeight:
@@ -243,10 +232,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                     ),
                     decoration:
                         BoxDecoration(
-                      color: Colors.white
-                          .withValues(
-                        alpha: 0.10,
-                      ),
+                      color: AdminColors.adminText.withValues(alpha: 0.08),
                       borderRadius:
                           BorderRadius
                               .circular(20),
@@ -256,7 +242,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                           ? widget.studentNumber
                           : 'Student',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AdminColors.adminText,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -640,10 +626,10 @@ extension _StudentNavigationActions on _StudentDashboardState {
     return Container(
       width: 250,
       decoration: const BoxDecoration(
-        color: _studentPrimary,
+        color: AdminColors.navigationPrimary,
         borderRadius: BorderRadius.only(
-          topRight: Radius.circular(30),
-          bottomRight: Radius.circular(30),
+          topRight: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
       ),
       padding: const EdgeInsets.fromLTRB(
@@ -673,7 +659,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AdminColors.adminText,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -681,7 +667,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                         'Student Portal',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFFEDC8D0),
+                          color: AdminColors.adminTextMuted,
                         ),
                       ),
                     ],
@@ -690,7 +676,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           _sidebarItem(
             Icons.dashboard_outlined,
             'Dashboard',
@@ -725,9 +711,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.10),
+                color: AdminColors.adminText.withValues(alpha: 0.10),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: AdminColors.adminText.withValues(alpha: 0.12),
                 ),
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -737,12 +723,12 @@ extension _StudentNavigationActions on _StudentDashboardState {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: AdminColors.adminText.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.person_outline_rounded,
-                      color: Colors.white,
+                      color: AdminColors.adminText,
                       size: 20,
                     ),
                   ),
@@ -752,11 +738,11 @@ extension _StudentNavigationActions on _StudentDashboardState {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.username,
+                          _studentProfileUsername,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AdminColors.adminText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -767,7 +753,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                               ? widget.studentNumber
                               : 'Student',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.70),
+                            color: AdminColors.adminText.withValues(alpha: 0.68),
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -798,14 +784,14 @@ extension _StudentNavigationActions on _StudentDashboardState {
                     children: [
                       const Icon(
                         Icons.logout_rounded,
-                        color: Colors.white,
+                        color: AdminColors.adminText,
                         size: 18,
                       ),
                       const SizedBox(width: 10),
                       Text(
                         'Logout',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.90),
+                          color: AdminColors.adminText.withValues(alpha: 0.88),
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -827,10 +813,10 @@ extension _StudentNavigationActions on _StudentDashboardState {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AdminColors.adminSurface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: const Color(0xFFE3E7EF),
+              color: AdminColors.adminBorder,
             ),
           ),
           child: IconButton(
@@ -896,146 +882,13 @@ extension _StudentNavigationActions on _StudentDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            height: 124,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: _studentPrimary,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.20,
-                    child: Image.asset(
-                      'assets/images/enverga_login_background.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _studentPrimary,
-                          _studentPrimary.withValues(alpha: 0.88),
-                          Colors.transparent,
-                        ],
-                        stops: const [0, 0.48, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'STUDENT PORTAL',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.7,
-                                color: const Color(0xFFEDC8D0),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Welcome back, ${widget.username}!',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 28,
-                                height: 1.05,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Track your subjects, upcoming academic exams, and latest results in one place.',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                height: 1.35,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          IconButton(
-                            tooltip: 'Notifications',
-                            onPressed: () {
-                              setState(() {
-                                _selectedMenu = 'Notifications';
-                              });
-                              _loadNotifications();
-                            },
-                            style: IconButton.styleFrom(
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.12),
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(46, 46),
-                            ),
-                            icon: const Icon(
-                              Icons.notifications_none_rounded,
-                              size: 22,
-                            ),
-                          ),
-                          if (_notifications.isNotEmpty)
-                            Positioned(
-                              right: -2,
-                              top: -3,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 18,
-                                  minHeight: 18,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.error,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  _notifications.length > 9
-                                      ? '9+'
-                                      : '${_notifications.length}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          AdminPageHeading(
+            title: 'Dashboard',
+            subtitle:
+                'Welcome back, $_studentProfileUsername. Track your subjects, upcoming exams, and results here.',
+            actions: [_buildDesktopNotificationBell()],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 26),
           LayoutBuilder(
             builder: (context, constraints) {
               final columns = constraints.maxWidth >= 980 ? 4 : 2;
@@ -1266,12 +1119,12 @@ class _StudentBrandMark extends StatelessWidget {
       width: 42,
       height: 42,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: AdminColors.adminText.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Icon(
         Icons.school_rounded,
-        color: Colors.white,
+        color: AdminColors.adminText,
         size: 24,
       ),
     );

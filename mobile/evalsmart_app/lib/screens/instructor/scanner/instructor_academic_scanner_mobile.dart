@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import 'package:evalsmart_app/theme/portal_header.dart';
 import '../results/academic_answer_review.dart';
 
 class InstructorAcademicScannerScreen extends StatefulWidget {
@@ -437,47 +438,11 @@ class _InstructorAcademicScannerScreenState
   }
 
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.sidebarBg,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: const Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: AppColors.primaryStart,
-            child: Icon(Icons.document_scanner_outlined, color: Colors.white),
-          ),
-          SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Academic OMR Scanner',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Capture the personalized QR-coded answer sheet directly with the phone camera.',
-                  style: TextStyle(
-                    color: AppColors.sidebarText,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return const PortalHeader(
+      portalLabel: 'INSTRUCTOR PORTAL',
+      title: 'Academic OMR Scanner',
+      subtitle:
+          'Capture the personalized QR-coded answer sheet directly with the phone camera.',
     );
   }
 

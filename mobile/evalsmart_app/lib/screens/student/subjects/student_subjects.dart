@@ -449,10 +449,10 @@ extension _StudentSubjectsActions on _StudentDashboardState {
   }
 
   Widget _buildEnrollSubject() {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AppColors.adminPrimary;
+    const softBlue =
+        AppColors.adminPrimarySoft;
     const darkText =
         Color(0xFF1F2937);
     const mutedText =
@@ -471,87 +471,14 @@ extension _StudentSubjectsActions on _StudentDashboardState {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            height: 124,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: primaryMaroon,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.20,
-                    child: Image.asset(
-                      'assets/images/enverga_login_background.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          primaryMaroon,
-                          primaryMaroon.withValues(alpha: 0.88),
-                          Colors.transparent,
-                        ],
-                        stops: const [0, 0.48, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 17,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'STUDENT PORTAL',
-                        style: TextStyle(
-                          color: Color(0xFFEDC8D0),
-                          fontSize: 10.5,
-                          letterSpacing: 0.7,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Enroll Subject',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Join a subject using the invitation code provided by your instructor.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const AdminPageHeading(
+            title: 'Enroll Subject',
+            subtitle:
+                'Join a subject using the invitation code provided by your instructor.',
           ),
 
           const SizedBox(
-            height: 24,
+            height: 26,
           ),
 
           Container(
@@ -584,7 +511,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                       decoration:
                           BoxDecoration(
                         color:
-                            softMaroon,
+                            softBlue,
                         borderRadius:
                             BorderRadius.circular(
                           11,
@@ -594,7 +521,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         Icons
                             .vpn_key_rounded,
                         color:
-                            primaryMaroon,
+                            primaryBlue,
                         size: 22,
                       ),
                     ),
@@ -679,7 +606,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         const Icon(
                       Icons.key_rounded,
                       color:
-                          primaryMaroon,
+                          primaryBlue,
                     ),
                     filled: true,
                     fillColor:
@@ -723,7 +650,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                       borderSide:
                           const BorderSide(
                         color:
-                            primaryMaroon,
+                            primaryBlue,
                         width: 1.5,
                       ),
                     ),
@@ -770,7 +697,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         ElevatedButton.styleFrom(
                       elevation: 0,
                       backgroundColor:
-                          primaryMaroon,
+                          primaryBlue,
                       foregroundColor:
                           Colors.white,
                       shape:
@@ -851,7 +778,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                       decoration:
                           BoxDecoration(
                         color:
-                            softMaroon,
+                            softBlue,
                         borderRadius:
                             BorderRadius
                                 .circular(
@@ -862,7 +789,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         Icons
                             .menu_book_rounded,
                         color:
-                            primaryMaroon,
+                            primaryBlue,
                         size: 20,
                       ),
                     ),
@@ -917,7 +844,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                         decoration:
                             BoxDecoration(
                           color:
-                              softMaroon,
+                              softBlue,
                           borderRadius:
                               BorderRadius
                                   .circular(
@@ -929,7 +856,7 @@ extension _StudentSubjectsActions on _StudentDashboardState {
                           style:
                               const TextStyle(
                             color:
-                                primaryMaroon,
+                                primaryBlue,
                             fontSize:
                                 10,
                             fontWeight:
@@ -963,85 +890,11 @@ extension _StudentSubjectsActions on _StudentDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            height: 124,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: _studentPrimary,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.20,
-                    child: Image.asset(
-                      'assets/images/enverga_login_background.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _studentPrimary,
-                          _studentPrimary.withValues(alpha: 0.88),
-                          Colors.transparent,
-                        ],
-                        stops: const [0, 0.48, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 17,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'STUDENT PORTAL',
-                        style: TextStyle(
-                          color: Color(0xFFEDC8D0),
-                          fontSize: 10.5,
-                          letterSpacing: 0.7,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'My Subjects',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'View your enrolled subjects',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const AdminPageHeading(
+            title: 'My Subjects',
+            subtitle: 'View your enrolled subjects',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 26),
           _buildSubjectsContent(),
         ],
       ),

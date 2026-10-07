@@ -5,80 +5,10 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
     required String title,
     required String subtitle,
   }) {
-    return Container(
-      width: double.infinity,
-      height: 124,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.20,
-              child: Image.asset(
-                'assets/images/enverga_login_background.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.adminPrimary,
-                    AppColors.adminPrimary.withValues(alpha: 0.88),
-                    Colors.transparent,
-                  ],
-                  stops: const [0, 0.48, 1],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'APPLICANT PORTAL',
-                  style: TextStyle(
-                    color: Color(0xFFEDC8D0),
-                    fontSize: 10.5,
-                    letterSpacing: 0.7,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    height: 1.05,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PortalHeader(
+      portalLabel: 'APPLICANT PORTAL',
+      title: title,
+      subtitle: subtitle,
     );
   }
 
@@ -119,7 +49,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
 
     if (!isMobile) {
       return Padding(
-        padding: const EdgeInsets.all(32),
+        padding: PortalHeader.pagePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -445,7 +375,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
 
     if (!isMobile) {
       return Padding(
-        padding: const EdgeInsets.all(32),
+        padding: PortalHeader.pagePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

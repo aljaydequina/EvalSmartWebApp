@@ -5,6 +5,7 @@ import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import 'package:evalsmart_app/theme/portal_header.dart';
 import '../results/academic_answer_review.dart';
 
 class InstructorAcademicScannerScreen extends StatefulWidget {
@@ -317,7 +318,7 @@ class _InstructorAcademicScannerScreenState
     return Container(
       color: AppColors.adminBackground,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(34, 26, 34, 40),
+        padding: PortalHeader.pagePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -346,91 +347,12 @@ class _InstructorAcademicScannerScreenState
   }
 
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      height: 124,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.20,
-              child: Image.asset(
-                'assets/images/enverga_login_background.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.adminPrimary,
-                    AppColors.adminPrimary.withValues(alpha: 0.88),
-                    Colors.transparent,
-                  ],
-                  stops: const [0, 0.48, 1],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'INSTRUCTOR PORTAL',
-                        style: TextStyle(
-                          color: Color(0xFFEDC8D0),
-                          fontSize: 10.5,
-                          letterSpacing: 0.7,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Academic OMR Scanner',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Direct camera scan • QR identifies the student and exam automatically',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 18),
-                _statusPill(),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PortalHeader(
+      portalLabel: 'INSTRUCTOR PORTAL',
+      title: 'Academic OMR Scanner',
+      subtitle:
+          'Direct camera scan • QR identifies the student and exam automatically',
+      trailing: _statusPill(),
     );
   }
 

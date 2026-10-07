@@ -1919,15 +1919,24 @@ class AuthService {
   static Future<Map<String, dynamic>> updateProfile(
     String token,
     String username,
-    String email,
-  ) async {
+    String email, {
+    String? firstName,
+    String? lastName,
+  }) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/profile/'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       },
-      body: jsonEncode({'username': username, 'email': email}),
+      body: jsonEncode({
+        'username': username,
+        'email': email,
+        if (firstName != null)
+          'first_name': firstName,
+        if (lastName != null)
+          'last_name': lastName,
+      }),
     );
 
     final data = jsonDecode(response.body);

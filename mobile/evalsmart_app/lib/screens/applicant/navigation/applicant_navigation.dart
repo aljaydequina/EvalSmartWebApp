@@ -931,13 +931,15 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       onRefresh: _refreshMobileDashboard,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(isCompact ? 18 : 20),
+        padding: isCompact
+            ? const EdgeInsets.fromLTRB(18, 18, 18, 28)
+            : PortalHeader.pagePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: double.infinity,
-              height: 124,
+              height: PortalHeader.height,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: AppColors.adminPrimary,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:evalsmart_app/screens/admin/admin_design.dart';
+import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/services/student_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 
@@ -12,13 +14,13 @@ part 'navigation/student_navigation.dart';
 part 'results/student_results.dart';
 part 'exams/student_exams.dart';
 
-const Color _studentPrimary = Color(0xFF7A0019);
-const Color _studentPrimaryDark = Color(0xFF5E0014);
-const Color _studentSoft = Color(0xFFF8E8EC);
-const Color _studentBackground = Color(0xFFF7F8FA);
-const Color _studentBorder = Color(0xFFE5E7EB);
-const Color _studentTextDark = Color(0xFF1F2937);
-const Color _studentTextMuted = Color(0xFF667085);
+const Color _studentPrimary = AppColors.primaryStart;
+const Color _studentPrimaryDark = AppColors.primaryEnd;
+const Color _studentSoft = AppColors.primarySoft;
+const Color _studentBackground = AppColors.background;
+const Color _studentBorder = AppColors.border;
+const Color _studentTextDark = AppColors.textDark;
+const Color _studentTextMuted = AppColors.textGray;
 
 class StudentDashboard extends StatefulWidget {
   final String username;

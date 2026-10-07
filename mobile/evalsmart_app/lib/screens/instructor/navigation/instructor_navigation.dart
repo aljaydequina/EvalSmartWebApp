@@ -886,119 +886,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   }
 
   Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Account',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: AppColors.adminText,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Instructor profile and session controls.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: AppColors.adminTextMuted,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.adminBorder),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                    color: AppColors.adminPrimarySoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_outline_rounded,
-                    color: AppColors.adminPrimary,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.adminText,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      const Text(
-                        'Instructor',
-                        style: TextStyle(
-                          color: AppColors.adminTextMuted,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _confirmLogout,
-              borderRadius: BorderRadius.circular(14),
-              child: Ink(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.adminBorder),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.logout_rounded, color: AppColors.adminDanger),
-                    SizedBox(width: 11),
-                    Expanded(
-                      child: Text(
-                        'Log Out',
-                        style: TextStyle(
-                          color: AppColors.adminText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.adminTextMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _buildSettings(compact: true);
   }
 
   Widget _buildMobileBottomNavigation() {
@@ -1260,7 +1148,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     return Container(
       width: 250,
       decoration: const BoxDecoration(
-        color: Color(0xFF7A0019),
+        color: AdminColors.navigationPrimary,
         borderRadius: BorderRadius.only(
           topRight: Radius.circular(32),
           bottomRight: Radius.circular(32),
@@ -1282,14 +1170,14 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: AdminColors.adminSurface,
                       borderRadius: BorderRadius.circular(
                         12,
                       ),
                     ),
                     child: const Icon(
                       Icons.school_rounded,
-                      color: Colors.white,
+                      color: AdminColors.adminPrimary,
                       size: 24,
                     ),
                   ),
@@ -1304,7 +1192,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         Text(
                           'EvalSmart',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AdminColors.adminText,
                             fontSize: 19,
                             fontWeight:
                                 FontWeight.w800,
@@ -1316,7 +1204,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         Text(
                           'Instructor Portal',
                           style: TextStyle(
-                            color: Color(0xFFEDC8D0),
+                            color: AdminColors.adminTextMuted,
                             fontSize: 10.5,
                           ),
                         ),
@@ -1360,9 +1248,9 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.10),
+                color: AdminColors.adminText.withValues(alpha: 0.10),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: AdminColors.adminText.withValues(alpha: 0.12),
                 ),
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -1372,12 +1260,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: AdminColors.adminPrimarySoft,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.person_outline_rounded,
-                      color: Colors.white,
+                      color: AdminColors.adminPrimary,
                       size: 20,
                     ),
                   ),
@@ -1391,7 +1279,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AdminColors.adminText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1400,7 +1288,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         Text(
                           'Instructor',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.68),
+                            color: AdminColors.adminText.withValues(alpha: 0.68),
                             fontSize: 10.5,
                           ),
                         ),
@@ -1420,15 +1308,15 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                   children: [
                     Icon(
                       Icons.logout_rounded,
-                      color: Colors.white,
-                      size: 20,
+                      color: AdminColors.adminText,
+                      size: 19,
                     ),
                     SizedBox(width: 10),
                     Text(
                       'Logout',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
+                        color: AdminColors.adminText,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1543,7 +1431,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         tween: ColorTween(
                           end: isSelected
                               ? AppColors.adminPrimary
-                              : Colors.white.withValues(alpha: 0.88),
+                              : AdminColors.adminText.withValues(alpha: 0.78),
                         ),
                         duration: const Duration(milliseconds: 220),
                         builder: (context, color, _) {
@@ -1562,7 +1450,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                                 : FontWeight.w600,
                             color: isSelected
                                 ? AppColors.adminPrimary
-                                : Colors.white.withValues(alpha: 0.88),
+                                : AdminColors.adminText.withValues(alpha: 0.78),
                           ),
                           child: Text(label),
                         ),
@@ -1583,95 +1471,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String subtitle,
     Widget? trailing,
   }) {
-    return Container(
-      width: double.infinity,
-      height: 124,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.20,
-              child: Image.asset(
-                'assets/images/enverga_login_background.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.adminPrimary,
-                    AppColors.adminPrimary.withValues(alpha: 0.88),
-                    Colors.transparent,
-                  ],
-                  stops: const [0, 0.48, 1],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'INSTRUCTOR PORTAL',
-                        style: TextStyle(
-                          color: Color(0xFFEDC8D0),
-                          fontSize: 10.5,
-                          letterSpacing: 0.7,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 18),
-                  trailing,
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+    return AdminPageHeading(
+      title: title,
+      subtitle: subtitle,
+      actions: trailing == null
+          ? const []
+          : [trailing],
     );
   }
 
@@ -1680,18 +1485,13 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   // =========================================================
 
   Widget _buildDashboard() {
-    const primaryMaroon = Color(0xFF7A0019);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const background = Color(0xFFF7F8FA);
-
     return Container(
-      color: background,
+      color: AdminColors.adminBackground,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          34,
-          26,
-          34,
+          24,
+          22,
+          24,
           40,
         ),
         child: Align(
@@ -1705,164 +1505,51 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               crossAxisAlignment:
                   CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: double.infinity,
-                  height: 124,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: primaryMaroon,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: Opacity(
-                          opacity: 0.20,
-                          child: Image.asset(
-                            'assets/images/enverga_login_background.png',
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerRight,
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                primaryMaroon,
-                                primaryMaroon.withValues(alpha: 0.88),
-                                Colors.transparent,
-                              ],
-                              stops: const [0, 0.48, 1],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 17,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'INSTRUCTOR PORTAL',
-                                    style: TextStyle(
-                                      color: Color(0xFFEDC8D0),
-                                      fontSize: 10.5,
-                                      letterSpacing: 0.7,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Welcome back, ${widget.username}!',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 28,
-                                      height: 1.05,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  const Text(
-                                    'Manage your subjects, students, and assessments in one place.',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11.5,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
+                AdminPageHeading(
+                  title: 'Dashboard',
+                  subtitle:
+                      'Welcome back, ${widget.username}. Manage your subjects, students, schedules, and assessments here.',
+                  actions: [
+                    OutlinedButton.icon(
+                      onPressed: _isRefreshingSubjects
+                          ? null
+                          : () {
+                              _loadSubjects();
+                            },
+                      icon: _isRefreshingSubjects
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
                               ),
+                            )
+                          : const Icon(
+                              Icons.refresh_rounded,
+                              size: 17,
                             ),
-                            const SizedBox(width: 18),
-                            OutlinedButton.icon(
-                              onPressed: _isRefreshingSubjects
-                                  ? null
-                                  : () {
-                                      _loadSubjects();
-                                    },
-                              icon: _isRefreshingSubjects
-                                  ? const SizedBox(
-                                      width: 15,
-                                      height: 15,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.refresh_rounded,
-                                      size: 17,
-                                    ),
-                              label: const Text('Refresh'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.45),
-                                ),
-                                backgroundColor:
-                                    Colors.white.withValues(alpha: 0.10),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 11,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                      label: const Text('Refresh'),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(
-                  height: 16,
+                  height: 26,
                 ),
 
-                Row(
+                AdminMetricGrid(
                   children: [
-                    Expanded(
-                      child:
-                          _desktopMetricCard(
-                        title: 'My Subjects',
-                        value:
-                            '${_subjects.length}',
-                        subtitle:
-                            'Subjects you currently manage',
-                        icon: Icons
-                            .menu_book_rounded,
-                      ),
+                    AdminMetricCard(
+                      title: 'My Subjects',
+                      value: '${_subjects.length}',
+                      detail: 'Subjects you currently manage',
+                      icon: Icons.menu_book_rounded,
                     ),
-                    const SizedBox(
-                      width: 16,
-                    ),
-                    Expanded(
-                      child:
-                          _desktopMetricCard(
-                        title:
-                            'Enrolled Students',
-                        value:
-                            '${_totalStudents()}',
-                        subtitle:
-                            'Students across your subjects',
-                        icon: Icons
-                            .groups_2_rounded,
-                      ),
+                    AdminMetricCard(
+                      title: 'Enrolled Students',
+                      value: '${_totalStudents()}',
+                      detail: 'Students across your subjects',
+                      icon: Icons.groups_2_rounded,
                     ),
                   ],
                 ),
@@ -1933,11 +1620,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String subtitle,
     required IconData icon,
   }) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryMaroon = AdminColors.adminPrimary;
+    const softMaroon = AdminColors.adminPrimarySoft;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     return Container(
       constraints: const BoxConstraints(
@@ -1947,7 +1634,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         20,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           14,
@@ -2291,13 +1978,13 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
 
   Widget _desktopWeeklyTimetable() {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AdminColors.adminPrimary;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final days =
         _dashboardVisibleDays();
@@ -2308,7 +1995,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         20,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           14,
@@ -2326,9 +2013,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 height: 38,
                 decoration:
                     BoxDecoration(
-                  color: const Color(
-                    0xFFF8E8EC,
-                  ),
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius:
                       BorderRadius.circular(
                     10,
@@ -2491,17 +2176,13 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             8,
           ),
           border: Border.all(
-            color: const Color(
-              0xFFE5E7EB,
-            ),
+            color: AdminColors.adminBorder,
           ),
         ),
         child: Icon(
           icon,
           size: 18,
-          color: const Color(
-            0xFF667085,
-          ),
+          color: AdminColors.adminTextMuted,
         ),
       ),
     );
@@ -2515,7 +2196,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     }) day,
   ) {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AdminColors.adminPrimary;
 
     final now =
         DateTime.now();
@@ -2537,9 +2218,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
       ),
       decoration: BoxDecoration(
         color: isToday
-            ? const Color(
-                0xFFF8E8EC,
-              )
+            ? AdminColors.adminPrimarySoft
             : const Color(
                 0xFFF8F9FB,
               ),
@@ -2571,9 +2250,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             style: TextStyle(
               color: isToday
                   ? primaryMaroon
-                  : const Color(
-                      0xFF667085,
-                    ),
+                  : AdminColors.adminTextMuted,
               fontSize: 9,
               fontWeight:
                   isToday
@@ -2626,9 +2303,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                   style:
                       const TextStyle(
                     color:
-                        Color(
-                      0xFF667085,
-                    ),
+                        AdminColors.adminTextMuted,
                     fontSize: 9,
                   ),
                 ),
@@ -2868,7 +2543,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     Map<String, dynamic> subject,
   ) {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AdminColors.adminPrimary;
 
     final code =
         subject['code']
@@ -2909,9 +2584,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             if (compact) {
               return Container(
                 decoration: BoxDecoration(
-                  color: const Color(
-                    0xFFF8E8EC,
-                  ),
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius:
                       BorderRadius.circular(
                     7,
@@ -2990,9 +2663,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 7,
               ),
               decoration: BoxDecoration(
-                color: const Color(
-                  0xFFF8E8EC,
-                ),
+                color: AdminColors.adminPrimarySoft,
                 borderRadius:
                     BorderRadius.circular(
                   7,
@@ -3060,9 +2731,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                           style:
                               const TextStyle(
                             color:
-                                Color(
-                              0xFF1F2937,
-                            ),
+                                AdminColors.adminText,
                             fontSize: 10,
                             height: 1,
                             fontWeight:
@@ -3084,9 +2753,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                             style:
                                 const TextStyle(
                               color:
-                                  Color(
-                                0xFF667085,
-                              ),
+                                  AdminColors.adminTextMuted,
                               fontSize: 8,
                               height: 1,
                             ),
@@ -3378,13 +3045,13 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
 
   Widget _desktopUpcomingActivities() {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AdminColors.adminPrimary;
     const darkText =
-        Color(0xFF1F2937);
+        AdminColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AdminColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AdminColors.adminBorder;
 
     final upcoming =
         _dashboardUpcomingTests();
@@ -3395,7 +3062,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         20,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           14,
@@ -3415,9 +3082,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 height: 38,
                 decoration:
                     BoxDecoration(
-                  color: const Color(
-                    0xFFF8E8EC,
-                  ),
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius:
                       BorderRadius.circular(
                     10,
@@ -3597,7 +3262,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     Map<String, dynamic> test,
   ) {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AdminColors.adminPrimary;
 
     final title =
         test['title']
@@ -3654,9 +3319,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
               11,
             ),
             border: Border.all(
-              color: const Color(
-                0xFFE5E7EB,
-              ),
+              color: AdminColors.adminBorder,
             ),
           ),
           child: Row(
@@ -3668,9 +3331,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                 height: 38,
                 decoration:
                     BoxDecoration(
-                  color: const Color(
-                    0xFFF8E8EC,
-                  ),
+                  color: AdminColors.adminPrimarySoft,
                   borderRadius:
                       BorderRadius.circular(
                     9,
@@ -3707,9 +3368,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                             style:
                                 const TextStyle(
                               color:
-                                  Color(
-                                0xFF1F2937,
-                              ),
+                                  AdminColors.adminText,
                               fontSize: 14,
                               fontWeight:
                                   FontWeight
@@ -3730,9 +3389,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                           decoration:
                               BoxDecoration(
                             color:
-                                const Color(
-                              0xFFF8E8EC,
-                            ),
+                                AdminColors.adminPrimarySoft,
                             borderRadius:
                                 BorderRadius
                                     .circular(
@@ -3764,9 +3421,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         style:
                             const TextStyle(
                           color:
-                              Color(
-                            0xFF667085,
-                          ),
+                              AdminColors.adminTextMuted,
                           fontSize: 10,
                           fontWeight:
                               FontWeight
@@ -3816,9 +3471,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         Icon(
           icon,
           size: 13,
-          color: const Color(
-            0xFF667085,
-          ),
+          color: AdminColors.adminTextMuted,
         ),
         const SizedBox(
           width: 5,
@@ -3826,9 +3479,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         Text(
           text,
           style: const TextStyle(
-            color: Color(
-              0xFF667085,
-            ),
+            color: AdminColors.adminTextMuted,
             fontSize: 9,
           ),
         ),
@@ -3838,10 +3489,10 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
 
 
   Widget _desktopSubjectSection() {
-    const primaryMaroon = Color(0xFF7A0019);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryMaroon = AdminColors.adminPrimary;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     return Container(
       width: double.infinity,
@@ -3849,7 +3500,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         22,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AdminColors.adminSurface,
         borderRadius:
             BorderRadius.circular(
           14,
@@ -4019,11 +3670,11 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   Widget _desktopSubjectCard(
     Map<String, dynamic> subject,
   ) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryMaroon = AdminColors.adminPrimary;
+    const softMaroon = AdminColors.adminPrimarySoft;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
+    const border = AdminColors.adminBorder;
 
     final code =
         subject['code']?.toString() ??
@@ -4048,7 +3699,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         0;
 
     return Material(
-      color: Colors.white,
+      color: AdminColors.adminSurface,
       borderRadius:
           BorderRadius.circular(
         12,
@@ -4231,7 +3882,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     IconData icon,
     String text,
   ) {
-    const mutedText = Color(0xFF667085);
+    const mutedText = AdminColors.adminTextMuted;
 
     return Row(
       mainAxisSize:
@@ -4265,10 +3916,10 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String buttonLabel,
     required VoidCallback onPressed,
   }) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
+    const primaryMaroon = AdminColors.adminPrimary;
+    const softMaroon = AdminColors.adminPrimarySoft;
+    const darkText = AdminColors.adminText;
+    const mutedText = AdminColors.adminTextMuted;
 
     return Container(
       width: double.infinity,
@@ -4396,7 +4047,7 @@ class _InstructorSidebarConcaveCornerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF7A0019)
+      ..color = AdminColors.navigationPrimary
       ..style = PaintingStyle.fill;
 
     final path = Path();
