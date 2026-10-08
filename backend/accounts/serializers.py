@@ -1,4 +1,8 @@
+from django.urls import reverse
+
 from rest_framework import serializers
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from .models import (
     User,
@@ -84,8 +88,24 @@ class ApplicantProfileSerializer(
 # REGISTER
 # =========================================================
 
+class _PasswordPolicyMixin:
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        password = attrs.get('password')
+        if password is not None:
+            identity = {field: attrs[field] for field in
+                        ('username', 'first_name', 'last_name', 'email') if field in attrs}
+            if not identity.get('username') and identity.get('email'):
+                identity['username'] = identity['email'].split('@')[0]
+            try:
+                validate_password(password, User(**identity))
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'password': exc.messages})
+        return attrs
+
+
 class UserRegisterSerializer(
-    serializers.ModelSerializer
+    _PasswordPolicyMixin, serializers.ModelSerializer
 ):
     middle_name = serializers.CharField(
         write_only=True,
@@ -522,7 +542,7 @@ class ActivityLogSerializer(
 # =========================================================
 
 class AdminUserCreateSerializer(
-    serializers.ModelSerializer
+    _PasswordPolicyMixin, serializers.ModelSerializer
 ):
     class Meta:
         model = User
@@ -572,6 +592,7 @@ class AdminUserCreateSerializer(
         self,
         attrs
     ):
+        attrs = super().validate(attrs)
         role = attrs.get(
             'role'
         )
@@ -886,6 +907,16 @@ class AdmissionRequirementSerializer(
 class ApplicantRequirementSubmissionSerializer(
     serializers.ModelSerializer
 ):
+    file = serializers.SerializerMethodField()
+    file_name = serializers.SerializerMethodField()
+
+    def get_file(self, obj):
+        # The client must authenticate here before obtaining a download ticket.
+        return reverse('requirement-document-link', args=[obj.pk]) if obj.file else None
+
+    def get_file_name(self, obj):
+        return obj.file.name.rsplit('/', 1)[-1] if obj.file else ''
+
     requirement_name = serializers.CharField(
         source='requirement.name',
         read_only=True
@@ -899,6 +930,7 @@ class ApplicantRequirementSubmissionSerializer(
             'requirement',
             'requirement_name',
             'file',
+            'file_name',
             'review_status',
             'remarks',
             'submitted_at',

@@ -18,8 +18,10 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from accounts.document_views import deny_public_requirements, serve_public_media
 
 urlpatterns = [
+    path('media/admission_requirements/<path:path>', deny_public_requirements),
     path('admin/', admin.site.urls),
     path('api/accounts/', include('accounts.urls')),
     path('api/exams/', include('exams.urls')),
@@ -29,5 +31,6 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(
         settings.MEDIA_URL,
+        view=serve_public_media,
         document_root=settings.MEDIA_ROOT,
     )

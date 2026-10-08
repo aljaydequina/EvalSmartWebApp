@@ -1,3 +1,5 @@
+from .document_views import RequirementDocumentLinkView, RequirementDocumentDownloadView
+
 from django.urls import path
 
 from rest_framework_simplejwt.views import (
@@ -50,6 +52,10 @@ from .views import (
 
 
 urlpatterns = [
+    path('requirements/<int:pk>/document-link/', RequirementDocumentLinkView.as_view(),
+         name='requirement-document-link'),
+    path('requirements/<int:pk>/download/<str:ticket>/', RequirementDocumentDownloadView.as_view(),
+         name='requirement-document-download'),
     # ==========================================
     # AUTH
     # ==========================================

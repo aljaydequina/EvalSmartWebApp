@@ -1,6 +1,6 @@
 from io import BytesIO
 
-from accounts.permissions import IsOSASOrAdmin, IsApplicant, IsDepartmentHead
+from accounts.permissions import IsOSASOrAdmin, IsApplicant, IsDepartmentHead, IsInstructor
 
 from django.db import models
 from django.db.models import Count
@@ -4423,7 +4423,7 @@ def _assign_academic_section_questions(section, questions):
 
 class AcademicTestSectionListCreateView(generics.ListCreateAPIView):
     serializer_class = AcademicTestSectionSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsInstructor]
 
     def get_queryset(self):
         return (
@@ -4467,7 +4467,7 @@ class AcademicTestSectionListCreateView(generics.ListCreateAPIView):
 
 class AcademicTestSectionDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = AcademicTestSectionSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsInstructor]
 
     def get_queryset(self):
         return (
@@ -4506,7 +4506,7 @@ class AcademicTestSectionDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class AssignAcademicQuestionsToSectionView(APIView):
     """Backward-compatible endpoint; the new UI assigns during add/edit."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsInstructor]
 
     def post(self, request, section_id):
         try:
@@ -6367,6 +6367,12 @@ class AcademicResultListCreateView(
         permissions.IsAuthenticated,
     ]
 
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if (request.method not in permissions.SAFE_METHODS
+                and request.user.role != User.Role.INSTRUCTOR):
+            raise PermissionDenied('Only the assigned instructor can change academic results.')
+
     def get_queryset(self):
         user = (
             self.request.user
@@ -6457,14 +6463,14 @@ class AcademicResultListCreateView(
             user.role
             != User.Role.INSTRUCTOR
         ):
-            from rest_framework.exceptions import (
-                PermissionDenied,
-            )
-
             raise PermissionDenied(
                 'Only instructors can '
                 'create academic results.'
             )
+
+        test = serializer.validated_data['test']
+        if test.subject.instructor_id != user.pk:
+            raise PermissionDenied('You can only save results for your own subjects.')
 
         serializer.save()
 
@@ -6485,6 +6491,18 @@ class AcademicResultDetailView(
         if self.request.user.role == User.Role.INSTRUCTOR:
             return AcademicResultDetailSerializer
         return AcademicResultSerializer
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if (request.method not in permissions.SAFE_METHODS
+                and request.user.role != User.Role.INSTRUCTOR):
+            raise PermissionDenied('Only the assigned instructor can change academic results.')
+
+    def perform_update(self, serializer):
+        test = serializer.validated_data.get('test', serializer.instance.test)
+        if test.subject.instructor_id != self.request.user.pk:
+            raise PermissionDenied('You can only save results for your own subjects.')
+        serializer.save()
 
     def get_queryset(self):
         user = (

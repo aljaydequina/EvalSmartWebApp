@@ -246,6 +246,8 @@ class _LoginScreenState
           error.contains('401')) {
         message =
             'Invalid username or password.';
+      } else if (error.contains('too many sign-in attempts.')) {
+        message = e.toString().replaceFirst('Exception: ', '');
       } else if (
           error.contains(
               'failed to fetch') ||

@@ -7,11 +7,14 @@ from rest_framework import (
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from .throttles import LoginIPThrottle, LoginAccountThrottle
 
 from django.utils import timezone
 from django.db import transaction
 from django.conf import settings
 from django.core.mail import send_mail
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 import secrets
 import string
@@ -346,11 +349,19 @@ class AdminUserDetailView(
 # INSTRUCTORS
 # =========================================================
 
+class _DirectoryUserSerializer(UserSerializer):
+    # Directory lists do not need birth dates, addresses or guardian details.
+    class Meta(UserSerializer.Meta):
+        fields = [field for field in UserSerializer.Meta.fields
+                  if field != 'applicant_profile']
+        read_only_fields = fields
+
+
 class InstructorListView(
     generics.ListAPIView
 ):
     serializer_class = (
-        UserSerializer
+        _DirectoryUserSerializer
     )
 
     permission_classes = [
@@ -358,6 +369,10 @@ class InstructorListView(
     ]
 
     def get_queryset(self):
+        if self.request.user.role not in (
+            User.Role.ADMIN, User.Role.DEPT_HEAD, User.Role.INSTRUCTOR,
+        ):
+            raise PermissionDenied('You cannot access this directory.')
         logged_user = (
             self.request.user
         )
@@ -372,6 +387,9 @@ class InstructorListView(
                 is_active=True,
             )
         )
+
+        if logged_user.role == User.Role.INSTRUCTOR:
+            queryset = queryset.filter(pk=logged_user.pk)
 
         # Department Head:
         # same-department instructors only
@@ -408,7 +426,7 @@ class StudentListView(
     generics.ListAPIView
 ):
     serializer_class = (
-        UserSerializer
+        _DirectoryUserSerializer
     )
 
     permission_classes = [
@@ -416,6 +434,10 @@ class StudentListView(
     ]
 
     def get_queryset(self):
+        if self.request.user.role not in (
+            User.Role.ADMIN, User.Role.DEPT_HEAD, User.Role.INSTRUCTOR,
+        ):
+            raise PermissionDenied('You cannot access this directory.')
         logged_user = (
             self.request.user
         )
@@ -430,6 +452,11 @@ class StudentListView(
                 is_active=True,
             )
         )
+
+        if logged_user.role == User.Role.INSTRUCTOR:
+            queryset = queryset.filter(
+                subject_enrollments__subject__instructor=logged_user,
+            ).distinct()
 
         # Department Head:
         # same-department students only
@@ -464,13 +491,15 @@ class StudentListView(
 class ApplicantListView(
     generics.ListAPIView
 ):
-    serializer_class = UserSerializer
+    serializer_class = _DirectoryUserSerializer
 
     permission_classes = [
         permissions.IsAuthenticated
     ]
 
     def get_queryset(self):
+        if self.request.user.role not in (User.Role.ADMIN, User.Role.OSAS):
+            raise PermissionDenied('Only admission staff can list applicants.')
         return (
             User.objects
             .filter(
@@ -1023,6 +1052,8 @@ class CustomTokenObtainPairSerializer(
 class CustomTokenObtainPairView(
     TokenObtainPairView
 ):
+    throttle_classes = [LoginIPThrottle, LoginAccountThrottle]
+
     serializer_class = (
         CustomTokenObtainPairSerializer
     )
@@ -1055,6 +1086,19 @@ class ProfileView(APIView):
         self,
         request
     ):
+        allowed_fields = {
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+        }
+
+        if set(request.data) - allowed_fields:
+            return Response(
+                {'error': 'This field cannot be changed through your profile.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         serializer = (
             UserSerializer(
                 request.user,
@@ -1159,6 +1203,12 @@ class ChangePasswordView(APIView):
             )
         )
 
+        if not isinstance(current_password, str) or not isinstance(new_password, str):
+            return Response(
+                {'error': 'Passwords must be text.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         if not (
             request.user
             .check_password(
@@ -1177,18 +1227,12 @@ class ChangePasswordView(APIView):
                 ),
             )
 
-        if len(new_password) < 8:
+        try:
+            validate_password(new_password, request.user)
+        except DjangoValidationError as exc:
             return Response(
-                {
-                    'error':
-                        'New password must '
-                        'be at least '
-                        '8 characters.'
-                },
-                status=(
-                    status
-                    .HTTP_400_BAD_REQUEST
-                ),
+                {'error': ' '.join(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         request.user.set_password(

@@ -1977,6 +1977,21 @@ class AcademicQuestionSerializer(
         self,
         attrs,
     ):
+        # A question belongs to its original test. Moving it through an
+        # edit could inject content into another instructor's examination.
+        test = attrs.get('test', getattr(self.instance, 'test', None))
+        if self.instance is not None and test.pk != self.instance.test_id:
+            raise serializers.ValidationError({
+                'test': 'An existing question cannot be moved to another test.',
+            })
+
+        # Check the effective section on both creates and partial updates.
+        section = attrs.get('section', getattr(self.instance, 'section', None))
+        if section is not None and (test is None or section.test_id != test.pk):
+            raise serializers.ValidationError({
+                'section': "The section must belong to this question's test.",
+            })
+
         question_text = attrs.get(
             'question_text',
             getattr(

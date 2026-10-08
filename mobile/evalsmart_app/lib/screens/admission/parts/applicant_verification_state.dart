@@ -67,6 +67,9 @@ class _ApplicantVerificationScreenState
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final isMobile = MediaQuery.of(context).size.width < 700;
+            void updateDialog(VoidCallback update) {
+              if (context.mounted) setDialogState(update);
+            }
 
             return Dialog(
               backgroundColor: Colors.transparent,
@@ -201,7 +204,7 @@ class _ApplicantVerificationScreenState
                             const SizedBox(height: 14),
                             _buildRequirementsList(
                               application,
-                              setDialogState,
+                              updateDialog,
                             ),
                           ],
                         ),
@@ -230,7 +233,7 @@ class _ApplicantVerificationScreenState
                                     : () {
                                         _showIncompleteDialog(
                                           application,
-                                          setDialogState,
+                                          updateDialog,
                                         );
                                       },
                             style: OutlinedButton.styleFrom(
@@ -262,7 +265,7 @@ class _ApplicantVerificationScreenState
                                         _verifyApplication(
                                           application,
                                           dialogContext,
-                                          setDialogState,
+                                          updateDialog,
                                         );
                                       },
                             style: ElevatedButton.styleFrom(
@@ -299,7 +302,7 @@ class _ApplicantVerificationScreenState
                                       : () {
                                           _showIncompleteDialog(
                                             application,
-                                            setDialogState,
+                                            updateDialog,
                                           );
                                         },
                                   style: OutlinedButton.styleFrom(
@@ -325,7 +328,7 @@ class _ApplicantVerificationScreenState
                                           _verifyApplication(
                                             application,
                                             dialogContext,
-                                            setDialogState,
+                                            updateDialog,
                                           );
                                         },
                                   style: ElevatedButton.styleFrom(
@@ -501,8 +504,8 @@ class _ApplicantVerificationScreenState
 
     return Column(
       children: requirements.map<Widget>((item) {
-        final requirement =
-            Map<String, dynamic>.from(item);
+        // cast() keeps a view of the list entry so saved reviews remain visible.
+        final requirement = (item as Map).cast<String, dynamic>();
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -685,24 +688,43 @@ class _ApplicantVerificationScreenState
   }
 
   Future<void> _openRequirementDocument(String fileUrl) async {
-    String finalUrl = fileUrl;
-
-    if (!fileUrl.startsWith('http')) {
-      final accountBase = AuthService.baseUrl;
-      final serverBase = accountBase.replaceAll('/api/accounts', '');
-      finalUrl = '$serverBase$fileUrl';
-    }
-
-    final uri = Uri.parse(finalUrl);
-    final opened = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
-
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open the document.')),
+    try {
+      final uri = await AuthService.getRequirementDownloadUrl(widget.token, fileUrl);
+      if (!mounted) return;
+      // A button click after fetching the link lets browsers open the viewer.
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Document ready'),
+          content: const Text('Open the document within 60 seconds. After that, request a new link.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                try {
+                  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  if (!opened) throw Exception('Unable to open document.');
+                } catch (_) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Unable to open the document. Please try again.'),
+                  ));
+                }
+              },
+              child: const Text('Open document'),
+            ),
+          ],
+        ),
       );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Unable to access this document. Please retry or sign in again if your session expired.'),
+      ));
     }
   }
 
@@ -1051,6 +1073,7 @@ class _ApplicantVerificationScreenState
         setState(() {
           _processingApplicationId = null;
         });
+        setDialogState(() {});
       }
     }
   }
@@ -1220,6 +1243,7 @@ class _ApplicantVerificationScreenState
         setState(() {
           _processingApplicationId = null;
         });
+        parentSetState(() {});
       }
 
       remarksController.dispose();

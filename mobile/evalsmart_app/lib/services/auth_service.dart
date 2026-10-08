@@ -7,6 +7,28 @@ import 'package:evalsmart_app/config/api.dart';
 class AuthService {
   static String get baseUrl => ApiConfig.baseUrl;
 
+  static Future<Uri> getRequirementDownloadUrl(String token, String linkPath) async {
+    final base = Uri.parse(baseUrl);
+    final endpoint = base.resolve(linkPath);
+    if (endpoint.origin != base.origin ||
+        !RegExp(r'^/api/accounts/requirements/\d+/document-link/$').hasMatch(endpoint.path)) {
+      throw Exception('Invalid document link.');
+    }
+    final response = await http.post(
+      endpoint,
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('Unable to access this document.');
+    }
+    final download = Uri.parse(jsonDecode(response.body)['url'] as String);
+    if (download.origin != base.origin ||
+        !download.path.startsWith(endpoint.path.replaceFirst('document-link/', 'download/'))) {
+      throw Exception('Invalid download address.');
+    }
+    return download;
+  }
+
   // =========================================================
   // LOGIN
   // =========================================================
@@ -26,6 +48,11 @@ class AuthService {
         return jsonDecode(response.body);
       }
 
+      if (response.statusCode == 429) {
+        final seconds = int.tryParse(response.headers['retry-after'] ?? '') ?? 60;
+        throw Exception('Too many sign-in attempts. Please wait $seconds seconds and try again.');
+      }
+
       if (response.statusCode == 401) {
         throw Exception('Invalid username or password.');
       }
@@ -42,6 +69,10 @@ class AuthService {
       );
     } catch (e) {
       final message = e.toString();
+
+      if (message.contains('Too many sign-in attempts.')) {
+        rethrow;
+      }
 
       if (message.contains('Invalid username or password.')) {
         throw Exception('Invalid username or password.');

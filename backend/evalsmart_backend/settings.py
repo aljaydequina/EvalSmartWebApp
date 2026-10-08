@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from datetime import timedelta
 from pathlib import Path
 #na dagdag
-from decouple import config
+from decouple import config, Csv
 import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -74,11 +74,23 @@ REST_FRAMEWORK = {
     ),
 
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.AllowAny',
+        'rest_framework.permissions.IsAuthenticated',
     ),
 }
 
-CORS_ALLOW_ALL_ORIGINS = True
+# API permissions enforce access for every client. CORS additionally limits
+# which browser origins may read API responses; it is not authentication.
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='', cast=Csv())
+
+# The existing local Flutter setup uses variable development ports. Permit
+# loopback and the already configured development LAN/emulator hosts only.
+# Native Android/iOS requests do not use browser CORS checks.
+# Production (DEBUG=False) requires explicit origins in CORS_ALLOWED_ORIGINS.
+CORS_ALLOWED_ORIGIN_REGEXES = (
+    [r'\Ahttps?://(?:localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.1\.11)(?::[0-9]{1,5})?\Z']
+    if DEBUG else []
+)
 #
 
 TEMPLATES = [
