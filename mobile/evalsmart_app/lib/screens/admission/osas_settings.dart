@@ -1,3 +1,4 @@
+import 'osas_design.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -428,50 +429,13 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        isMobile ? 16 : 12,
-        16,
-        isMobile ? 24 : 18,
-      ),
+      padding: EdgeInsets.all(isMobile ? 18 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 20,
-              vertical: isMobile ? 16 : 18,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Account Settings',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Manage your profile information, security, and school branding.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: AppColors.border,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const OsasPageHeading(title: 'Account Settings', subtitle: 'Manage your profile, security and school branding.'),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 24),
 
           LayoutBuilder(
             builder: (context, constraints) {
@@ -1221,85 +1185,10 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
     );
   }
 
-  Widget _settingsCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Widget child,
-  }) {
-    final isMobile = MediaQuery.of(context).size.width < 700;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-        border: Border.all(color: AppColors.adminBorder),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(alpha: 0.025),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.adminPrimarySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 18, color: AppColors.adminPrimary),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.adminText,
-                      ),
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.adminTextMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          const Divider(height: 1, color: Color(0xFFEEF0F4)),
-
-          const SizedBox(height: 20),
-
-          child,
-        ],
-      ),
-    );
+  Widget _settingsCard({required String title, required String subtitle,
+    required IconData icon, required Widget child}) {
+    return OsasPanel(title: title, subtitle: subtitle,
+      action: Icon(icon, color: AppColors.adminPrimary, size: 22), child: child);
   }
 
   Widget _infoRow(String label, String value) {

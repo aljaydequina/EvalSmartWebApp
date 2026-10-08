@@ -44,145 +44,17 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 16,
-        isMobile ? 12 : 12,
-        isMobile ? 16 : 16,
-        isMobile ? 20 : 16,
-      ),
+      padding: EdgeInsets.all(isMobile ? 18 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 20,
-              vertical: isMobile ? 16 : 18,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimary,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: isMobile
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Admission Applications',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Create and manage admission application periods.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white70,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _showManageRequirementsDialog,
-                          icon: const Icon(Icons.folder_open_outlined, size: 18),
-                          label: const Text('Manage Requirements'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            side: const BorderSide(color: Colors.white54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _showCreateIntakeDialog,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Create Application'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.adminPrimary,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Admission Applications',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Create and manage admission application periods.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.white70,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _showManageRequirementsDialog,
-                        icon: const Icon(Icons.folder_open_outlined, size: 18),
-                        label: const Text('Manage Requirements'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          side: const BorderSide(color: Colors.white54),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: _showCreateIntakeDialog,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Create Application'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.adminPrimary,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-          const SizedBox(height: 12),
+          OsasPageHeading(title: 'Admission Applications',
+            subtitle: 'Manage application periods and required documents.', actions: [
+              OutlinedButton.icon(onPressed: _showManageRequirementsDialog,
+                icon: const Icon(Icons.folder_open_outlined, size: 18), label: const Text('Requirements')),
+              FilledButton.icon(onPressed: _showCreateIntakeDialog,
+                icon: const Icon(Icons.add, size: 18), label: const Text('Create application'))]),
+          const SizedBox(height: 24),
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -293,18 +165,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
         return Container(
           width: double.infinity,
           padding: EdgeInsets.all(isMobile ? 15 : 18),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-            border: Border.all(color: AppColors.adminBorder),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(alpha: 0.025),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
+          decoration: OsasDesign.panel,
           child: isMobile
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

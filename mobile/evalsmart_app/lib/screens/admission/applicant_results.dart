@@ -1,3 +1,4 @@
+import 'osas_design.dart';
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';

@@ -1283,128 +1283,10 @@ class _ApplicantVerificationScreenState
   // =========================================================
 
   Widget _buildPageHeader(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 16 : 20,
-        vertical: isMobile ? 15 : 17,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.adminPrimary,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.how_to_reg_outlined,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Applicant Verification',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Review submitted admission requirements before applicants proceed to exam scheduling.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: Colors.white70,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _isLoading ? null : _loadApplications,
-                    icon: const Icon(Icons.refresh_rounded, size: 17),
-                    label: const Text('Refresh'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      disabledForegroundColor: Colors.white54,
-                      side: const BorderSide(color: Colors.white38),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.how_to_reg_outlined,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 13),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Applicant Verification',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Review submitted admission requirements before applicants proceed to exam scheduling.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _isLoading ? null : _loadApplications,
-                  icon: const Icon(Icons.refresh_rounded, size: 17),
-                  label: const Text('Refresh'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white54,
-                    side: const BorderSide(color: Colors.white38),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
+    return OsasPageHeading(title: 'Applicant Verification',
+      subtitle: 'Review requirements before applicants proceed to exam scheduling.', actions: [
+        OutlinedButton.icon(onPressed: _isLoading ? null : _loadApplications,
+          icon: const Icon(Icons.refresh, size: 18), label: const Text('Refresh'))]);
   }
 
   @override
@@ -1414,17 +1296,12 @@ class _ApplicantVerificationScreenState
     return Container(
       color: AppColors.adminBackground,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          isMobile ? 16 : 12,
-          16,
-          isMobile ? 20 : 18,
-        ),
+        padding: EdgeInsets.all(isMobile ? 18 : 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildPageHeader(isMobile),
-            const SizedBox(height: 12),
+            const SizedBox(height: 24),
             Expanded(
               child: _buildBody(),
             ),
@@ -1580,18 +1457,7 @@ class _ApplicantVerificationScreenState
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.adminBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(alpha: 0.025),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: OsasDesign.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -1,3 +1,4 @@
+import 'osas_design.dart';
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -1022,7 +1023,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
   @override
   Widget build(BuildContext context) {
     final isMobile =
-        MediaQuery.of(context).size.width < 850;
+        MediaQuery.of(context).size.width < 1200;
 
     if (_isLoading) {
       return const Center(
@@ -1038,18 +1039,13 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
       child: SingleChildScrollView(
         physics:
             const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          isMobile ? 16 : 16,
-          isMobile ? 16 : 12,
-          isMobile ? 16 : 16,
-          isMobile ? 24 : 18,
-        ),
+        padding: EdgeInsets.all(isMobile ? 18 : 28),
         child: Column(
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
             _buildHeader(isMobile),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
             if (isMobile) ...[
               _buildProgramsPanel(),
               const SizedBox(height: 18),
@@ -1077,152 +1073,15 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
   }
 
   Widget _buildHeader(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.adminPrimary,
-            AppColors.adminPrimaryDark,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -28,
-            top: -48,
-            child: Container(
-              width: 145,
-              height: 145,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.055),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 20,
-              vertical: isMobile ? 16 : 18,
-            ),
-            child: isMobile
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Admission Programs',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Manage admission programs and their exam qualification requirements.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.35,
-                          color: Colors.white.withValues(alpha: 0.82),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            _showProgramDialog();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.adminPrimary,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Add Program'),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Admission Programs',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'Manage admission programs and their exam qualification requirements.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.35,
-                                color: Colors.white.withValues(alpha: 0.82),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          _showProgramDialog();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.adminPrimary,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add Program'),
-                      ),
-                    ],
-                  ),
-          ),
-        ],
-      ),
-    );
+    return OsasPageHeading(title: 'Admission Programs',
+      subtitle: 'Manage programs and their qualification requirements.', actions: [
+        FilledButton.icon(onPressed: () => _showProgramDialog(),
+          icon: const Icon(Icons.add, size: 18), label: const Text('Add program'))]);
   }
 
   Widget _buildProgramsPanel() {
     return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-        border: Border.all(
-          color: AppColors.adminBorder,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(alpha: 0.025),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      decoration: OsasDesign.panel,
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,
@@ -1491,20 +1350,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
     final program = _selectedProgram();
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-        border: Border.all(
-          color: AppColors.adminBorder,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(alpha: 0.025),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      decoration: OsasDesign.panel,
       child: Column(
         crossAxisAlignment:
             CrossAxisAlignment.start,

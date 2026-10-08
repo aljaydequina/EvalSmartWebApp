@@ -121,132 +121,35 @@ class _ApplicantResultsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 700;
+    return LayoutBuilder(builder: (context, box) {
+      final compact = box.maxWidth < 680;
+      final unavailable = _isLoading || _error != null;
+      return Padding(padding: EdgeInsets.all(box.maxWidth < 600 ? 18 : 28),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          OsasPageHeading(title: 'Applicant Results',
+            subtitle: 'Review scores and applicant qualification status.'),
+          const SizedBox(height: 22),
+          Wrap(spacing: 16, runSpacing: 8, children: [
+            _modernResultCount('Results', unavailable ? '—' : '${_results.length}', AppColors.adminPrimary),
+            _modernResultCount('Qualified', unavailable ? '—' : '$_qualifiedCount', AppColors.adminSuccess),
+            _modernResultCount('Not qualified', unavailable ? '—' : '$_notQualifiedCount', AppColors.adminDanger),
+          ]), const SizedBox(height: 18),
+          OsasPanel(padding: const EdgeInsets.all(14), child: compact
+            ? Column(children: [_buildSearchField(), const SizedBox(height: 12),
+                Row(children: [Expanded(child: _buildStatusFilter()),
+                  const SizedBox(width: 10), _buildRefreshButton()])])
+            : Row(children: [Expanded(child: _buildSearchField()), const SizedBox(width: 14),
+                SizedBox(width: 200, child: _buildStatusFilter()),
+                const SizedBox(width: 10), _buildRefreshButton()])),
+          const SizedBox(height: 20), Expanded(child: _buildBody()),
+        ]));
+    });
+  }
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        isMobile ? 16 : 12,
-        16,
-        isMobile ? 20 : 18,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 20,
-              vertical: isMobile ? 16 : 18,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Applicant Results',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Review admission exam scores and applicant qualification status.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: AppColors.border,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (isMobile)
-            Column(
-              children: [
-                _summaryCard(
-                  'Total Results',
-                  _results.length.toString(),
-                  Icons.people_outline,
-                ),
-                const SizedBox(height: 10),
-                _summaryCard(
-                  'Qualified',
-                  _qualifiedCount.toString(),
-                  Icons.verified_outlined,
-                ),
-                const SizedBox(height: 10),
-                _summaryCard(
-                  'Not Qualified',
-                  _notQualifiedCount.toString(),
-                  Icons.cancel_outlined,
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: _summaryCard(
-                    'Total Results',
-                    _results.length.toString(),
-                    Icons.people_outline,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _summaryCard(
-                    'Qualified',
-                    _qualifiedCount.toString(),
-                    Icons.verified_outlined,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _summaryCard(
-                    'Not Qualified',
-                    _notQualifiedCount.toString(),
-                    Icons.cancel_outlined,
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: 14),
-          if (isMobile)
-            Column(
-              children: [
-                _buildSearchField(),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: _buildStatusFilter()),
-                    const SizedBox(width: 8),
-                    _buildRefreshButton(),
-                  ],
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Expanded(child: _buildSearchField()),
-                const SizedBox(width: 10),
-                _buildStatusFilter(),
-                const SizedBox(width: 8),
-                _buildRefreshButton(),
-              ],
-            ),
-          const SizedBox(height: 14),
-          Expanded(child: _buildBody()),
-        ],
-      ),
-    );
+  Widget _modernResultCount(String title, String value, Color color) {
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: OsasDesign.panel, child: Text('$title  $value',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)));
   }
 
   Widget _buildSearchField() {
@@ -295,7 +198,7 @@ class _ApplicantResultsScreenState
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _statusFilter,
-          isExpanded: MediaQuery.of(context).size.width < 700,
+          isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, size: 18),
           style: const TextStyle(fontSize: 12, color: AppColors.adminText),
           items: const [

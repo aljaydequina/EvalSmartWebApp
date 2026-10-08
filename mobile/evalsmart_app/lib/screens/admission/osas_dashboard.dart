@@ -1,3 +1,4 @@
+import 'osas_design.dart';
 import 'package:evalsmart_app/theme/app_shell.dart';
 import 'dart:math' as math;
 
@@ -15,6 +16,8 @@ import 'package:evalsmart_app/screens/admission/osas_settings.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+
+part 'parts/osas_modern_dashboard.dart';
 
 class OsasDashboard extends StatefulWidget {
   final String username;
@@ -47,6 +50,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
   List<dynamic> _recentApplicants = [];
 
   bool _isLoadingStats = true;
+  String? _statsError;
 
   @override
   void initState() {
@@ -58,6 +62,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
     if (mounted) {
       setState(() {
         _isLoadingStats = true;
+        _statsError = null;
       });
     }
 
@@ -125,14 +130,20 @@ class _OsasDashboardState extends State<OsasDashboard> {
 
       setState(() {
         _isLoadingStats = false;
+        _statsError = 'Admission data could not be loaded. Refresh to try again.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return Theme(data: OsasDesign.theme,
+      child: Builder(builder: (context) => _buildOsasScaffold(context)));
+  }
+
+  Widget _buildOsasScaffold(BuildContext context) {
     final isMobile =
-        MediaQuery.of(context).size.width < 700;
+        MediaQuery.of(context).size.width < 900;
 
     if (isMobile) {
       return Scaffold(
@@ -170,11 +181,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
         drawer: Drawer(
           width: 290,
           backgroundColor: AppColors.navigationPrimary,
-          child: SafeArea(
-            child: _buildSidebar(
-              isMobile: true,
-            ),
-          ),
+          child: SafeArea(child: LayoutBuilder(builder: (context, box) =>
+            SingleChildScrollView(child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(child: _buildSidebar(isMobile: true)),
+            )))),
         ),
         body: SafeArea(
           top: false,
@@ -638,121 +649,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }
 
   Widget _buildDashboardHome() {
-    final isMobile =
-        MediaQuery.of(context).size.width < 700;
-
-    final stats = [
-      _OsasStatData(
-        icon: Icons.assignment_outlined,
-        label: 'Active Exams',
-        value: _activeExams.toString(),
-        backgroundColor: AppColors.background,
-        iconBackground: AppColors.border,
-        iconColor: AppColors.adminPrimary,
-      ),
-      _OsasStatData(
-        icon: Icons.people_outline_rounded,
-        label: 'Applicants',
-        value: _totalApplicants.toString(),
-        backgroundColor: AppColors.surface,
-        iconBackground: AppColors.border,
-        iconColor: const Color(0xFF2563EB),
-      ),
-      _OsasStatData(
-        icon: Icons.check_circle_outline_rounded,
-        label: 'Qualified',
-        value: _qualified.toString(),
-        backgroundColor: const Color(0xFFECFDF3),
-        iconBackground: const Color(0xFFD7F7E3),
-        iconColor: const Color(0xFF15803D),
-      ),
-      _OsasStatData(
-        icon: Icons.access_time_rounded,
-        label: 'Pending',
-        value: _pendingResults.toString(),
-        backgroundColor: const Color(0xFFFFF7ED),
-        iconBackground: const Color(0xFFFFE9C7),
-        iconColor: const Color(0xFFD97706),
-      ),
-    ];
-
-    if (isMobile) {
-      return _buildMobileDashboardHome(stats);
-    }
-
-    return RefreshIndicator(
-      color: AppColors.adminPrimary,
-      onRefresh: _loadDashboardStats,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildDashboardHeader(isMobile: false),
-            const SizedBox(height: 10),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final maxWidth = constraints.maxWidth;
-                final columnCount = maxWidth >= 1080
-                    ? 4
-                    : maxWidth >= 620
-                        ? 2
-                        : 1;
-                const spacing = 12.0;
-                final cardWidth =
-                    (maxWidth - ((columnCount - 1) * spacing)) /
-                        columnCount;
-
-                return Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  children: stats.map((stat) {
-                    return SizedBox(
-                      width: cardWidth,
-                      child: _statBox(stat: stat),
-                    );
-                  }).toList(),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final useTwoColumns = constraints.maxWidth >= 900;
-
-                if (!useTwoColumns) {
-                  return Column(
-                    children: [
-                      _buildRecentApplicantsPanel(),
-                      const SizedBox(height: 10),
-                      _buildApplicantStatusPanel(),
-                    ],
-                  );
-                }
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: _buildRecentApplicantsPanel(),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 4,
-                      child: _buildApplicantStatusPanel(),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildQuickActionsPanel(),
-          ],
-        ),
-      ),
-    );
+    return _buildModernDashboard();
   }
 
   Widget _buildMobileDashboardHome(
@@ -1336,52 +1233,24 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }
 
   Widget _buildMobileBottomNavigation() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 9),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-          border: const Border(
-            top: BorderSide(
-              color: AppColors.adminBorder,
-            ),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadow.withValues(alpha: 0.05),
-              blurRadius: 14,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _mobileBottomNavItem(
-                icon: Icons.home_rounded,
-                label: 'Home',
-                menu: 'Dashboard',
-              ),
-            ),
-            Expanded(
-              child: _mobileBottomNavItem(
-                icon: Icons.document_scanner_rounded,
-                label: 'Scan',
-                menu: 'OMR Scanner',
-              ),
-            ),
-            Expanded(
-              child: _mobileBottomNavItem(
-                icon: Icons.fact_check_rounded,
-                label: 'Results',
-                menu: 'Applicant Results',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    final destinations = <String>['Dashboard', 'Applicant Verification',
+      if (kIsWeb || _isMobilePlatform) 'OMR Scanner', 'Applicant Results', 'Settings'];
+    final index = destinations.indexOf(_selectedMenu);
+    // A browser can also open management pages from the drawer. Avoid marking
+    // another destination active when those pages are shown.
+    if (index < 0) return const SizedBox.shrink();
+    return NavigationBar(backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.primarySoft, selectedIndex: index,
+      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      onDestinationSelected: (value) => _openModernPage(destinations[value]),
+      destinations: [
+        const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+        const NavigationDestination(icon: Icon(Icons.how_to_reg_outlined), label: 'Verify'),
+        if (kIsWeb || _isMobilePlatform)
+          const NavigationDestination(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
+        const NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'Results'),
+        const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+      ]);
   }
 
   Widget _mobileBottomNavItem({
