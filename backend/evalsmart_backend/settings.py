@@ -166,6 +166,10 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 SIMPLE_JWT = {
+    # Both existing access tokens and refresh tokens stop working after a
+    # password change. Tokens issued before this setting require a fresh login.
+    'CHECK_REVOKE_TOKEN': True,
+    'TOKEN_REFRESH_SERIALIZER': 'accounts.token_serializers.PasswordAwareTokenRefreshSerializer',
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=8),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
 
@@ -200,3 +204,13 @@ DEFAULT_FROM_EMAIL = config(
     'DEFAULT_FROM_EMAIL',
     default=(EMAIL_HOST_USER or 'noreply@evalsmart.local'),
 )
+
+
+# Password reset links must use a trusted backend origin, not a request header.
+PASSWORD_RESET_TIMEOUT = 15 * 60
+PASSWORD_RESET_BASE_URL = config(
+    'PASSWORD_RESET_BASE_URL',
+    default='http://127.0.0.1:8000' if DEBUG else '',
+)
+EMAIL_TIMEOUT = 15
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)

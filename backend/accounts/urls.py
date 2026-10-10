@@ -1,3 +1,5 @@
+from .password_reset import RequestPasswordResetView, ConfirmPasswordResetView, PasswordResetCompleteView
+
 from .document_views import RequirementDocumentLinkView, RequirementDocumentDownloadView
 
 from django.urls import path
@@ -52,6 +54,9 @@ from .views import (
 
 
 urlpatterns = [
+    path('password-reset/', RequestPasswordResetView.as_view(), name='password-reset-request'),
+    path('password-reset/done/', PasswordResetCompleteView.as_view(), name='password-reset-complete'),
+    path('password-reset/<uidb64>/<token>/', ConfirmPasswordResetView.as_view(), name='password-reset-confirm'),
     path('requirements/<int:pk>/document-link/', RequirementDocumentLinkView.as_view(),
          name='requirement-document-link'),
     path('requirements/<int:pk>/download/<str:ticket>/', RequirementDocumentDownloadView.as_view(),

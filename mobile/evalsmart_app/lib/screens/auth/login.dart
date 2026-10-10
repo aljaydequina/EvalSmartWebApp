@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/screens/auth/forgot_password.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -453,6 +454,18 @@ class _LoginScreenState
                               hintText: 'Password',
                               icon: Icons.lock_outline_rounded,
                               isPassword: true,
+                            ),
+
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _isLoading ? null : () {
+                                  Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => const ForgotPasswordScreen(),
+                                  ));
+                                },
+                                child: const Text('Forgot password?'),
+                              ),
                             ),
 
                             if (_errorMessage != null) ...[

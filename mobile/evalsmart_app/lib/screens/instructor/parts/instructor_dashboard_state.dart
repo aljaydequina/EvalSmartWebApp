@@ -255,7 +255,11 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
       if (!mounted) return;
 
       setState(_clearInstructorPasswordFields);
-      _showMessage('Password updated successfully.');
+      _showMessage('Password changed. Please sign in again.');
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
     } catch (e) {
       if (!mounted) return;
 

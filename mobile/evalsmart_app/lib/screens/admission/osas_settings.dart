@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/screens/auth/login.dart';
 import 'osas_design.dart';
 import 'dart:typed_data';
 
@@ -391,13 +392,19 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
         newPassword,
       );
 
+      if (!mounted) return;
+
       _currentPasswordController.clear();
 
       _newPasswordController.clear();
 
       _confirmPasswordController.clear();
 
-      _showMessage('Password changed successfully.', false);
+      _showMessage('Password changed. Please sign in again.', false);
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
     } catch (e) {
       _showMessage(e.toString().replaceFirst('Exception: ', ''), true);
     } finally {
