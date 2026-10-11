@@ -21,6 +21,24 @@ class _DeptDashboardState
   bool _isLoadingSubjects =
       false;
 
+  final TextEditingController _departmentUsernameController =
+      TextEditingController();
+  final TextEditingController _departmentEmailController =
+      TextEditingController();
+  final TextEditingController _departmentCurrentPasswordController =
+      TextEditingController();
+  final TextEditingController _departmentNewPasswordController =
+      TextEditingController();
+  final TextEditingController _departmentConfirmPasswordController =
+      TextEditingController();
+
+  Map<String, dynamic>? _departmentProfile;
+  bool _isLoadingDepartmentProfile = true;
+  bool _isEditingDepartmentProfile = false;
+  bool _isSavingDepartmentProfile = false;
+  bool _isSavingDepartmentPassword = false;
+  bool _showDepartmentPasswords = false;
+
   DateTime _dashboardCalendarMonth =
       DateTime(
     DateTime.now().year,
@@ -33,6 +51,185 @@ class _DeptDashboardState
     super.initState();
 
     _loadDashboardData();
+    _loadDepartmentProfile();
+  }
+
+  @override
+  void dispose() {
+    _departmentUsernameController.dispose();
+    _departmentEmailController.dispose();
+    _departmentCurrentPasswordController.dispose();
+    _departmentNewPasswordController.dispose();
+    _departmentConfirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDepartmentProfile() async {
+    try {
+      final profile = await AuthService.getProfile(widget.token);
+
+      if (!mounted) return;
+
+      setState(() {
+        _departmentProfile = profile;
+        _departmentUsernameController.text =
+            profile['username']?.toString() ?? widget.username;
+        _departmentEmailController.text =
+            profile['email']?.toString() ?? '';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      _departmentUsernameController.text = widget.username;
+      _departmentEmailController.text = '';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingDepartmentProfile = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveDepartmentProfile() async {
+    final username = _departmentUsernameController.text.trim();
+    final email = _departmentEmailController.text.trim();
+
+    if (username.isEmpty) {
+      _showDepartmentMessage('Username is required.', true);
+      return;
+    }
+
+    if (email.isEmpty) {
+      _showDepartmentMessage('Email is required.', true);
+      return;
+    }
+
+    setState(() {
+      _isSavingDepartmentProfile = true;
+    });
+
+    try {
+      final updatedProfile = await AuthService.updateProfile(
+        widget.token,
+        username,
+        email,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _departmentProfile = updatedProfile;
+        _departmentUsernameController.text =
+            updatedProfile['username']?.toString() ?? username;
+        _departmentEmailController.text =
+            updatedProfile['email']?.toString() ?? email;
+        _isEditingDepartmentProfile = false;
+      });
+
+      _showDepartmentMessage('Profile updated successfully.', false);
+    } catch (e) {
+      _showDepartmentMessage(
+        e.toString().replaceFirst('Exception: ', ''),
+        true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingDepartmentProfile = false;
+        });
+      }
+    }
+  }
+
+  void _cancelDepartmentProfileEdit() {
+    setState(() {
+      _departmentUsernameController.text =
+          _departmentProfile?['username']?.toString() ?? widget.username;
+      _departmentEmailController.text =
+          _departmentProfile?['email']?.toString() ?? '';
+      _isEditingDepartmentProfile = false;
+    });
+  }
+
+  Future<void> _changeDepartmentPassword() async {
+    final currentPassword =
+        _departmentCurrentPasswordController.text.trim();
+    final newPassword = _departmentNewPasswordController.text.trim();
+    final confirmPassword =
+        _departmentConfirmPasswordController.text.trim();
+
+    if (currentPassword.isEmpty ||
+        newPassword.isEmpty ||
+        confirmPassword.isEmpty) {
+      _showDepartmentMessage('Please complete all password fields.', true);
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      _showDepartmentMessage(
+        'New password must be at least 8 characters.',
+        true,
+      );
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      _showDepartmentMessage('New passwords do not match.', true);
+      return;
+    }
+
+    setState(() {
+      _isSavingDepartmentPassword = true;
+    });
+
+    try {
+      await AuthService.changePassword(
+        widget.token,
+        currentPassword,
+        newPassword,
+      );
+
+      if (!mounted) return;
+
+      _departmentCurrentPasswordController.clear();
+      _departmentNewPasswordController.clear();
+      _departmentConfirmPasswordController.clear();
+
+      _showDepartmentMessage(
+        'Password changed. Please sign in again.',
+        false,
+      );
+
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      _showDepartmentMessage(
+        e.toString().replaceFirst('Exception: ', ''),
+        true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingDepartmentPassword = false;
+        });
+      }
+    }
+  }
+
+  void _showDepartmentMessage(String message, bool isError) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError
+            ? AdminColors.adminDanger
+            : AdminColors.adminSuccess,
+      ),
+    );
   }
 
   Future<void>
@@ -380,9 +577,7 @@ class _DeptDashboardState
             16,
           ),
           border: Border.all(
-            color: const Color(
-              0xFFE3E7EF,
-            ),
+            color: AdminColors.adminBorder,
           ),
         ),
         child: Row(
@@ -458,9 +653,7 @@ class _DeptDashboardState
           16,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Column(
@@ -529,7 +722,7 @@ class _DeptDashboardState
   }) {
     final accent =
         destructive
-            ? AppColors.error
+            ? AdminColors.adminPrimary
             : AppColors.adminPrimary;
 
     return Material(
@@ -558,9 +751,7 @@ class _DeptDashboardState
               16,
             ),
             border: Border.all(
-              color: const Color(
-                0xFFE3E7EF,
-              ),
+              color: AdminColors.adminBorder,
             ),
           ),
           child: Row(
@@ -694,9 +885,7 @@ class _DeptDashboardState
           16,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -878,9 +1067,7 @@ class _DeptDashboardState
           16,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Row(
@@ -999,7 +1186,7 @@ class _DeptDashboardState
           icon,
           size: 14,
           color: emphasize
-              ? AppColors.primaryStart
+              ? AdminColors.adminPrimary
               : AppColors.textGray,
         ),
         const SizedBox(
@@ -1013,7 +1200,7 @@ class _DeptDashboardState
                 TextOverflow.ellipsis,
             style: TextStyle(
               color: emphasize
-                  ? AppColors.primaryStart
+                  ? AdminColors.adminPrimary
                   : AppColors.textGray,
               fontSize: 11,
               fontWeight: emphasize
@@ -1048,9 +1235,7 @@ class _DeptDashboardState
           16,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE3E7EF,
-          ),
+          color: AdminColors.adminBorder,
         ),
       ),
       child: Column(
@@ -1216,8 +1401,7 @@ class _DeptDashboardState
                       const DecoratedBox(
                     decoration:
                         BoxDecoration(
-                      color: AppColors
-                          .adminBackground,
+                      color: AdminColors.adminBackground,
                       borderRadius:
                           BorderRadius.only(
                         topLeft:
@@ -1306,13 +1490,8 @@ class _DeptDashboardState
                         tween:
                             ColorTween(
                           end: isSelected
-                              ? AppColors
-                                  .adminPrimary
-                              : Colors.white
-                                  .withValues(
-                                  alpha:
-                                      0.88,
-                                ),
+                              ? AdminColors.adminPrimary
+                              : AdminColors.adminText.withValues(alpha: 0.88),
                         ),
                         duration:
                             const Duration(
@@ -1355,14 +1534,8 @@ class _DeptDashboardState
                                         .w600,
                             color:
                                 isSelected
-                                    ? AppColors
-                                        .adminPrimary
-                                    : Colors
-                                        .white
-                                        .withValues(
-                                        alpha:
-                                            0.88,
-                                      ),
+                                    ? AdminColors.adminPrimary
+                                    : AdminColors.adminText.withValues(alpha: 0.88),
                           ),
                           child: Text(
                             label,
@@ -1400,9 +1573,7 @@ class _DeptDashboardState
           color: Colors.white,
           border: Border.all(
             color:
-                const Color(
-              0xFFE3E7EF,
-            ),
+                AdminColors.adminBorder,
           ),
           borderRadius:
               BorderRadius.circular(
@@ -1516,9 +1687,7 @@ class _DeptDashboardState
           color: Colors.white,
           border: Border.all(
             color:
-                const Color(
-              0xFFE3E7EF,
-            ),
+                AdminColors.adminBorder,
           ),
           borderRadius:
               BorderRadius.circular(
@@ -1648,9 +1817,7 @@ class _DeptDashboardState
         color: Colors.white,
         border: Border.all(
           color:
-              const Color(
-            0xFFE3E7EF,
-          ),
+              AdminColors.adminBorder,
         ),
         borderRadius:
             BorderRadius.circular(
@@ -1785,9 +1952,7 @@ class _DeptDashboardState
         color: Colors.white,
         border: Border.all(
           color:
-              const Color(
-            0xFFE3E7EF,
-          ),
+              AdminColors.adminBorder,
         ),
         borderRadius:
             BorderRadius.circular(
@@ -2218,9 +2383,7 @@ class _DeptDashboardState
         color: Colors.white,
         border: Border.all(
           color:
-              const Color(
-            0xFFE3E7EF,
-          ),
+              AdminColors.adminBorder,
         ),
         borderRadius:
             BorderRadius.circular(

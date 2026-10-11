@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
-import 'package:evalsmart_app/theme/app_theme.dart';
+import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
 import 'package:evalsmart_app/screens/admin/admin_design.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
 import 'package:file_picker/file_picker.dart';

@@ -1947,13 +1947,11 @@ class AuthService {
     }
   }
 
-  static Future<Map<String, dynamic>> updateProfile(
+  /// Saves the recovery address without requesting a password reset.
+  static Future<Map<String, dynamic>> updateRecoveryEmail(
     String token,
-    String username,
-    String email, {
-    String? firstName,
-    String? lastName,
-  }) async {
+    String recoveryEmail,
+  ) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/profile/'),
       headers: {
@@ -1961,22 +1959,46 @@ class AuthService {
         'Authorization': 'Bearer $token',
       },
       body: jsonEncode({
-        'username': username,
-        'email': email,
-        if (firstName != null)
-          'first_name': firstName,
-        if (lastName != null)
-          'last_name': lastName,
+        'recovery_email': recoveryEmail.trim(),
       }),
-    );
+    ).timeout(const Duration(seconds: 30));
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200) {
-      return data['user'];
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('The server returned an invalid response. Please try again.');
     }
 
-    throw Exception(_extractError(data, 'Failed to update profile.'));
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data as Map);
+    }
+    if (response.statusCode == 429) {
+      throw Exception('Too many recovery-email requests. Please wait before trying again.');
+    }
+
+    throw Exception(_extractError(data, 'Failed to save recovery email.'));
+  }
+
+  // Preserve the old method signature for callers, while writing only the
+  // separate recovery field. The login/account email is never updated here.
+  static Future<Map<String, dynamic>> updatePersonalEmail(
+    String token,
+    String email,
+  ) async {
+    final result = await updateRecoveryEmail(token, email);
+    return Map<String, dynamic>.from(result['user'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> updateProfile(
+    String token,
+    String username,
+    String email, {
+    String? firstName,
+    String? lastName,
+  }) async {
+    // Do not reinterpret a legacy caller's login email as a recovery email.
+    throw Exception('Account identity is read-only. Use the Recovery Email section instead.');
   }
 
   // =========================================================
