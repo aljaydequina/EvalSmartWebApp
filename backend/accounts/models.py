@@ -123,6 +123,13 @@ class User(AbstractUser):
         blank=True,
     )
 
+    # Separate from both the original account email and the student login email.
+    recovery_email = models.EmailField(
+        max_length=254,
+        blank=True,
+        default='',
+    )
+
     def __str__(self):
         return (
             f'{self.username} '

@@ -447,6 +447,7 @@ class UserSerializer(
             'first_name',
             'last_name',
             'email',
+            'recovery_email',
             'student_number',
             'school_email',
             'role',
@@ -466,6 +467,12 @@ class UserSerializer(
             'school_email',
             'applicant_profile',
         ]
+
+    def validate_recovery_email(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Recovery email is required.')
+        return value
 
 
 

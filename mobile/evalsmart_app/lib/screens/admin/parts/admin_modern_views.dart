@@ -183,17 +183,26 @@ extension _AdminModernViews on _AdminDashboardState {
         minHeight: 6, color: color, backgroundColor: AdminColors.adminSurfaceMuted))]);
   }
 
-  Widget _buildModernProfile() => _modernPage(key: const ValueKey('admin-profile'), title: 'My profile',
-    subtitle: 'Your administrator account.', children: [
-      AdminPanel(title: 'Account information', child: Row(children: [
-        const CircleAvatar(radius: 28, backgroundColor: AdminColors.adminPrimarySoft,
-          child: Icon(Icons.admin_panel_settings_outlined, color: AdminColors.adminPrimary, size: 27)),
-        const SizedBox(width: 18), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text(widget.username, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 5), const Text('Administrator',
-              style: TextStyle(fontSize: 13, color: AdminColors.adminTextMuted))]))])),
-      const SizedBox(height: 20), AdminPanel(title: 'Session',
-        subtitle: 'Sign out when you finish using this device.', child: OutlinedButton.icon(
-          onPressed: _showLogoutDialog, icon: const Icon(Icons.logout, size: 18), label: const Text('Log out'))),
-    ]);
+  Widget _buildModernProfile() => _modernPage(
+    key: const ValueKey('admin-profile'),
+    title: 'My profile',
+    subtitle: 'Manage your personal email and account security.',
+    children: [
+      AccountProfileSection(
+        token: widget.token,
+        fallbackUsername: widget.username,
+        roleLabel: 'Administrator',
+      ),
+      const SizedBox(height: 20),
+      AdminPanel(
+        title: 'Session',
+        subtitle: 'Sign out when you finish using this device.',
+        child: OutlinedButton.icon(
+          onPressed: _showLogoutDialog,
+          icon: const Icon(Icons.logout, size: 18),
+          label: const Text('Log out'),
+        ),
+      ),
+    ],
+  );
 }

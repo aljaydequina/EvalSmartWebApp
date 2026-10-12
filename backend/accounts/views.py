@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .throttles import LoginIPThrottle, LoginAccountThrottle
+from .password_reset import RecoveryEmailThrottle
 
 from django.utils import timezone
 from django.db import transaction
@@ -353,7 +354,7 @@ class _DirectoryUserSerializer(UserSerializer):
     # Directory lists do not need birth dates, addresses or guardian details.
     class Meta(UserSerializer.Meta):
         fields = [field for field in UserSerializer.Meta.fields
-                  if field != 'applicant_profile']
+                  if field not in ('applicant_profile', 'recovery_email')]
         read_only_fields = fields
 
 
@@ -1068,6 +1069,11 @@ class ProfileView(APIView):
         IsAuthenticated
     ]
 
+    def get_throttles(self):
+        if self.request.method == 'PATCH':
+            return [RecoveryEmailThrottle()]
+        return super().get_throttles()
+
     def get(
         self,
         request
@@ -1087,15 +1093,24 @@ class ProfileView(APIView):
         request
     ):
         allowed_fields = {
-            'username',
-            'first_name',
-            'last_name',
-            'email',
+            'recovery_email',
         }
 
         if set(request.data) - allowed_fields:
             return Response(
-                {'error': 'This field cannot be changed through your profile.'},
+                {'error': 'Account identity is read-only. Only recovery_email can be updated here.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if request.user.role == User.Role.APPLICANT:
+            return Response(
+                {'error': 'Applicants use their registered application email for password recovery.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(request.data.get('recovery_email'), str) or not request.data['recovery_email'].strip():
+            return Response(
+                {'recovery_email': ['Enter your recovery email.']},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1110,14 +1125,12 @@ class ProfileView(APIView):
         if serializer.is_valid():
             serializer.save()
 
-            return Response({
-                'message':
-                    'Profile updated '
-                    'successfully.',
-
-                'user':
-                    serializer.data,
+            response = Response({
+                'message': 'Recovery email saved successfully.',
+                'user': serializer.data,
             })
+            response['Cache-Control'] = 'no-store'
+            return response
 
         return Response(
             serializer.errors,

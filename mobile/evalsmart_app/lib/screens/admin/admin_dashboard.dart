@@ -4,6 +4,7 @@ import 'admin_design.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/services/user_service.dart';
 import 'package:evalsmart_app/screens/admin/user_management.dart';
+import 'package:evalsmart_app/widgets/account_profile_section.dart';
 
 part 'parts/admin_dashboard_state.dart';
 part 'navigation/admin_navigation.dart';

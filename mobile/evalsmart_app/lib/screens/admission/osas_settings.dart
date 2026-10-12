@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import 'package:evalsmart_app/widgets/account_profile_section.dart';
 
 class OsasSettingsScreen extends StatefulWidget {
   final String username;
@@ -444,79 +445,10 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
           const SizedBox(height: 24),
 
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 800) {
-                return Column(
-                  children: [
-                    _settingsCard(
-                      title: 'Profile Information',
-                      subtitle: 'Your basic account details.',
-                      icon: Icons.person_outline,
-                      child: _isLoading
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 36),
-                              child: Center(
-                                 child: CircularProgressIndicator(
-                                   color: AppColors.adminPrimary,
-                                 ),
-                               ),
-                            )
-                          : _isEditingProfile
-                          ? _buildEditProfile()
-                          : _buildProfileInformation(username, email),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    _settingsCard(
-                      title: 'Security',
-                      subtitle: 'Update your account password.',
-                      icon: Icons.lock_outline,
-                      child: _buildChangePassword(),
-                    ),
-                  ],
-                );
-              }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: _settingsCard(
-                      title: 'Profile Information',
-                      subtitle: 'Your basic account details.',
-                      icon: Icons.person_outline,
-                      child: _isLoading
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 36),
-                              child: Center(
-                                 child: CircularProgressIndicator(
-                                   color: AppColors.adminPrimary,
-                                 ),
-                               ),
-                            )
-                          : _isEditingProfile
-                          ? _buildEditProfile()
-                          : _buildProfileInformation(username, email),
-                    ),
-                  ),
-
-                  const SizedBox(width: 14),
-
-                  Expanded(
-                    flex: 2,
-                    child: _settingsCard(
-                      title: 'Security',
-                      subtitle: 'Update your account password.',
-                      icon: Icons.lock_outline,
-                      child: _buildChangePassword(),
-                    ),
-                  ),
-                ],
-              );
-            },
+          AccountProfileSection(
+            token: widget.token,
+            fallbackUsername: widget.username,
+            roleLabel: 'OSAS Admission Officer',
           ),
 
           if (!_isMobilePlatform) ...[

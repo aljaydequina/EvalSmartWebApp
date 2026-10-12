@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/screens/auth/register.dart';
+import 'package:evalsmart_app/screens/auth/forgot_password.dart';
 import 'package:evalsmart_app/screens/admin/admin_dashboard.dart';
 import 'package:evalsmart_app/screens/admission/osas_dashboard.dart';
 import 'package:evalsmart_app/screens/department/dept_dashboard.dart';
@@ -533,7 +534,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 filled: false,
-                hintText: 'name@mseuf.edu.ph',
+                hintText: 'name\@mseuf.edu.ph',
                 hintStyle: GoogleFonts.poppins(
                   color: hintBlue,
                   fontSize: 13.2,
@@ -702,11 +703,11 @@ class _LoginScreenState extends State<LoginScreen> {
           const Spacer(),
 
           TextButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Password recovery is not available yet.',
+            onPressed: _isLoading ? null : () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ForgotPasswordScreen(
+                    initialIdentifier: _usernameController.text.trim(),
                   ),
                 ),
               );

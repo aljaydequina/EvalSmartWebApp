@@ -70,33 +70,10 @@ extension _InstructorSharedActions on _InstructorDashboardState {
                       'Manage your instructor profile and account security.',
                 ),
               const SizedBox(height: 22),
-              _buildInstructorProfileSummary(),
-              const SizedBox(height: 18),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final personalInformation =
-                      _buildInstructorPersonalInformation();
-                  final password = _buildInstructorPasswordSettings();
-
-                  if (constraints.maxWidth < 820) {
-                    return Column(
-                      children: [
-                        personalInformation,
-                        const SizedBox(height: 18),
-                        password,
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 11, child: personalInformation),
-                      const SizedBox(width: 18),
-                      Expanded(flex: 9, child: password),
-                    ],
-                  );
-                },
+              AccountProfileSection(
+                token: widget.token,
+                fallbackUsername: widget.username,
+                roleLabel: 'Instructor',
               ),
             ],
           ),

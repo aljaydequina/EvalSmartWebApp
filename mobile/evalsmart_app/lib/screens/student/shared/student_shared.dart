@@ -416,8 +416,10 @@ extension _StudentSharedActions on _StudentDashboardState {
             icon: Icons.person_outline_rounded,
           ),
           const SizedBox(height: 22),
-          _studentProfileCard(
-            child: _buildStudentProfileContent(),
+          AccountProfileSection(
+            token: widget.token,
+            fallbackUsername: widget.username,
+            roleLabel: 'Student',
           ),
           const SizedBox(height: 14),
           InkWell(
@@ -755,11 +757,10 @@ extension _StudentSharedActions on _StudentDashboardState {
     return _simplePage(
       title: 'Profile',
       subtitle: 'Manage your personal information',
-      child: SizedBox(
-        width: 760,
-        child: _studentProfileCard(
-          child: _buildStudentProfileContent(),
-        ),
+      child: AccountProfileSection(
+        token: widget.token,
+        fallbackUsername: widget.username,
+        roleLabel: 'Student',
       ),
     );
   }

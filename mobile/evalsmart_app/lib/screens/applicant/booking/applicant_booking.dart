@@ -575,93 +575,19 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isMobile ? 16 : 32,
-        isMobile ? 18 : 32,
-        isMobile ? 16 : 32,
-        isMobile ? 14 : 32,
+        isMobile ? 18 : 24,
+        isMobile ? 18 : 22,
+        isMobile ? 18 : 24,
+        isMobile ? 18 : 40,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            height: 124,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimary,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.20,
-                    child: Image.asset(
-                      'assets/images/enverga_login_background.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.adminPrimary,
-                          AppColors.adminPrimary.withValues(alpha: 0.88),
-                          Colors.transparent,
-                        ],
-                        stops: const [0, 0.48, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 17,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'APPLICANT PORTAL',
-                        style: TextStyle(
-                          color: Color(0xFFEDC8D0),
-                          fontSize: 10.5,
-                          letterSpacing: 0.7,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Exam Schedule',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Select an available schedule for your admission examination.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const AdminPageHeading(
+            title: 'Exam Schedule',
+            subtitle: 'Select an available schedule for your admission examination.',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 22),
           Expanded(
             child: _admissionExams.isEmpty
                 ? const Center(

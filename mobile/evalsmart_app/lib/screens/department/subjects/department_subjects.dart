@@ -167,206 +167,25 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
   }
 
   Widget _buildInstructorHero() {
-    return Container(
-      width:
-          double.infinity,
-      constraints:
-          const BoxConstraints(
-        minHeight: 132,
-      ),
-      clipBehavior:
-          Clip.antiAlias,
-      decoration:
-          BoxDecoration(
-        gradient:
-            const LinearGradient(
-          begin:
-              Alignment.topLeft,
-          end:
-              Alignment.bottomRight,
-          colors: [
-            AppColors.adminPrimary,
-            Color(0xFF6A0019),
-          ],
+    return AdminPageHeading(
+      title: 'Instructors',
+      subtitle: 'View instructors assigned to your department.',
+      actions: [
+        IconButton(
+          tooltip: 'Refresh instructors',
+          onPressed: _isLoadingInstructors ? null : _loadInstructors,
+          style: IconButton.styleFrom(
+            foregroundColor: AdminColors.adminPrimary,
+            disabledForegroundColor: AdminColors.adminTextMuted,
+            backgroundColor: AdminColors.adminSurface,
+            side: const BorderSide(color: AdminColors.adminBorder),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          icon: const Icon(Icons.refresh_rounded),
         ),
-        borderRadius:
-            BorderRadius.circular(
-          18,
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -32,
-            top: -56,
-            child: Container(
-              width: 170,
-              height: 170,
-              decoration:
-                  BoxDecoration(
-                shape:
-                    BoxShape.circle,
-                color: Colors.white
-                    .withValues(
-                  alpha: 0.055,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 115,
-            bottom: -72,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration:
-                  BoxDecoration(
-                shape:
-                    BoxShape.circle,
-                color: Colors.white
-                    .withValues(
-                  alpha: 0.035,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding:
-                const EdgeInsets
-                    .fromLTRB(
-              22,
-              18,
-              22,
-              18,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration:
-                      BoxDecoration(
-                    color:
-                        Colors.white
-                            .withValues(
-                      alpha: 0.14,
-                    ),
-                    borderRadius:
-                        BorderRadius.circular(
-                      14,
-                    ),
-                  ),
-                  child:
-                      const Icon(
-                    Icons
-                        .school_rounded,
-                    color:
-                        Colors.white,
-                    size: 27,
-                  ),
-                ),
-                const SizedBox(
-                  width: 15,
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment:
-                        MainAxisAlignment
-                            .center,
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
-                    children: [
-                      Text(
-                        'DEPARTMENT FACULTY',
-                        style:
-                            TextStyle(
-                          color:
-                              Colors.white
-                                  .withValues(
-                            alpha:
-                                0.70,
-                          ),
-                          fontSize:
-                              10.5,
-                          fontWeight:
-                              FontWeight
-                                  .w700,
-                          letterSpacing:
-                              0.7,
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 4,
-                      ),
-                      const Text(
-                        'Instructors',
-                        style:
-                            TextStyle(
-                          color:
-                              Colors.white,
-                          fontSize: 26,
-                          height: 1.05,
-                          fontWeight:
-                              FontWeight
-                                  .w900,
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 6,
-                      ),
-                      Text(
-                        'View instructors assigned to your department.',
-                        style:
-                            TextStyle(
-                          color:
-                              Colors.white
-                                  .withValues(
-                            alpha:
-                                0.82,
-                          ),
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip:
-                      'Refresh instructors',
-                  onPressed:
-                      _isLoadingInstructors
-                          ? null
-                          : () {
-                              _loadInstructors();
-                            },
-                  style:
-                      IconButton
-                          .styleFrom(
-                    backgroundColor:
-                        Colors.white
-                            .withValues(
-                      alpha: 0.12,
-                    ),
-                    foregroundColor:
-                        Colors.white,
-                    disabledForegroundColor:
-                        Colors.white
-                            .withValues(
-                      alpha: 0.45,
-                    ),
-                  ),
-                  icon:
-                      const Icon(
-                    Icons
-                        .refresh_rounded,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -394,13 +213,9 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
           subtitle:
               'Assigned to your department',
           background:
-              const Color(
-            0xFFFDECEF,
-          ),
+              AdminColors.adminPrimarySoft,
           iconBackground:
-              const Color(
-            0xFFF8D6DE,
-          ),
+              AdminColors.adminPrimarySoft,
           iconColor:
               AppColors
                   .adminPrimary,
@@ -417,17 +232,11 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
           subtitle:
               'Current instructor records',
           background:
-              const Color(
-            0xFFECFDF3,
-          ),
+              AdminColors.adminSurfaceMuted,
           iconBackground:
-              const Color(
-            0xFFD7F7E3,
-          ),
+              AdminColors.adminPrimarySoft,
           iconColor:
-              const Color(
-            0xFF15803D,
-          ),
+              AdminColors.adminPrimary,
         );
 
         if (!useRow) {
@@ -878,9 +687,7 @@ class _DeptInstructorDirectoryState
                       decoration:
                           BoxDecoration(
                         color:
-                            const Color(
-                          0xFFF8E8EC,
-                        ),
+                            AdminColors.adminPrimarySoft,
                         borderRadius:
                             BorderRadius
                                 .circular(
@@ -947,9 +754,7 @@ class _DeptInstructorDirectoryState
                       decoration:
                           BoxDecoration(
                         color:
-                            const Color(
-                          0xFFFDECEF,
-                        ),
+                            AdminColors.adminPrimarySoft,
                         borderRadius:
                             BorderRadius
                                 .circular(
@@ -1046,9 +851,7 @@ class _DeptInstructorDirectoryState
                                   : null,
                           filled: true,
                           fillColor:
-                              const Color(
-                            0xFFFAFAFB,
-                          ),
+                              AdminColors.adminSurfaceMuted,
                           contentPadding:
                               const EdgeInsets
                                   .symmetric(
@@ -1122,9 +925,7 @@ class _DeptInstructorDirectoryState
                           IconButton
                               .styleFrom(
                         backgroundColor:
-                            const Color(
-                          0xFFF8E8EC,
-                        ),
+                            AdminColors.adminPrimarySoft,
                         foregroundColor:
                             AppColors
                                 .adminPrimary,
@@ -1181,9 +982,7 @@ class _DeptInstructorDirectoryState
                       decoration:
                           const BoxDecoration(
                         color:
-                            Color(
-                          0xFFF8E8EC,
-                        ),
+                            AdminColors.adminPrimarySoft,
                         shape:
                             BoxShape.circle,
                       ),
@@ -1376,9 +1175,7 @@ class _InstructorTableHeader
         vertical: 10,
       ),
       color:
-          const Color(
-        0xFFFAFAFB,
-      ),
+          AdminColors.adminSurfaceMuted,
       child: const Row(
         children: [
           Expanded(
@@ -1522,9 +1319,7 @@ class _InstructorTableRow
                       decoration:
                           BoxDecoration(
                         color:
-                            const Color(
-                          0xFFF8E8EC,
-                        ),
+                            AdminColors.adminPrimarySoft,
                         borderRadius:
                             BorderRadius
                                 .circular(
@@ -1645,9 +1440,7 @@ class _InstructorTableRow
                     decoration:
                         BoxDecoration(
                       color:
-                          const Color(
-                        0xFFECFDF3,
-                      ),
+                          AdminColors.adminSurfaceMuted,
                       borderRadius:
                           BorderRadius
                               .circular(
@@ -1663,9 +1456,7 @@ class _InstructorTableRow
                           Icons.circle,
                           size: 7,
                           color:
-                              Color(
-                            0xFF22C55E,
-                          ),
+                              AdminColors.adminPrimary,
                         ),
                         SizedBox(
                           width: 5,
@@ -1675,9 +1466,7 @@ class _InstructorTableRow
                           style:
                               TextStyle(
                             color:
-                                Color(
-                              0xFF15803D,
-                            ),
+                                AdminColors.adminPrimary,
                             fontSize:
                                 9,
                             fontWeight:
@@ -1723,12 +1512,8 @@ class _DirectoryPageButton
   ) {
     return Material(
       color: enabled
-          ? const Color(
-              0xFFF8E8EC,
-            )
-          : const Color(
-              0xFFF2F4F7,
-            ),
+          ? AdminColors.adminPrimarySoft
+          : AdminColors.adminSurfaceMuted,
       borderRadius:
           BorderRadius.circular(
         9,

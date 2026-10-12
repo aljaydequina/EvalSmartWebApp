@@ -6,17 +6,25 @@ import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  final String initialIdentifier;
+
+  const ForgotPasswordScreen({super.key, this.initialIdentifier = ''});
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _email = TextEditingController();
+  late final TextEditingController _email;
   bool _sending = false;
   bool _submitted = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _email = TextEditingController(text: widget.initialIdentifier);
+  }
 
   @override
   void dispose() {
@@ -27,8 +35,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _send() async {
     if (_sending) return;
     final email = _email.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
-      setState(() => _error = 'Enter your registered email or school email.');
+    if (email.isEmpty) {
+      setState(() => _error =
+          'Enter your username or email.');
       return;
     }
     setState(() { _sending = true; _error = null; });
@@ -44,9 +53,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       } else if (response.statusCode == 429) {
         setState(() => _error = 'Too many requests. Please wait before trying again.');
       } else if (response.statusCode == 400) {
-        setState(() => _error = 'Please enter a valid email address.');
+        setState(() => _error = 'Please enter a valid username or email address.');
       } else if (response.statusCode == 503) {
-        setState(() => _error = 'Password recovery is not configured yet. Please contact the administrator.');
+        String message = 'The email service is unavailable. Please contact the administrator.';
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data['detail'] is String) message = data['detail'] as String;
+        } catch (_) {}
+        setState(() => _error = message);
       } else {
         setState(() => _error = 'Unable to request a reset. Please try again later.');
       }
@@ -83,8 +97,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 12),
                     Text(_submitted
-                      ? 'If this account is eligible, a reset link will be sent to its registered personal email. Check that inbox and spam folder. The link expires in 15 minutes.'
-                      : 'Enter your school email or registered personal email. We will send the reset link to the personal email registered on your account.'),
+                      ? 'If this account is eligible and email delivery succeeds, the reset link will arrive at the recovery email saved in your profile. Applicants receive it at their registered application email. Check the inbox and spam folder; the link expires in 15 minutes.'
+                      : 'Enter your username, account email, school email or recovery email. The link goes only to the recovery email saved in your profile. Applicants receive it at their registered application email.'),
                     if (!_submitted) ...[
                       const SizedBox(height: 24),
                       TextField(
@@ -96,7 +110,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         autocorrect: false,
                         onSubmitted: (_) => _send(),
                         decoration: const InputDecoration(
-                          labelText: 'Registered or school email',
+                          labelText: 'Username or email',
                           border: OutlineInputBorder(),
                         ),
                       ),

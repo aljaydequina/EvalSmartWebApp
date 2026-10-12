@@ -945,9 +945,58 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
               final subjects = _sectionCard(
                 title: 'My Subjects',
-                child: _buildSubjectsContent(
-                  compact: true,
-                ),
+                child: _buildDashboardSubjectsGrid(),
+              );
+
+              final latestResults = _sectionCard(
+                title: 'Latest Results',
+                child: _isLoadingCalendar
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 24,
+                        ),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _studentPrimary,
+                          ),
+                        ),
+                      )
+                    : visibleResults.isEmpty
+                        ? _placeholderBox(
+                            icon: Icons.bar_chart_outlined,
+                            title: 'No exam results yet',
+                            subtitle:
+                                'Your completed exam results will appear here after processing.',
+                          )
+                        : LayoutBuilder(
+                            builder: (context, resultConstraints) {
+                              final availableWidth = resultConstraints.hasBoundedWidth
+                                  ? resultConstraints.maxWidth
+                                  : MediaQuery.sizeOf(context).width;
+                              final columns = availableWidth >= 760
+                                  ? 3
+                                  : availableWidth >= 430
+                                      ? 2
+                                      : 1;
+                              const gap = 10.0;
+                              final cardWidth =
+                                  (availableWidth - (gap * (columns - 1))) /
+                                      columns;
+
+                              return Wrap(
+                                spacing: gap,
+                                runSpacing: gap,
+                                children: visibleResults
+                                    .map(
+                                      (test) => SizedBox(
+                                        width: cardWidth,
+                                        child: _dashboardResultCard(test),
+                                      ),
+                                    )
+                                    .toList(),
+                              );
+                            },
+                          ),
               );
 
               final upcoming = _sectionCard(
@@ -988,55 +1037,330 @@ extension _StudentNavigationActions on _StudentDashboardState {
                   children: [
                     subjects,
                     const SizedBox(height: 16),
+                    latestResults,
+                    const SizedBox(height: 16),
                     upcoming,
                   ],
                 );
               }
 
+              const gap = 16.0;
+              final leftWidth = (constraints.maxWidth - gap) * 0.60;
+              final rightWidth = constraints.maxWidth - gap - leftWidth;
+
               return Row(
+                mainAxisSize: MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: subjects,
+                  SizedBox(
+                    width: leftWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        subjects,
+                        const SizedBox(height: 16),
+                        latestResults,
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 2,
+                  const SizedBox(width: gap),
+                  SizedBox(
+                    width: rightWidth,
                     child: upcoming,
                   ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 16),
-          _sectionCard(
-            title: 'Latest Results',
-            child: _isLoadingCalendar
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 24,
-                    ),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: _studentPrimary,
-                      ),
-                    ),
-                  )
-                : visibleResults.isEmpty
-                    ? _placeholderBox(
-                        icon: Icons.bar_chart_outlined,
-                        title: 'No exam results yet',
-                        subtitle:
-                            'Your completed exam results will appear here after processing.',
-                      )
-                    : Column(
-                        children: visibleResults
-                            .map(_examCard)
-                            .toList(),
-                      ),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDashboardSubjectsGrid() {
+    if (_isLoadingSubjects) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: _studentPrimary,
+          ),
+        ),
+      );
+    }
+
+    if (_subjectsError != null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _studentBorder),
+        ),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.error_outline,
+              color: AppColors.error,
+              size: 32,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _subjectsError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _loadMySubjects,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try Again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_mySubjects.isEmpty) {
+      return _placeholderBox(
+        icon: Icons.menu_book_outlined,
+        title: 'No enrolled subjects yet',
+        subtitle:
+            'Enter the invitation code provided by your instructor to enroll.',
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final columns = availableWidth >= 760
+            ? 3
+            : availableWidth >= 430
+                ? 2
+                : 1;
+        const gap = 10.0;
+        final cardWidth = (availableWidth - (gap * (columns - 1))) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: _mySubjects
+              .map(
+                (enrollment) => SizedBox(
+                  width: cardWidth,
+                  child: _dashboardSubjectCard(enrollment),
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
+  }
+
+  Widget _dashboardSubjectCard(
+    Map<String, dynamic> enrollment,
+  ) {
+    final subject = _getSubject(enrollment);
+    final code = subject['code']?.toString() ?? 'SUBJECT';
+    final name = subject['name']?.toString() ?? 'Unnamed Subject';
+    final instructor = subject['instructor_name']?.toString() ?? '';
+    final schedule = subject['schedule']?.toString() ?? '';
+    final departmentCode = subject['department_code']?.toString() ?? '';
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 136),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: _studentBorder),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _studentSoft,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.menu_book_outlined,
+                  color: _studentPrimary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _studentTextDark,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: _studentSoft,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  code,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _studentPrimary,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (departmentCode.isNotEmpty)
+                Text(
+                  departmentCode,
+                  style: const TextStyle(
+                    color: _studentTextMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          if (instructor.isNotEmpty)
+            _studentSubjectMeta(
+              Icons.person_outline_rounded,
+              instructor,
+            ),
+          if (schedule.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            _studentSubjectMeta(
+              Icons.schedule_outlined,
+              schedule,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dashboardResultCard(
+    Map<String, dynamic> test,
+  ) {
+    final title = test['title']?.toString() ?? 'Academic Test';
+    final subjectCode = test['subject_code']?.toString() ?? '';
+    final subjectName = test['subject_name']?.toString() ?? '';
+    final status = (test['status'] ?? 'UPCOMING').toString().toUpperCase();
+    final hasBatch = test['has_batch'] == true;
+    final scoreStatus =
+        (test['score_status'] ?? 'NOT_AVAILABLE').toString().toUpperCase();
+
+    final scheduleText = hasBatch
+        ? '${_formatDate(test['schedule_date'])} • '
+            '${_formatTime(test['start_time'])} - '
+            '${_formatTime(test['end_time'])}'
+        : 'Schedule to be announced';
+
+    final scoreText = scoreStatus == 'PENDING'
+        ? 'Score pending'
+        : scoreStatus == 'AVAILABLE'
+            ? '${test['score'] ?? '-'} / ${test['total_items'] ?? '-'}'
+            : 'Score not available yet';
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: () => _showTestInformation(test),
+        borderRadius: BorderRadius.circular(11),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 136),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            border: Border.all(color: _studentBorder),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: _studentSoft,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(
+                      Icons.assignment_outlined,
+                      color: _studentPrimary,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _studentTextDark,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  _statusChip(status),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                [subjectCode, subjectName]
+                    .where((value) => value.isNotEmpty)
+                    .join(' • '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.textGray,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _smallInfo(Icons.schedule_outlined, scheduleText),
+              const SizedBox(height: 5),
+              _smallInfo(Icons.bar_chart_outlined, scoreText),
+            ],
+          ),
+        ),
       ),
     );
   }

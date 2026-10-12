@@ -109,7 +109,7 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
                         style: TextStyle(
                           fontSize: 11.5,
                           color: selectedSections.isEmpty
-                              ? const Color(0xFFB42318)
+                              ? AdminColors.adminPrimary
                               : AppColors.textGray,
                         ),
                       ),
@@ -211,13 +211,13 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: AdminColors.adminSurfaceMuted,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: AdminColors.adminBorder),
             ),
             child: const Text(
               'Only sections selected for the applicant\'s program are scored. Their stanines are added and divided by the number of required sections, then rounded to the nearest whole stanine.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF854D0E)),
+              style: TextStyle(fontSize: 12, color: AdminColors.adminTextMuted),
             ),
           ),
           const SizedBox(height: 18),
@@ -235,7 +235,7 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E7EF)),
+                border: Border.all(color: AdminColors.adminBorder),
               ),
               child: const Text(
                 'No active admission programs are assigned to your department yet.',
@@ -259,7 +259,7 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE3E7EF)),
+                    border: Border.all(color: AdminColors.adminBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,12 +268,12 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryStart.withValues(alpha: 0.10),
+                          color: AdminColors.adminPrimary.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(11),
                         ),
                         child: const Icon(
                           Icons.school_outlined,
-                          color: AppColors.primaryStart,
+                          color: AdminColors.adminPrimary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -306,7 +306,7 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: sections.isEmpty
-                                    ? const Color(0xFFB42318)
+                                    ? AdminColors.adminPrimary
                                     : AppColors.textGray,
                               ),
                             ),
