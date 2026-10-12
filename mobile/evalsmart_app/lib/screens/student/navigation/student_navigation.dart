@@ -25,230 +25,20 @@ extension _StudentNavigationActions on _StudentDashboardState {
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
-            Container(
-              width:
-                  double.infinity,
-              padding:
-                  const EdgeInsets.fromLTRB(
-                20,
-                18,
-                20,
-                26,
-              ),
-              decoration:
-                  const BoxDecoration(
-                color:
-                    AdminColors.navigationPrimary,
-                borderRadius:
-                    BorderRadius.only(
-                  bottomLeft:
-                      Radius.circular(26),
-                  bottomRight:
-                      Radius.circular(26),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration:
-                            BoxDecoration(
-                          color: AdminColors.adminSurface,
-                          borderRadius:
-                              BorderRadius
-                                  .circular(11),
-                        ),
-                        child:
-                            const Icon(
-                          Icons
-                              .school_outlined,
-                          color:
-                              AdminColors.adminPrimary,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(
-                        width: 11,
-                      ),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment
-                                  .start,
-                          children: [
-                            Text(
-                              'EvalSmart',
-                              style:
-                                  TextStyle(
-                                color: AdminColors.adminText,
-                                fontSize: 18,
-                                fontWeight:
-                                    FontWeight
-                                        .w700,
-                              ),
-                            ),
-                            Text(
-                              'Student Portal',
-                              style:
-                                  TextStyle(
-                                color: AdminColors
-                                    .adminTextMuted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          IconButton(
-                            tooltip:
-                                'Notifications',
-                            onPressed: () {
-                              setState(() {
-                                _selectedMenu =
-                                    'Notifications';
-                              });
-                              _loadNotifications();
-                            },
-                            style: IconButton
-                                .styleFrom(
-                              backgroundColor:
-                                  AdminColors.adminSurface,
-                              foregroundColor:
-                                  AdminColors.adminText,
-                            ),
-                            icon:
-                                const Icon(
-                              Icons
-                                  .notifications_none_rounded,
-                              size: 21,
-                            ),
-                          ),
-                          if (_notifications.isNotEmpty)
-                            Positioned(
-                              right: -1,
-                              top: -2,
-                              child: Container(
-                                constraints:
-                                    const BoxConstraints(
-                                  minWidth: 18,
-                                  minHeight: 18,
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                ),
-                                decoration:
-                                    const BoxDecoration(
-                                  color: AppColors.error,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment:
-                                    Alignment.center,
-                                child: Text(
-                                  _notifications.length > 9
-                                      ? '9+'
-                                      : '${_notifications.length}',
-                                  style:
-                                      const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight:
-                                        FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(width: 6),
-                      IconButton(
-                        tooltip:
-                            'Refresh',
-                        onPressed:
-                            () {
-                          _refreshMobileDashboard();
-                        },
-                        style: IconButton
-                            .styleFrom(
-                          backgroundColor:
-                              AdminColors.adminSurface,
-                          foregroundColor:
-                              AdminColors.adminText,
-                        ),
-                        icon:
-                            const Icon(
-                          Icons
-                              .refresh_rounded,
-                          size: 21,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(
-                    height: 26,
-                  ),
-                  Text(
-                    'Welcome back,',
-                    style: TextStyle(
-                      color: AdminColors.adminTextMuted,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 4,
-                  ),
-                  Text(
-                    _studentProfileUsername,
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow
-                            .ellipsis,
-                    style:
-                        const TextStyle(
-                      color: AdminColors.adminText,
-                      fontSize: 27,
-                      height: 1.1,
-                      fontWeight:
-                          FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 8,
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets
-                            .symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration:
-                        BoxDecoration(
-                      color: AdminColors.adminText.withValues(alpha: 0.08),
-                      borderRadius:
-                          BorderRadius
-                              .circular(20),
-                    ),
-                    child: Text(
-                      widget.studentNumber.isNotEmpty
-                          ? widget.studentNumber
-                          : 'Student',
-                      style: const TextStyle(
-                        color: AdminColors.adminText,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: MobilePortalHeader(eyebrow: 'STUDENT PORTAL',
+                title: 'Welcome, ${_studentProfileUsername}', subtitle: widget.studentNumber.isNotEmpty ? widget.studentNumber : 'Your classes, exams and results',
+                actions: [
+                IconButton(tooltip: 'Notifications', onPressed: () {
+                  setState(() { _selectedMenu = 'Notifications'; });
+                  _loadNotifications();
+                }, icon: Badge(isLabelVisible: _notifications.isNotEmpty,
+                  label: Text(_notifications.length > 9 ? '9+' : '${_notifications.length}'),
+                  child: const Icon(Icons.notifications_none_rounded))),
+                IconButton(tooltip: 'Refresh', onPressed: () { _refreshMobileDashboard(); },
+                  icon: const Icon(Icons.refresh_rounded)),
+              ],
               ),
             ),
             Padding(
@@ -264,11 +54,8 @@ extension _StudentNavigationActions on _StudentDashboardState {
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child:
-                            _mobileStatCard(
+                  MobileMetricGrid(children: [
+_mobileStatCard(
                           title:
                               'Subjects',
                           value:
@@ -276,13 +63,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                           icon: Icons
                               .menu_book_outlined,
                         ),
-                      ),
-                      const SizedBox(
-                        width: 12,
-                      ),
-                      Expanded(
-                        child:
-                            _mobileStatCard(
+_mobileStatCard(
                           title:
                               'Upcoming',
                           value:
@@ -290,9 +71,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                           icon: Icons
                               .event_note_outlined,
                         ),
-                      ),
-                    ],
-                  ),
+]),
                   const SizedBox(
                     height: 26,
                   ),
@@ -337,11 +116,8 @@ extension _StudentNavigationActions on _StudentDashboardState {
                   const SizedBox(
                     height: 10,
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child:
-                            _mobileMiniAction(
+                  MobileMetricGrid(children: [
+_mobileMiniAction(
                           icon: Icons
                               .calendar_month_outlined,
                           label:
@@ -354,13 +130,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                             _loadAcademicCalendar();
                           },
                         ),
-                      ),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      Expanded(
-                        child:
-                            _mobileMiniAction(
+_mobileMiniAction(
                           icon: Icons
                               .bar_chart_outlined,
                           label:
@@ -373,9 +143,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
                             _loadAcademicCalendar();
                           },
                         ),
-                      ),
-                    ],
-                  ),
+]),
                   const SizedBox(
                     height: 28,
                   ),

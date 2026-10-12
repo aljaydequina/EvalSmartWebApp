@@ -25,29 +25,7 @@ extension _DepartmentNavigationActions
           crossAxisAlignment:
               CrossAxisAlignment.start,
           children: [
-            Text(
-              'Welcome, ${widget.username}',
-              style: const TextStyle(
-                fontSize: 22,
-                height: 1.15,
-                fontWeight:
-                    FontWeight.w800,
-                color:
-                    AppColors.adminText,
-              ),
-            ),
-
-            const SizedBox(height: 4),
-
-            const Text(
-              'Here is your department overview for today.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors
-                    .adminTextMuted,
-                height: 1.4,
-              ),
-            ),
+            MobilePortalHeader(eyebrow: 'DEPARTMENT PORTAL', title: 'Welcome, ${widget.username}', subtitle: 'Your department, instructors and students at a glance.'),
 
             const SizedBox(height: 18),
 
@@ -79,11 +57,8 @@ extension _DepartmentNavigationActions
                 ),
               )
             else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child:
-                        _mobileDeptStatCard(
+              MobileMetricGrid(children: [
+_mobileDeptStatCard(
                       title: 'Instructors',
                       value: _instructors
                           .length
@@ -91,15 +66,7 @@ extension _DepartmentNavigationActions
                       icon:
                           Icons.school_outlined,
                     ),
-                  ),
-
-                  const SizedBox(
-                    width: 10,
-                  ),
-
-                  Expanded(
-                    child:
-                        _mobileDeptStatCard(
+_mobileDeptStatCard(
                       title: 'Students',
                       value: _students
                           .length
@@ -107,9 +74,7 @@ extension _DepartmentNavigationActions
                       icon:
                           Icons.groups_outlined,
                     ),
-                  ),
-                ],
-              ),
+]),
             ],
 
             const SizedBox(height: 22),

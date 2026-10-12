@@ -24,53 +24,14 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         content = _buildMobileDashboard();
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.adminBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.adminPrimary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            const Icon(
-              Icons.school_rounded,
-              size: 21,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                _selectedMenu == 'Dashboard'
-                    ? 'EvalSmart Instructor'
-                    : _mobileMenuLabel(_selectedMenu),
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      drawer: Drawer(
-        width: 290,
-        backgroundColor: AppColors.adminPrimary,
-        child: SafeArea(child: _buildMobileDrawer()),
-      ),
-      body: SafeArea(
-        top: false,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: KeyedSubtree(
-            key: ValueKey<String>(
-              '${_selectedMenu}-${_selectedSubject?['id'] ?? 'none'}',
-            ),
-            child: content,
-          ),
+    return MobilePortalScaffold(
+      title: _selectedMenu == 'Dashboard' ? 'EvalSmart Instructor' : _mobileMenuLabel(_selectedMenu),
+      drawer: _buildMobileDrawer(),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        child: KeyedSubtree(
+          key: ValueKey<String>('${_selectedMenu}-${_selectedSubject?['id'] ?? 'none'}'),
+          child: content,
         ),
       ),
       bottomNavigationBar: _buildMobileBottomNavigation(),
@@ -132,7 +93,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                         'Instructor Portal',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFFEDC8D0),
+                          color: Colors.white70,
                         ),
                       ),
                     ],
@@ -331,44 +292,20 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Welcome, ${widget.username}',
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.adminText,
-                height: 1.15,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Use the mobile app for scanning and checking recorded results.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.adminTextMuted,
-                height: 1.4,
-              ),
-            ),
+            MobilePortalHeader(eyebrow: 'INSTRUCTOR PORTAL', title: 'Welcome, ${widget.username}', subtitle: 'Scan answer sheets and review recorded results.'),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _mobileStatCard(
+            MobileMetricGrid(children: [
+_mobileStatCard(
                     title: 'Subjects',
                     value: _isLoadingSubjects ? '...' : '${_subjects.length}',
                     icon: Icons.menu_book_outlined,
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _mobileStatCard(
+_mobileStatCard(
                     title: 'Students',
                     value: _isLoadingSubjects ? '...' : '${_totalStudents()}',
                     icon: Icons.people_outline_rounded,
                   ),
-                ),
-              ],
-            ),
+]),
             const SizedBox(height: 14),
             _buildMobileScanAction(),
             const SizedBox(height: 14),
@@ -450,48 +387,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String value,
     required IconData icon,
   }) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 104),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.adminBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.adminPrimarySoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.adminPrimary),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.adminText,
-              height: 1,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.adminTextMuted,
-            ),
-          ),
-        ],
-      ),
-    );
+    return MobileMetricCard(title: title, value: value, icon: icon);
   }
 
   Widget _buildMobileScanAction() {
@@ -581,27 +477,20 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   }
 
   Widget _buildMobileQuickTools() {
-    return Row(
-      children: [
-        Expanded(
-          child: _mobileToolCard(
+    return MobileMetricGrid(children: [
+_mobileToolCard(
             icon: Icons.fact_check_outlined,
             title: 'View',
             subtitle: 'Results',
             menu: 'Results',
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _mobileToolCard(
+_mobileToolCard(
             icon: Icons.settings_outlined,
             title: 'Account',
             subtitle: 'Settings',
             menu: 'Settings',
           ),
-        ),
-      ],
-    );
+]);
   }
 
   Widget _mobileToolCard({
@@ -610,68 +499,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String subtitle,
     required String menu,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
+    return MobileActionTile(icon: icon, title: title, subtitle: subtitle, onTap: () {
           setState(() {
             _selectedMenu = menu;
             _selectedSubject = null;
           });
-        },
-        borderRadius: BorderRadius.circular(14),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.adminBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.adminPrimarySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 18, color: AppColors.adminPrimary),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.adminText,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppColors.adminTextMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: AppColors.adminTextMuted,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+        });
   }
 
   Widget _mobileSubjectSummaryCard(Map<String, dynamic> subject) {
@@ -890,6 +723,34 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
   }
 
   Widget _buildMobileBottomNavigation() {
+    const menus = ['Dashboard', 'OMR Scanner', 'Results'];
+    final index = menus.indexOf(_selectedMenu);
+    // Settings remains available in the drawer; do not mark Home as selected.
+    if (index < 0) return _buildUnselectedMobileBottomNavigation();
+    return MobilePortalNavigation(
+      selectedIndex: index,
+      onSelected: (index) {
+        final menu = menus[index];
+
+          setState(() {
+            _selectedMenu = menu;
+            _selectedSubject = null;
+            _selectedSubjectTab = 'Overview';
+          });
+          if (menu == 'Dashboard') {
+            _loadSubjects();
+          }
+        
+      },
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.document_scanner_outlined), activeIcon: Icon(Icons.document_scanner_rounded), label: 'Scan'),
+        BottomNavigationBarItem(icon: Icon(Icons.fact_check_outlined), activeIcon: Icon(Icons.fact_check_rounded), label: 'Results'),
+      ],
+    );
+  }
+
+  Widget _buildUnselectedMobileBottomNavigation() {
     return SafeArea(
       top: false,
       child: Container(
@@ -1002,48 +863,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     required String title,
     required String subtitle,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.adminBorder),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(
-              color: AppColors.adminPrimarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppColors.adminPrimary, size: 22),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.adminText,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.adminTextMuted,
-              fontSize: 11,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
+    return MobileEmptyCard(icon: icon, title: title, subtitle: subtitle);
   }
 
   // =========================================================

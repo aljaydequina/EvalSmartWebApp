@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -34,6 +35,10 @@ class PortalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MobilePortalScope.active(context)) {
+      return MobilePortalHeader(eyebrow: portalLabel, title: title,
+        subtitle: subtitle, actions: trailing == null ? const [] : [trailing!]);
+    }
     final dark = darkBackgroundColor ?? backgroundColor;
 
     return Container(

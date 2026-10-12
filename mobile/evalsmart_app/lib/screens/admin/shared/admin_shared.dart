@@ -41,75 +41,11 @@ extension _AdminSharedActions
             _buildMobileDashboard();
     }
 
-    return Scaffold(
-      backgroundColor:
-          AdminColors.adminBackground,
-
-      appBar: AppBar(
-        backgroundColor:
-            AdminColors.navigationPrimary,
-        foregroundColor: AdminColors.adminText,
-        elevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            const Icon(
-              Icons.school_rounded,
-              size: 21,
-              color: AdminColors.adminText,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                switch (selectedIndex) {
-                  1 => 'User Management',
-                  2 => 'Reports',
-                  3 => 'My profile',
-                  _ => 'EvalSmart Admin',
-                },
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 16,
-                  fontWeight:
-                      FontWeight.w800,
-                  color: AdminColors.adminText,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      drawer: Drawer(
-        width: 290,
-        backgroundColor:
-            AdminColors.navigationPrimary,
-        shape:
-            const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.only(
-            topRight:
-                Radius.circular(26),
-            bottomRight:
-                Radius.circular(26),
-          ),
-        ),
-        child: SafeArea(
-          child:
-              _buildAdminMobileDrawer(),
-        ),
-      ),
-
-      body: SafeArea(
-        top: false,
-        child: content,
-      ),
-
-      bottomNavigationBar:
-          _buildMobileBottomNavigation(),
+    return MobilePortalScaffold(
+      title: switch (selectedIndex) { 1 => 'User Management', 2 => 'Reports', 3 => 'My profile', _ => 'EvalSmart Admin' },
+      drawer: _buildAdminMobileDrawer(),
+      body: content,
+      bottomNavigationBar: _buildMobileBottomNavigation(),
     );
   }
 

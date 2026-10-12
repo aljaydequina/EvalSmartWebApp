@@ -62,14 +62,9 @@ extension _StudentSharedActions on _StudentDashboardState {
         content = _buildMobileDashboard();
     }
 
-    return Scaffold(
-      backgroundColor:
-          _studentBackground,
-      body: SafeArea(
-        child: content,
-      ),
-      bottomNavigationBar:
-          _buildMobileBottomNavigation(),
+    return MobilePortalScaffold(
+      body: content,
+      bottomNavigationBar: _buildMobileBottomNavigation(),
     );
   }
 
@@ -483,37 +478,9 @@ extension _StudentSharedActions on _StudentDashboardState {
         currentIndex = 0;
     }
 
-    return Container(
-      decoration:
-          const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(
-              0xFFE8EAF0,
-            ),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child:
-            BottomNavigationBar(
-          currentIndex:
-              currentIndex,
-          type:
-              BottomNavigationBarType
-                  .fixed,
-          backgroundColor:
-              Colors.white,
-          elevation: 0,
-          selectedItemColor:
-              _studentPrimary,
-          unselectedItemColor:
-              AppColors.textGray,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          onTap: (index) {
+    return MobilePortalNavigation(
+      selectedIndex: currentIndex,
+      onSelected: (index) {
             final label =
                 switch (index) {
               1 =>
@@ -541,7 +508,7 @@ extension _StudentSharedActions on _StudentDashboardState {
               _loadAcademicCalendar();
             }
           },
-          items: const [
+      items: const [
             BottomNavigationBarItem(
               icon: Icon(
                 Icons
@@ -581,8 +548,6 @@ extension _StudentSharedActions on _StudentDashboardState {
                   'Settings',
             ),
           ],
-        ),
-      ),
     );
   }
 

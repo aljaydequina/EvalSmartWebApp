@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -30,6 +31,7 @@ class PortalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MobilePortalScope.active(context)) return MobilePortalHeader(eyebrow: portalLabel, title: title, subtitle: subtitle);
     return AdminPageHeading(
       title: title,
       subtitle: subtitle,

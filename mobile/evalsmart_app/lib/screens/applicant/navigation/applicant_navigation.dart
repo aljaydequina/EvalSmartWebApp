@@ -43,9 +43,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         content = _buildMobileDashboardHome();
     }
 
-    return Scaffold(
-      backgroundColor: AdminColors.adminBackground,
-      body: SafeArea(child: content),
+    return MobilePortalScaffold(
+      body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
     );
   }
@@ -100,118 +99,16 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-              decoration: const BoxDecoration(
-                color: AdminColors.navigationPrimary,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(26),
-                  bottomRight: Radius.circular(26),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AdminColors.adminSurface,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          color: AdminColors.adminPrimary,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 11),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EvalSmart',
-                              style: TextStyle(
-                                color: AdminColors.adminText,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'Applicant Portal',
-                              style: TextStyle(
-                                color: AdminColors.adminTextMuted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh',
-                        onPressed: _refreshMobileDashboard,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AdminColors.adminSurface,
-                          foregroundColor: AdminColors.adminPrimary,
-                        ),
-                        icon: const Icon(Icons.refresh_rounded, size: 21),
-                      ),
-                      const SizedBox(width: 6),
-                      IconButton(
-                        tooltip: 'Logout',
-                        onPressed: _confirmLogout,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AdminColors.adminSurface,
-                          foregroundColor: AdminColors.adminDanger,
-                        ),
-                        icon: const Icon(Icons.logout_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-                  Text(
-                    'Welcome back,',
-                    style: TextStyle(
-                      color: AdminColors.adminTextMuted,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.username,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AdminColors.adminText,
-                      fontSize: 27,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AdminColors.adminPrimarySoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Applicant',
-                      style: TextStyle(
-                        color: AdminColors.adminPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: MobilePortalHeader(eyebrow: 'APPLICANT PORTAL',
+                title: 'Welcome, ${widget.username}', subtitle: 'Your admission progress at a glance',
+                actions: [
+                IconButton(tooltip: 'Refresh', onPressed: _refreshMobileDashboard,
+                  icon: const Icon(Icons.refresh_rounded)),
+                IconButton(tooltip: 'Logout', onPressed: _confirmLogout,
+                  icon: const Icon(Icons.logout_rounded)),
+              ],
               ),
             ),
             Padding(
@@ -236,26 +133,13 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: stats.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1.25,
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = stats[index];
-                      return _mobileStatCard(
-                        label: item['label'] as String,
-                        value: item['value'] as String,
-                        icon: item['icon'] as IconData,
-                      );
-                    },
-                  ),
+                  MobileMetricGrid(children: [
+                for (final item in stats) _mobileStatCard(
+                  label: item['label'] as String,
+                  value: item['value'] as String,
+                  icon: item['icon'] as IconData,
+                ),
+              ]),
                   const SizedBox(height: 24),
                   const Text(
                     'My Schedule',
@@ -311,49 +195,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     required String value,
     required IconData icon,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: AdminColors.adminSurface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AdminColors.adminBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AdminColors.adminPrimarySoft,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 18, color: AdminColors.adminPrimary),
-          ),
-          const Spacer(),
-          Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: AdminColors.adminText,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AdminColors.adminTextMuted,
-            ),
-          ),
-        ],
-      ),
-    );
+    return MobileMetricCard(title: label, value: value, icon: icon);
   }
 
   Widget _buildMobileBottomNavigation() {
@@ -376,25 +218,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         currentIndex = 0;
     }
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AdminColors.adminSurface,
-        border: Border(
-          top: BorderSide(color: AdminColors.adminBorder),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: AdminColors.adminSurface,
-          elevation: 0,
-          selectedItemColor: AdminColors.adminPrimary,
-          unselectedItemColor: AdminColors.adminTextMuted,
-          selectedFontSize: 9.5,
-          unselectedFontSize: 9.5,
-          onTap: (index) {
+    return MobilePortalNavigation(
+      selectedIndex: currentIndex,
+      onSelected: (index) {
             final label = switch (index) {
               1 => 'Admission Requirements',
               2 => 'Exam Schedule',
@@ -425,7 +251,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               _loadMyResults();
             }
           },
-          items: const [
+      items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               activeIcon: Icon(Icons.home_rounded),
@@ -452,8 +278,6 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               label: 'Status',
             ),
           ],
-        ),
-      ),
     );
   }
 

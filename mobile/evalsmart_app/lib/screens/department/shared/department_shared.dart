@@ -26,68 +26,11 @@ extension _DepartmentSharedActions
             _buildOsasMobileDashboard();
     }
 
-    return Scaffold(
-      backgroundColor:
-          AppColors.adminBackground,
-      appBar: AppBar(
-        backgroundColor:
-            AppColors.adminPrimary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            const Icon(
-              Icons.school_rounded,
-              size: 21,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                _selectedMenu ==
-                        'Dashboard'
-                    ? 'EvalSmart Department'
-                    : _selectedMenu,
-                overflow:
-                    TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight:
-                      FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      drawer: Drawer(
-        width: 290,
-        backgroundColor:
-            AppColors.adminPrimary,
-        shape:
-            const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.only(
-            topRight:
-                Radius.circular(26),
-            bottomRight:
-                Radius.circular(26),
-          ),
-        ),
-        child: SafeArea(
-          child:
-              _buildDepartmentMobileDrawer(),
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: content,
-      ),
-      bottomNavigationBar:
-          _buildMobileBottomNavigation(),
+    return MobilePortalScaffold(
+      title: _selectedMenu == 'Dashboard' ? 'EvalSmart Department' : _selectedMenu,
+      drawer: _buildDepartmentMobileDrawer(),
+      body: content,
+      bottomNavigationBar: _buildMobileBottomNavigation(),
     );
   }
 
@@ -157,7 +100,7 @@ extension _DepartmentSharedActions
                         'Department Head',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: AdminColors.adminTextMuted,
+                          color: Colors.white70,
                         ),
                       ),
                     ],
@@ -479,34 +422,9 @@ extension _DepartmentSharedActions
         currentIndex = 0;
     }
 
-    return Container(
-      decoration:
-          const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color:
-                AppColors.adminBorder,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          type:
-              BottomNavigationBarType
-                  .fixed,
-          backgroundColor:
-              Colors.white,
-          elevation: 0,
-          selectedItemColor:
-              AppColors.adminPrimary,
-          unselectedItemColor:
-              AppColors.adminTextMuted,
-          selectedFontSize: 10,
-          unselectedFontSize: 10,
-          onTap: (index) async {
+    return MobilePortalNavigation(
+      selectedIndex: currentIndex,
+      onSelected: (index) async {
             final label =
                 switch (index) {
               1 => 'Instructors',
@@ -530,7 +448,7 @@ extension _DepartmentSharedActions
               await _loadStudents();
             }
           },
-          items: const [
+      items: const [
             BottomNavigationBarItem(
               icon: Icon(
                 Icons.home_outlined,
@@ -568,8 +486,6 @@ extension _DepartmentSharedActions
               label: 'Settings',
             ),
           ],
-        ),
-      ),
     );
   }
 

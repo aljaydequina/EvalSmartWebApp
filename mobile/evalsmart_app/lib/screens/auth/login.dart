@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'mobile_login_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -184,6 +186,27 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Native phones and tablets have their own sign-in flow at any orientation.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      return MobileLoginView(
+        usernameController: _usernameController,
+        passwordController: _passwordController,
+        isLoading: _isLoading,
+        obscurePassword: _obscurePassword,
+        errorMessage: _errorMessage,
+        onTogglePassword: () => setState(() => _obscurePassword = !_obscurePassword),
+        onLogin: _handleLogin,
+        onForgotPassword: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ForgotPasswordScreen(
+            initialIdentifier: _usernameController.text.trim()),
+        )),
+        onRegister: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => const RegisterScreen(),
+        )),
+      );
+    }
     return Scaffold(
       backgroundColor: pageBg,
       body: Stack(

@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'osas_design.dart';
 import 'package:evalsmart_app/theme/app_shell.dart';
 import 'dart:math' as math;
@@ -146,53 +147,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
         MediaQuery.of(context).size.width < 900;
 
     if (isMobile) {
-      return Scaffold(
-        backgroundColor: AppColors.adminBackground,
-        appBar: AppBar(
-          backgroundColor: AppColors.navigationPrimary,
-          foregroundColor: AppColors.textDark,
-          elevation: 0,
-          centerTitle: false,
-          titleSpacing: 0,
-          title: Row(
-            children: [
-              const Icon(
-                Icons.school_rounded,
-                size: 21,
-                color: AppColors.textDark,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  _selectedMenu == 'Dashboard'
-                      ? 'EvalSmart OSAS'
-                      : _menuDisplayLabel(_selectedMenu),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        drawer: Drawer(
-          width: 290,
-          backgroundColor: AppColors.navigationPrimary,
-          child: SafeArea(child: LayoutBuilder(builder: (context, box) =>
-            SingleChildScrollView(child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(child: _buildSidebar(isMobile: true)),
-            )))),
-        ),
-        body: SafeArea(
-          top: false,
-          child: _buildContent(),
-        ),
-        bottomNavigationBar:
-            _buildMobileBottomNavigation(),
+      return MobilePortalScaffold(
+        title: _selectedMenu == 'Dashboard' ? 'EvalSmart OSAS' : _menuDisplayLabel(_selectedMenu),
+        drawer: _buildSidebar(isMobile: true),
+        body: _buildContent(),
+        bottomNavigationBar: _buildMobileBottomNavigation(),
       );
     }
 
@@ -1241,7 +1200,6 @@ class _OsasDashboardState extends State<OsasDashboard> {
     if (index < 0) return const SizedBox.shrink();
     return NavigationBar(backgroundColor: AppColors.surface,
       indicatorColor: AppColors.primarySoft, selectedIndex: index,
-      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       onDestinationSelected: (value) => _openModernPage(destinations[value]),
       destinations: [
         const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),

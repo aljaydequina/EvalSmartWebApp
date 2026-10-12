@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
 
@@ -115,6 +116,7 @@ class AdminPageHeading extends StatelessWidget {
     required this.subtitle, this.actions = const []});
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    if (MobilePortalScope.active(context)) return MobilePortalHeader(eyebrow: 'ADMIN PORTAL', title: title, subtitle: subtitle, actions: actions);
     final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: const TextStyle(fontSize: 26, height: 1.2,
         fontWeight: FontWeight.w700, color: AdminColors.adminText)),
@@ -139,7 +141,9 @@ class AdminPanel extends StatelessWidget {
   const AdminPanel({super.key, required this.child, this.title, this.subtitle,
     this.action, this.padding = const EdgeInsets.all(20)});
   @override
-  Widget build(BuildContext context) => Container(width: double.infinity,
+  Widget build(BuildContext context) {
+    if (MobilePortalScope.active(context)) return MobilePanel(child: child, title: title, subtitle: subtitle, action: action, padding: padding == const EdgeInsets.all(20) ? const EdgeInsets.all(16) : padding);
+    return Container(width: double.infinity,
     decoration: AdminDesign.panel, padding: padding,
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (title != null) ...[
@@ -149,6 +153,7 @@ class AdminPanel extends StatelessWidget {
             if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!,
               style: const TextStyle(fontSize: 12, height: 1.5, color: AdminColors.adminTextMuted))]])),
           if (action != null) action!]), const SizedBox(height: 18)], child]));
+  }
 }
 
 class AdminMetricCard extends StatelessWidget {
@@ -158,7 +163,9 @@ class AdminMetricCard extends StatelessWidget {
   const AdminMetricCard({super.key, required this.title, required this.value,
     required this.icon, this.detail = '', this.accent});
   @override
-  Widget build(BuildContext context) => Container(decoration: AdminDesign.panel,
+  Widget build(BuildContext context) {
+    if (MobilePortalScope.active(context)) return MobileMetricCard(title: title, value: value, icon: icon, detail: detail, accent: accent ?? AppColors.primaryStart);
+    return Container(decoration: AdminDesign.panel,
     padding: const EdgeInsets.all(18), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
       children: [Row(children: [Expanded(child: Text(title,
@@ -177,6 +184,7 @@ class AdminMetricCard extends StatelessWidget {
           height: 1.15, fontWeight: FontWeight.w700, color: AdminColors.adminText)),
         if (detail.isNotEmpty) ...[const SizedBox(height: 7), Text(detail,
           style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted))]]));
+  }
 }
 
 class AdminMetricGrid extends StatelessWidget {
@@ -184,6 +192,7 @@ class AdminMetricGrid extends StatelessWidget {
   const AdminMetricGrid({super.key, required this.children});
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    if (MobilePortalScope.active(context)) return MobileMetricGrid(children: children);
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final columns = box.maxWidth >= 950 && scale <= 1.3 ? 4 : box.maxWidth >= 500 ? 2 : 1;
     final width = (box.maxWidth - (columns - 1) * 14) / columns;
