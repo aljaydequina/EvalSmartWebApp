@@ -233,11 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildDesktop() {
-    final target = switch (_side) {
-      _LoginSide.overview => 0.60,
-      _LoginSide.about => 0.78,
-      _LoginSide.login => 0.42,
-    };
+    const target = 0.55;
     return LayoutBuilder(
       builder: (context, constraints) => TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0.60, end: target),
@@ -290,186 +286,62 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildPicturePanel({double diagonalPadding = 0, bool mobile = false}) {
-    final about = _side == _LoginSide.about;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        AnimatedScale(
-          scale: about ? 1.08 : 1.0,
-          duration: _motionDuration,
-          curve: Curves.easeOutCubic,
-          child: _LoginPhotoSlideshow(
-            active: !_photosPaused && (!mobile || _side != _LoginSide.login),
+    return Stack(fit: StackFit.expand, children: [
+      _LoginPhotoSlideshow(active: !_photosPaused),
+      const DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xE6D8EEFF), Color(0xD9BDD9F2), Color(0xEBEDF6FC)]))),
+      Padding(
+        padding: EdgeInsets.only(right: diagonalPadding),
+        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.all(mobile ? 24 : 36),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight:
+              (constraints.maxHeight - (mobile ? 48 : 72)).clamp(0.0, double.infinity).toDouble()),
+            child: Center(child: _buildAbout()),
           ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xBB10365B), Color(0x77175486), Color(0xD40B3158)],
-            ),
-          ),
-        ),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: about ? null : () => _selectSide(_LoginSide.about),
-            child: Padding(
-              padding: EdgeInsets.only(right: diagonalPadding),
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: mobile ? 24 : 36,
-                    vertical: mobile ? 24 : 36,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: (constraints.maxHeight - (mobile ? 48 : 72))
-                          .clamp(0.0, double.infinity).toDouble(),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedSwitcher(
-                          duration: _motionDuration,
-                          switchInCurve: Curves.easeOutCubic,
-                          transitionBuilder: (child, animation) => FadeTransition(
-                            opacity: animation,
-                            child: ScaleTransition(
-                              scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
-                              child: child,
-                            ),
-                          ),
-                          child: about
-                              ? _buildAbout()
-                              : Column(
-                                  key: const ValueKey('picture-intro'),
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                                      decoration: BoxDecoration(color: Colors.white,
-                                        borderRadius: BorderRadius.circular(18)),
-                                      child: Image.asset('assets/images/optiq_logo.png',
-                                        width: mobile ? 220 : 300, height: mobile ? 88 : 120,
-                                        fit: BoxFit.contain, semanticLabel: 'OptiQ'),
-                                    ),
-                                    const SizedBox(height: 24),
-                                    OutlinedButton.icon(
-                                      onPressed: () => _selectSide(_LoginSide.about),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        side: const BorderSide(color: Colors.white54)),
-                                      icon: const Icon(Icons.north_west_rounded, size: 16),
-                                      label: const Text('About'),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-
-      ],
-    );
-  }
-
-  Widget _buildAbout() {
-    return ConstrainedBox(
-      key: const ValueKey('about-content'),
-      constraints: const BoxConstraints(maxWidth: 400),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('About', style: GoogleFonts.poppins(color: Colors.white70,
-            fontSize: 13, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 12),
-          Text('OptiQ', style: GoogleFonts.poppins(color: Colors.white,
-            fontSize: 40, height: 1.15, fontWeight: FontWeight.w700,
-            letterSpacing: -1.5)),
-          const SizedBox(height: 18),
-          Text('Admissions, exams, and results in one place.',
-            style: GoogleFonts.poppins(color: Colors.white,
-              fontSize: 16, height: 1.7)),
-          const SizedBox(height: 28),
-          FilledButton.icon(
-            onPressed: () => _selectSide(_LoginSide.login),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2F1FF),
-              foregroundColor: deepBlue),
-            label: const Text('Log in'),
-            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-          ),
-        ],
+        )),
       ),
-    );
+    ]);
   }
 
-  Widget _buildRightPanel() {
-    final about = _side == _LoginSide.about;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _selectSide(_LoginSide.login),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 20, 0),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => _selectSide(_LoginSide.overview),
-                icon: const Icon(Icons.grid_view_rounded, size: 16),
-                label: const Text('Overview'),
-              ),
-            ),
-          ),
-          Expanded(
-            child: about
-                ? Center(child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: TextButton(
-                      onPressed: () => _selectSide(_LoginSide.login),
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.login_rounded, size: 28),
-                          SizedBox(height: 12),
-                          Text('Log in', textAlign: TextAlign.center),
-                          SizedBox(height: 8),
-                          Icon(Icons.arrow_back_rounded, size: 18),
-                        ],
-                      ),
-                    ),
-                  ))
-                : LayoutBuilder(
-                    builder: (context, constraints) => SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 24, 32),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: (constraints.maxHeight - 56)
-                              .clamp(0.0, double.infinity).toDouble()),
-                        child: Center(
-                          child: AnimatedScale(
-                            scale: _side == _LoginSide.login ? 1 : 0.97,
-                            duration: _motionDuration,
-                            curve: Curves.easeOutCubic,
-                            child: _buildLoginCard(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-        ],
+  Widget _buildAbout() => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Image.asset('assets/images/optiq_logo.png',
+          width: 300, height: 120, fit: BoxFit.contain, semanticLabel: 'OptiQ',
+          errorBuilder: (context, error, stackTrace) => const Text('OptiQ',
+            style: TextStyle(color: deepBlue, fontSize: 44, fontWeight: FontWeight.w800))),
+        const SizedBox(height: 24),
+        Text('ABOUT OPTIQ', style: GoogleFonts.poppins(color: bodyBlue,
+          fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Text('Admissions, exams, and results in one place.',
+          style: GoogleFonts.poppins(color: deepBlue,
+            fontSize: 26, height: 1.3, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 16),
+        Text('OptiQ brings together admission requirements, exam schedules, '
+          'answer-sheet scanning, and recorded results. Sign in to access the tools available to your role.',
+          style: GoogleFonts.poppins(color: bodyBlue, fontSize: 14, height: 1.7)),
+        const SizedBox(height: 22),
+        const Wrap(spacing: 8, runSpacing: 8, children: [
+          Chip(avatar: Icon(Icons.document_scanner_outlined, size: 18), label: Text('Scan answer sheets')),
+          Chip(avatar: Icon(Icons.fact_check_outlined, size: 18), label: Text('Review results')),
+        ]),
+      ]),
+  );
+
+  Widget _buildRightPanel() => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 24, 32),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight:
+          (constraints.maxHeight - 56).clamp(0.0, double.infinity).toDouble()),
+        child: Center(child: _buildLoginCard()),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _buildLoginCard() {
     return ConstrainedBox(
@@ -629,44 +501,16 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildMobile() {
-    final about = _side == _LoginSide.about;
-    return SingleChildScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                TextButton(onPressed: () => _selectSide(_LoginSide.overview),
-                  child: const Text('Overview')),
-                TextButton(onPressed: () => _selectSide(_LoginSide.about),
-                  child: const Text('About')),
-                TextButton(onPressed: () => _selectSide(_LoginSide.login),
-                  child: const Text('Log in')),
-              ],
-            ),
-          ),
-          AnimatedContainer(
-            duration: _motionDuration,
-            curve: Curves.easeInOutCubic,
-            height: about ? 390 : (_side == _LoginSide.login ? 0 : 250),
-            clipBehavior: Clip.hardEdge,
-            decoration: const BoxDecoration(),
-            child: _buildPicturePanel(mobile: true),
-          ),
-          if (!about)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              child: _buildLoginCard(),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _buildMobile() => SingleChildScrollView(
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    child: Column(children: [
+      Container(width: double.infinity, padding: const EdgeInsets.all(24),
+        color: const Color(0xFFD8EEFF), child: Center(child: _buildAbout())),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: _buildLoginCard()),
+    ]),
+  );
+
 }
 
 enum _LoginSide { overview, about, login }
