@@ -16,7 +16,7 @@ class InstructorAcademicScannerScreen extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(28),
         child: Text(
-          'The direct Academic OMR camera scanner is available on the EvalSmart web application.',
+          'The direct Academic OMR camera scanner is available on the OptiQ web application.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.adminTextMuted,

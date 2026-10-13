@@ -25,7 +25,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
     }
 
     return MobilePortalScaffold(
-      title: _selectedMenu == 'Dashboard' ? 'EvalSmart Instructor' : _mobileMenuLabel(_selectedMenu),
+      title: _selectedMenu == 'Dashboard' ? 'OptiQ Instructor' : _mobileMenuLabel(_selectedMenu),
       drawer: _buildMobileDrawer(),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
@@ -81,7 +81,7 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -1010,7 +1010,7 @@ _mobileToolCard(
                           CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'EvalSmart',
+                          'OptiQ',
                           style: TextStyle(
                             color: AdminColors.adminText,
                             fontSize: 19,

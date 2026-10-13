@@ -9,361 +9,65 @@ extension _StudentNavigationActions on _StudentDashboardState {
     ]);
   }
 
-  Widget _buildMobileDashboard() {
-    final visibleSubjects =
-        _mySubjects.take(3).toList();
-    final visibleUpcoming =
-        _upcomingTests.take(2).toList();
-
-    return RefreshIndicator(
-      onRefresh:
-          _refreshMobileDashboard,
-      child: SingleChildScrollView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: MobilePortalHeader(eyebrow: 'STUDENT PORTAL',
-                title: 'Welcome, ${_studentProfileUsername}', subtitle: widget.studentNumber.isNotEmpty ? widget.studentNumber : 'Your classes, exams and results',
-                actions: [
-                IconButton(tooltip: 'Notifications', onPressed: () {
-                  setState(() { _selectedMenu = 'Notifications'; });
-                  _loadNotifications();
-                }, icon: Badge(isLabelVisible: _notifications.isNotEmpty,
-                  label: Text(_notifications.length > 9 ? '9+' : '${_notifications.length}'),
-                  child: const Icon(Icons.notifications_none_rounded))),
-                IconButton(tooltip: 'Refresh', onPressed: () { _refreshMobileDashboard(); },
-                  icon: const Icon(Icons.refresh_rounded)),
-              ],
-              ),
-            ),
-            Padding(
-              padding:
-                  const EdgeInsets
-                      .fromLTRB(
-                18,
-                22,
-                18,
-                28,
-              ),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-                  MobileMetricGrid(children: [
-_mobileStatCard(
-                          title:
-                              'Subjects',
-                          value:
-                              '${_mySubjects.length}',
-                          icon: Icons
-                              .menu_book_outlined,
-                        ),
-_mobileStatCard(
-                          title:
-                              'Upcoming',
-                          value:
-                              '${_upcomingTests.length}',
-                          icon: Icons
-                              .event_note_outlined,
-                        ),
-]),
-                  const SizedBox(
-                    height: 26,
-                  ),
-                  const Text(
-                    'Quick Access',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight:
-                          FontWeight.w800,
-                      color:
-                          AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 3,
-                  ),
-                  const Text(
-                    'Common student actions',
-                    style: TextStyle(
-                      color:
-                          AppColors.textGray,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 12,
-                  ),
-                  _mobileQuickAction(
-                    icon: Icons
-                        .add_circle_outline_rounded,
-                    title:
-                        'Enroll Subject',
-                    subtitle:
-                        'Use an invitation code to join a subject',
-                    onTap: () {
-                      setState(() {
-                        _selectedMenu =
-                            'Enroll Subject';
-                      });
-                    },
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  MobileMetricGrid(children: [
-_mobileMiniAction(
-                          icon: Icons
-                              .calendar_month_outlined,
-                          label:
-                              'Calendar',
-                          onTap: () {
-                            setState(() {
-                              _selectedMenu =
-                                  'Calendar';
-                            });
-                            _loadAcademicCalendar();
-                          },
-                        ),
-_mobileMiniAction(
-                          icon: Icons
-                              .bar_chart_outlined,
-                          label:
-                              'Results',
-                          onTap: () {
-                            setState(() {
-                              _selectedMenu =
-                                  'Results';
-                            });
-                            _loadAcademicCalendar();
-                          },
-                        ),
-]),
-                  const SizedBox(
-                    height: 28,
-                  ),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment
-                                  .start,
-                          children: [
-                            Text(
-                              'My Subjects',
-                              style:
-                                  TextStyle(
-                                fontSize: 19,
-                                fontWeight:
-                                    FontWeight
-                                        .w800,
-                                color: AppColors
-                                    .textDark,
-                              ),
-                            ),
-                            SizedBox(
-                              height: 3,
-                            ),
-                            Text(
-                              'Your enrolled classes',
-                              style:
-                                  TextStyle(
-                                color: AppColors
-                                    .textGray,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_mySubjects.length >
-                          3)
-                        TextButton(
-                          onPressed:
-                              () {
-                            setState(() {
-                              _selectedMenu =
-                                  'My Subjects';
-                            });
-                          },
-                          child:
-                              const Text(
-                            'View all',
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(
-                    height: 12,
-                  ),
-                  if (_isLoadingSubjects)
-                    const Padding(
-                      padding:
-                          EdgeInsets
-                              .symmetric(
-                        vertical: 36,
-                      ),
-                      child: Center(
-                        child:
-                            CircularProgressIndicator(),
-                      ),
-                    )
-                  else if (_subjectsError !=
-                      null)
-                    _mobileEmptyCard(
-                      icon: Icons
-                          .cloud_off_outlined,
-                      title:
-                          'Unable to load subjects',
-                      subtitle:
-                          _subjectsError!,
-                    )
-                  else if (_mySubjects.isEmpty)
-                    _mobileEmptyCard(
-                      icon: Icons
-                          .menu_book_outlined,
-                      title:
-                          'No enrolled subjects yet',
-                      subtitle:
-                          'Enroll using the invitation code provided by your instructor.',
-                    )
-                  else
-                    ...visibleSubjects
-                        .map(
-                      (enrollment) =>
-                          Padding(
-                        padding:
-                            const EdgeInsets
-                                .only(
-                          bottom: 12,
-                        ),
-                        child:
-                            _mobileStudentSubjectCard(
-                          enrollment,
-                          showUnenroll:
-                              false,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment
-                                  .start,
-                          children: [
-                            Text(
-                              'Upcoming Exams',
-                              style:
-                                  TextStyle(
-                                fontSize: 19,
-                                fontWeight:
-                                    FontWeight
-                                        .w800,
-                                color: AppColors
-                                    .textDark,
-                              ),
-                            ),
-                            SizedBox(
-                              height: 3,
-                            ),
-                            Text(
-                              'Tests scheduled for you',
-                              style:
-                                  TextStyle(
-                                color: AppColors
-                                    .textGray,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_upcomingTests.length >
-                          2)
-                        TextButton(
-                          onPressed:
-                              () {
-                            setState(() {
-                              _selectedMenu =
-                                  'Calendar';
-                            });
-                          },
-                          child:
-                              const Text(
-                            'View all',
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(
-                    height: 12,
-                  ),
-                  if (_isLoadingCalendar)
-                    const Padding(
-                      padding:
-                          EdgeInsets
-                              .symmetric(
-                        vertical: 30,
-                      ),
-                      child: Center(
-                        child:
-                            CircularProgressIndicator(),
-                      ),
-                    )
-                  else if (_calendarError !=
-                      null)
-                    _mobileEmptyCard(
-                      icon: Icons
-                          .calendar_month_outlined,
-                      title:
-                          'Unable to load exams',
-                      subtitle:
-                          _calendarError!,
-                    )
-                  else if (visibleUpcoming
-                      .isEmpty)
-                    _mobileEmptyCard(
-                      icon: Icons
-                          .event_available_outlined,
-                      title:
-                          'No upcoming exams',
-                      subtitle:
-                          'Your upcoming and ongoing tests will appear here.',
-                    )
-                  else
-                    ...visibleUpcoming
-                        .map(
-                      (test) => Padding(
-                        padding:
-                            const EdgeInsets
-                                .only(
-                          bottom: 12,
-                        ),
-                        child:
-                            _mobileExamCard(
-                          test,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildMobileDashboard() => MobileDashboardPage(
+    role: 'Student', name: _studentProfileUsername,
+    subtitle: widget.studentNumber.isNotEmpty ? widget.studentNumber : 'Your classes, exams and results.',
+    onRefresh: _refreshMobileDashboard,
+    metrics: [
+      MobileMetricCard(title: 'Subjects', value: _isLoadingSubjects || _subjectsError != null ? '—' : '${_mySubjects.length}', icon: Icons.menu_book_outlined),
+      MobileMetricCard(title: 'Upcoming exams', value: _isLoadingCalendar || _calendarError != null ? '—' : '${_upcomingTests.length}', icon: Icons.event_note_outlined),
+    ],
+    primaryAction: MobilePrimaryAction(title: 'My subjects',
+      subtitle: 'Open your enrolled classes and learning activities.',
+      icon: Icons.menu_book_outlined,
+      onTap: () => setState(() => _selectedMenu = 'My Subjects')),
+    actions: [
+      MobileActionTile(title: 'Enroll', subtitle: 'Join with an invitation code',
+        icon: Icons.add_circle_outline_rounded,
+        onTap: () => setState(() => _selectedMenu = 'Enroll Subject')),
+      MobileActionTile(title: 'Calendar', subtitle: 'Your exam schedule',
+        icon: Icons.calendar_month_outlined, onTap: () {
+          setState(() => _selectedMenu = 'Calendar'); _loadAcademicCalendar();
+        }),
+      MobileActionTile(title: 'Results', subtitle: 'Scores and performance',
+        icon: Icons.bar_chart_outlined, onTap: () {
+          setState(() => _selectedMenu = 'Results'); _loadAcademicCalendar();
+        }),
+      MobileActionTile(title: 'Notifications', subtitle: 'Invitations and updates',
+        icon: Icons.notifications_none_rounded, onTap: () {
+          setState(() => _selectedMenu = 'Notifications'); _loadNotifications();
+        }),
+    ],
+    sections: [
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        MobileSectionHeading(title: 'My subjects', action: TextButton(
+          onPressed: () => setState(() => _selectedMenu = 'My Subjects'),
+          child: const Text('View all'))),
+        const SizedBox(height: 12),
+        if (_isLoadingSubjects) const LinearProgressIndicator()
+        else if (_subjectsError != null) MobileEmptyCard(icon: Icons.cloud_off_outlined,
+          title: 'Unable to load subjects', subtitle: _subjectsError!)
+        else if (_mySubjects.isEmpty) const MobileEmptyCard(icon: Icons.menu_book_outlined,
+          title: 'No enrolled subjects yet', subtitle: 'Join a subject with an invitation code.')
+        else for (final enrollment in _mySubjects.take(3))
+          Padding(padding: const EdgeInsets.only(bottom: 12),
+            child: _mobileStudentSubjectCard(enrollment, showUnenroll: false)),
+      ]),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        MobileSectionHeading(title: 'Upcoming exams', action: TextButton(onPressed: () {
+          setState(() => _selectedMenu = 'Calendar'); _loadAcademicCalendar();
+        }, child: const Text('View all'))),
+        const SizedBox(height: 12),
+        if (_isLoadingCalendar) const LinearProgressIndicator()
+        else if (_calendarError != null) MobileEmptyCard(icon: Icons.cloud_off_outlined,
+          title: 'Unable to load exams', subtitle: _calendarError!)
+        else if (_upcomingTests.isEmpty) const MobileEmptyCard(icon: Icons.event_available_outlined,
+          title: 'No upcoming exams', subtitle: 'Scheduled tests will appear here.')
+        else for (final exam in _upcomingTests.take(2))
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: _mobileExamCard(exam)),
+      ]),
+    ],
+  );
 
   Widget _buildContent() {
     switch (_selectedMenu) {
@@ -423,7 +127,7 @@ _mobileMiniAction(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,

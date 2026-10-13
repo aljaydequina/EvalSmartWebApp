@@ -762,8 +762,8 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                                   const SizedBox(height: 4),
                                   Text(
                                     question == null
-                                        ? 'EvalSmart will automatically classify this question after saving.'
-                                        : 'EvalSmart will automatically reclassify this question when the question text is changed and saved.',
+                                        ? 'OptiQ will automatically classify this question after saving.'
+                                        : 'OptiQ will automatically reclassify this question when the question text is changed and saved.',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textGray,

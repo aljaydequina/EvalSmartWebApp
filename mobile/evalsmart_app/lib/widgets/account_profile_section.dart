@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 
-/// Shared account section used by the different EvalSmart portals.
+/// Shared account section used by the different OptiQ portals.
 ///
 /// The section intentionally keeps identity fields read-only. The
 /// recovery email and photo use separate save actions. Password changes

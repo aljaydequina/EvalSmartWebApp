@@ -2,145 +2,31 @@ part of '../dept_dashboard.dart';
 
 extension _DepartmentNavigationActions
     on _DeptDashboardState {
-  Widget _buildOsasMobileDashboard() {
-    final loading =
-        _isLoadingSubjects ||
-        _isLoadingInstructors ||
-        _isLoadingStudents;
-
-    return RefreshIndicator(
-      color: AppColors.adminPrimary,
-      onRefresh: _loadDashboardData,
-      child: SingleChildScrollView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        padding:
-            const EdgeInsets.fromLTRB(
-          14,
-          16,
-          14,
-          28,
-        ),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            MobilePortalHeader(eyebrow: 'DEPARTMENT PORTAL', title: 'Welcome, ${widget.username}', subtitle: 'Your department, instructors and students at a glance.'),
-
-            const SizedBox(height: 18),
-
-            const Text(
-              'Overview',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight:
-                    FontWeight.w800,
-                color:
-                    AppColors.adminText,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            if (loading)
-              const Padding(
-                padding:
-                    EdgeInsets.symmetric(
-                  vertical: 34,
-                ),
-                child: Center(
-                  child:
-                      CircularProgressIndicator(
-                    color: AppColors
-                        .adminPrimary,
-                  ),
-                ),
-              )
-            else ...[
-              MobileMetricGrid(children: [
-_mobileDeptStatCard(
-                      title: 'Instructors',
-                      value: _instructors
-                          .length
-                          .toString(),
-                      icon:
-                          Icons.school_outlined,
-                    ),
-_mobileDeptStatCard(
-                      title: 'Students',
-                      value: _students
-                          .length
-                          .toString(),
-                      icon:
-                          Icons.groups_outlined,
-                    ),
-]),
-            ],
-
-            const SizedBox(height: 22),
-
-            const Text(
-              'Quick Access',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight:
-                    FontWeight.w800,
-                color:
-                    AppColors.adminText,
-              ),
-            ),
-
-            const SizedBox(height: 3),
-
-            const Text(
-              'Department tools available on mobile',
-              style: TextStyle(
-                fontSize: 10.5,
-                color: AppColors
-                    .adminTextMuted,
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            _mobileDeptAction(
-              icon:
-                  Icons.school_outlined,
-              title: 'Instructors',
-              subtitle:
-                  'View instructors in your department',
-              onTap: () async {
-                setState(() {
-                  _selectedMenu =
-                      'Instructors';
-                });
-
-                await _loadInstructors();
-              },
-            ),
-
-            const SizedBox(height: 10),
-
-            _mobileDeptAction(
-              icon:
-                  Icons.groups_outlined,
-              title: 'Students',
-              subtitle:
-                  'View students in your department',
-              onTap: () async {
-                setState(() {
-                  _selectedMenu =
-                      'Students';
-                });
-
-                await _loadStudents();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildOsasMobileDashboard() => MobileDashboardPage(
+    role: 'Department Head', name: widget.username,
+    subtitle: 'Your department, people and account.',
+    onRefresh: _loadDashboardData,
+    error: _mobileInstructorsError ?? _mobileStudentsError,
+    metrics: [
+      MobileMetricCard(title: 'Instructors', value: _isLoadingInstructors || _mobileInstructorsError != null ? '—' : '${_instructors.length}',
+        icon: Icons.school_outlined),
+      MobileMetricCard(title: 'Students', value: _isLoadingStudents || _mobileStudentsError != null ? '—' : '${_students.length}',
+        icon: Icons.groups_outlined),
+    ],
+    primaryAction: MobilePrimaryAction(title: 'Department instructors',
+      subtitle: 'View the instructors assigned to your department.',
+      icon: Icons.school_outlined, onTap: () {
+        setState(() => _selectedMenu = 'Instructors'); _loadInstructors();
+      }),
+    actions: [
+      MobileActionTile(title: 'Students', subtitle: 'Your department directory',
+        icon: Icons.groups_outlined, onTap: () {
+          setState(() => _selectedMenu = 'Students'); _loadStudents();
+        }),
+      MobileActionTile(title: 'Account', subtitle: 'Profile and account security',
+        icon: Icons.person_outline, onTap: () => setState(() => _selectedMenu = 'Settings')),
+    ],
+  );
 
   Widget _buildMobileDashboard() {
     final loading =
@@ -222,7 +108,7 @@ _mobileDeptStatCard(
                                   .start,
                           children: [
                             Text(
-                              'EvalSmart',
+                              'OptiQ',
                               style:
                                   TextStyle(
                                 color:
@@ -600,7 +486,7 @@ _mobileDeptStatCard(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -2179,7 +2065,7 @@ _mobileDeptStatCard(
             title:
                 'Recent Department Activity',
             subtitle:
-                'Current department data in EvalSmart',
+                'Current department data in OptiQ',
           ),
           const SizedBox(
             height: 8,

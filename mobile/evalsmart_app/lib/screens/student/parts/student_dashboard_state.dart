@@ -613,7 +613,10 @@ class _StudentDashboardState
   Widget build(
     BuildContext context,
   ) {
-    final isMobile = MediaQuery.sizeOf(context).width < 700;
+    final isMobile = (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+         defaultTargetPlatform == TargetPlatform.iOS)) ||
+        MediaQuery.sizeOf(context).width < 700;
 
     return Theme(
       data: AdminDesign.theme,
@@ -824,7 +827,7 @@ class _StudentDashboardState
     required String subtitle,
     required IconData icon,
   }) {
-    return MobilePortalHeader(title: title, subtitle: subtitle, eyebrow: 'EVALSMART');
+    return MobilePortalHeader(title: title, subtitle: subtitle, eyebrow: 'OPTIQ');
   }
 
 

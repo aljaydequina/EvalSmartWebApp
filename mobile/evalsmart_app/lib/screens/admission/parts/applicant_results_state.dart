@@ -123,6 +123,7 @@ class _ApplicantResultsScreenState
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
       final compact = box.maxWidth < 680;
+      if (compact) return _buildCompactResults();
       final unavailable = _isLoading || _error != null;
       return Padding(padding: EdgeInsets.all(box.maxWidth < 600 ? 18 : 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -144,6 +145,78 @@ class _ApplicantResultsScreenState
           const SizedBox(height: 20), Expanded(child: _buildBody()),
         ]));
     });
+  }
+
+  Widget _buildCompactResults() {
+    final results = _filteredResults;
+    final unavailable = _isLoading || _error != null;
+    return RefreshIndicator(
+      onRefresh: _loadResults,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverPadding(padding: const EdgeInsets.all(16),
+            sliver: SliverToBoxAdapter(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OsasPageHeading(title: 'Applicant Results',
+                  subtitle: 'Review scores and qualification status.'),
+                const SizedBox(height: 16),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _modernResultCount('Results', unavailable ? '—' : '${_results.length}', AppColors.adminPrimary),
+                  _modernResultCount('Qualified', unavailable ? '—' : '$_qualifiedCount', AppColors.adminSuccess),
+                  _modernResultCount('Not qualified', unavailable ? '—' : '$_notQualifiedCount', AppColors.adminDanger),
+                ]),
+                const SizedBox(height: 16),
+                _buildSearchField(),
+                const SizedBox(height: 12),
+                Row(children: [Expanded(child: _buildStatusFilter()),
+                  const SizedBox(width: 10), _buildRefreshButton()]),
+              ],
+            ))),
+          if (_isLoading || _error != null || results.isEmpty)
+            SliverFillRemaining(hasScrollBody: false, child: Center(
+              child: _isLoading ? const CircularProgressIndicator()
+                : _error != null
+                  ? TextButton(onPressed: _loadResults, child: Text(_error!))
+                  : const Text('No applicant results found.'),
+            ))
+          else
+            SliverPadding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) {
+                final item = Map<String, dynamic>.from(results[index]);
+                final status = (item['qualification_status'] ?? 'Pending').toString().replaceAll('_', ' ');
+                return Padding(padding: const EdgeInsets.only(bottom: 12),
+                  child: OsasPanel(padding: const EdgeInsets.all(16), child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(item['applicant_username']?.toString() ?? '-',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(item['exam_title']?.toString() ?? '-',
+                        style: const TextStyle(color: AppColors.textGray)),
+                      const SizedBox(height: 12),
+                      Text("Score: ${item['score'] ?? 0}/${item['total_items'] ?? 0} · Qualifying: ${item['qualifying_score'] ?? 0}"),
+                      const SizedBox(height: 6),
+                      Text(status, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text(_formatDate(item['processed_at']?.toString()),
+                        style: const TextStyle(fontSize: 12, color: AppColors.textGray)),
+                      const SizedBox(height: 12),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        OutlinedButton.icon(onPressed: () => _showResultDetails(item),
+                          icon: const Icon(Icons.visibility_outlined, size: 18),
+                          label: const Text('Details')),
+                        TextButton.icon(onPressed: () => _showItemAnalysis(item),
+                          icon: const Icon(Icons.analytics_outlined, size: 18),
+                          label: const Text('Item analysis')),
+                      ]),
+                    ])),
+                );
+              }, childCount: results.length))),
+        ],
+      ),
+    );
   }
 
   Widget _modernResultCount(String title, String value, Color color) {

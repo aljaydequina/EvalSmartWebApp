@@ -45,9 +45,10 @@ def main():
     if not (folder / 'manage.py').is_file() or not env_path.is_file():
         print('Put this file in your backend folder, beside manage.py and your existing .env.')
         return 1
-    print('This connects EvalSmart to Gmail and sends ONE test email to the sender itself.')
+    print('This connects OptiQ to Gmail and sends ONE test email to the sender itself.')
     print('Use a Google App Password. Do not use your normal Google password.')
-    sender = input('Sender Gmail address: ').strip()
+    sender = 'optiq.helpdesk@gmail.com'
+    print(f'Sender: {sender}')
     if not re.fullmatch(r'[A-Za-z0-9.!#$%&\x27*+/=?^_`{|}~-]+@(?:gmail|googlemail)\.com', sender, re.IGNORECASE):
         print('Enter a personal Gmail address ending in @gmail.com or @googlemail.com.')
         return 1
@@ -80,8 +81,8 @@ def main():
             message = EmailMessage()
             message['From'] = sender
             message['To'] = sender
-            message['Subject'] = 'EvalSmart email setup test'
-            message.set_content('Gmail accepted the EvalSmart email setup test. No passwords or reset links are included in this message.')
+            message['Subject'] = 'OptiQ email setup test'
+            message.set_content('Gmail accepted the OptiQ email setup test. No passwords or reset links are included in this message.')
             smtp.send_message(message)
     except smtplib.SMTPAuthenticationError:
         print('Gmail rejected the credentials. Check 2-Step Verification and generate a new App Password. .env was not changed.')

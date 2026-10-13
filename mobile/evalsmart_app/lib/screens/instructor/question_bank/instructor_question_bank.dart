@@ -480,7 +480,7 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                       ),
                       const SizedBox(height: 10),
                       const Text(
-                        "Bloom's Taxonomy level is classified automatically by EvalSmart.",
+                        "Bloom's Taxonomy level is classified automatically by OptiQ.",
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textGray,

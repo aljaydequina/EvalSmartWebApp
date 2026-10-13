@@ -137,7 +137,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
             branding['accent_color']?.toString() ?? '#7A0019';
         _footerTextController.text =
             branding['footer_text']?.toString() ??
-            'EvalSmart OMR-Based Examination System';
+            'OptiQ OMR-Based Examination System';
         _currentLogoUrl = branding['logo_url']?.toString();
         _selectedLogoBytes = null;
         _selectedLogoName = null;
@@ -689,7 +689,7 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
         _brandingField(
           label: 'Footer Text',
           controller: _footerTextController,
-          hintText: 'Example: EvalSmart OMR-Based Examination System',
+          hintText: 'Example: OptiQ OMR-Based Examination System',
         ),
 
         const SizedBox(height: 20),

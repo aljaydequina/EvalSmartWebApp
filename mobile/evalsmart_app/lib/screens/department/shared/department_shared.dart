@@ -27,7 +27,7 @@ extension _DepartmentSharedActions
     }
 
     return MobilePortalScaffold(
-      title: _selectedMenu == 'Dashboard' ? 'EvalSmart Department' : _selectedMenu,
+      title: _selectedMenu == 'Dashboard' ? 'OptiQ · Department' : _selectedMenu,
       drawer: _buildDepartmentMobileDrawer(),
       body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
@@ -85,7 +85,7 @@ extension _DepartmentSharedActions
                             .start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight:
@@ -392,7 +392,7 @@ extension _DepartmentSharedActions
                 Icons.logout_rounded,
             title: 'Logout',
             subtitle:
-                'Sign out of your EvalSmart account',
+                'Sign out of your OptiQ account',
             onTap: _confirmLogout,
             destructive: true,
           ),

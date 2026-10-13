@@ -1475,7 +1475,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
         return AlertDialog(
           title: const Text('Smart Import Questionnaire?'),
           content: const Text(
-            'EvalSmart will automatically detect common question, choice, answer-key, and optional SECTION/PART formats. No exact TXT template is required. A valid upload will replace the existing questions for this test.',
+            'OptiQ will automatically detect common question, choice, answer-key, and optional SECTION/PART formats. No exact TXT template is required. A valid upload will replace the existing questions for this test.',
           ),
           actions: [
             TextButton(

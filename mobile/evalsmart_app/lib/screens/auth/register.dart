@@ -901,7 +901,7 @@ class _RegisterScreenState
                         .start,
                 children: [
                   const Text(
-                    'EvalSmart Admission',
+                    'OptiQ Admission',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -974,7 +974,7 @@ class _RegisterScreenState
                           .start,
                   children: [
                     Text(
-                      'EvalSmart',
+                      'OptiQ',
                       style:
                           TextStyle(
                         color:

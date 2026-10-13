@@ -1,6 +1,80 @@
 part of '../instructor_dashboard.dart';
 
 class _InstructorDashboardState extends State<InstructorDashboard> {
+  // Native phones/tablets keep the same feature set in every orientation.
+  bool get _useLimitedMobile => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.iOS);
+
+  int _limitedMobileTab = 0;
+
+  void _selectMobileTab(int index) {
+    if (_limitedMobileTab == index) return;
+    setState(() { _limitedMobileTab = index; if (index == 2) { _selectedSubject = null; _selectedSubjectTab = 'Results'; } });
+    if (index == 0) _loadSubjects();
+    if (index == 2) _loadSubjects();
+  }
+
+  Widget _buildLimitedMobilePortal() {
+    return MobilePortalScaffold(
+      title: switch (_limitedMobileTab) { 1 => 'Scan', 2 => 'Results', 3 => 'Account', _ => 'OptiQ · Instructor' },
+      body: switch (_limitedMobileTab) {
+      1 => InstructorAcademicScannerScreen(token: widget.token),
+      2 => _buildMobileResults(),
+      3 => _buildLimitedMobileAccount(),
+        _ => _buildCompactMobileHome(),
+      },
+      bottomNavigationBar: MobilePortalNavigation(
+        selectedIndex: _limitedMobileTab,
+        onSelected: _selectMobileTab,
+        destinations: const [NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'Results'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Account'),
+],
+      ),
+    );
+  }
+
+  Widget _buildCompactMobileHome() => MobileDashboardPage(
+    role: 'Instructor', name: widget.username,
+    subtitle: 'Scan answer sheets and review results.',
+    onRefresh: () async { await _loadSubjects(); },
+    loading: _isLoadingSubjects, error: _subjectError,
+    metrics: [
+      MobileMetricCard(title: 'Subjects', value: _isLoadingSubjects || _subjectError != null ? '—' : '${_subjects.length}', icon: Icons.menu_book_outlined),
+    ],
+    primaryAction: MobilePrimaryAction(title: 'Start scanning', subtitle: 'Capture an answer sheet and review scores.',
+      icon: Icons.document_scanner_outlined, onTap: () => _selectMobileTab(1)),
+    actions: [
+      MobileActionTile(title: 'Results', subtitle: 'Scores and item analysis', icon: Icons.fact_check_outlined, onTap: () => _selectMobileTab(2)),
+      MobileActionTile(title: 'Account', subtitle: 'Profile and account security', icon: Icons.person_outline, onTap: () => _selectMobileTab(3)),
+    ],
+  );
+
+  Widget _buildLimitedMobileAccount() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AccountProfileSection(token: widget.token,
+              fallbackUsername: widget.username, roleLabel: 'Instructor'),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _confirmLogout,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Log out'),
+            ),
+          ],
+        ),
+      )),
+    );
+  }
+
+
   String _selectedMenu = 'Dashboard';
   String _selectedSubjectTab = 'Overview';
 
@@ -320,6 +394,7 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    if (_useLimitedMobile) return _buildLimitedMobilePortal();
     final isMobile =
         MediaQuery.sizeOf(context).width <
         700;

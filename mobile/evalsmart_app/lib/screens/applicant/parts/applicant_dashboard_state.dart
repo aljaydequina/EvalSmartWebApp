@@ -55,7 +55,10 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 700;
+    final isMobile = (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+         defaultTargetPlatform == TargetPlatform.iOS)) ||
+        MediaQuery.sizeOf(context).width < 700;
 
     if (isMobile) {
       return _buildMobileScaffold();

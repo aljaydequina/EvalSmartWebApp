@@ -13,15 +13,21 @@ class MobilePortalScope extends InheritedWidget {
 class MobilePortalStyle {
   static BoxDecoration get panel => BoxDecoration(
     color: AppColors.surfaceHighlight,
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(18),
     border: Border.all(color: AppColors.border.withValues(alpha: .65)),
     boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: .06),
-      blurRadius: 18, offset: const Offset(0, 5))],
+      blurRadius: 12, offset: const Offset(0, 3))],
   );
 
   static ThemeData theme(ThemeData base) {
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return base.copyWith(
+      navigationBarTheme: NavigationBarThemeData(
+        height: 72, elevation: 0, backgroundColor: AppColors.surfaceHighlight,
+        surfaceTintColor: Colors.transparent, indicatorColor: AppColors.primarySoft,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11,
+          fontWeight: FontWeight.w600, color: AppColors.textDark))),
       scaffoldBackgroundColor: AppColors.background,
       cardTheme: CardThemeData(color: AppColors.surfaceHighlight,
         surfaceTintColor: Colors.transparent, elevation: 0,
@@ -119,7 +125,7 @@ class MobilePortalNavigation extends StatelessWidget {
         indicatorColor: AppColors.primarySoft,
         selectedIndex: selectedIndex,
         onDestinationSelected: onSelected,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: destinations ?? [for (final item in items) NavigationDestination(
           icon: item.icon, selectedIcon: item.activeIcon,
           label: item.label ?? '', tooltip: item.tooltip ?? item.label)],
@@ -130,50 +136,28 @@ class MobilePortalNavigation extends StatelessWidget {
 
 class MobilePortalHeader extends StatelessWidget {
   const MobilePortalHeader({super.key, required this.title,
-    required this.subtitle, this.eyebrow = 'EVALSMART', this.actions = const []});
+    required this.subtitle, this.eyebrow = 'OPTIQ', this.actions = const []});
   final String title, subtitle, eyebrow;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
-      color: AppColors.primaryEnd),
-    child: Stack(children: [
-      Positioned.fill(child: Image.asset('assets/images/login_bubbles_pen.png',
-        fit: BoxFit.cover, alignment: Alignment.centerRight,
-        excludeFromSemantics: true,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
-          colors: [AppColors.primaryEnd, AppColors.primaryStart.withValues(alpha: .92),
-            AppColors.primaryEnd.withValues(alpha: .72)])))),
-      Padding(padding: const EdgeInsets.all(20), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(eyebrow, style: const TextStyle(color: Colors.white,
-            fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(color: Colors.white,
-            fontSize: 25, height: 1.2, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(subtitle, style: const TextStyle(color: Colors.white,
-            fontSize: 13, height: 1.5)),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Theme(data: Theme.of(context).copyWith(
-              iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: .18),
-                foregroundColor: Colors.white, minimumSize: const Size(48, 48))),
-              outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70),
-                minimumSize: const Size(48, 48))),
-              filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-                backgroundColor: Colors.white, foregroundColor: AppColors.primaryEnd,
-                minimumSize: const Size(48, 48))),
-            ), child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
-          ],
-        ])),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.border)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(eyebrow, style: const TextStyle(color: AppColors.primaryStart,
+        fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      Text(title, style: const TextStyle(color: AppColors.textDark,
+        fontSize: 21, height: 1.2, fontWeight: FontWeight.w700)),
+      if (subtitle.isNotEmpty) ...[const SizedBox(height: 6),
+        Text(subtitle, style: const TextStyle(color: AppColors.textGray,
+          fontSize: 12, height: 1.4))],
+      if (actions.isNotEmpty) ...[const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: actions)],
     ]),
   );
 }
@@ -185,7 +169,7 @@ class MobileMetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final columns = scale > 1.35 || box.maxWidth < 320 ? 1 : box.maxWidth >= 760 ? 4 : 2;
+    final columns = children.length == 1 || scale > 1.35 || box.maxWidth < 320 ? 1 : box.maxWidth >= 760 ? 4 : 2;
     final width = (box.maxWidth - 12 * (columns - 1)) / columns;
     return Wrap(spacing: 12, runSpacing: 12,
       children: [for (final child in children) SizedBox(width: width, child: child)]);
@@ -209,7 +193,7 @@ class MobileMetricCard extends StatelessWidget {
           child: Icon(icon, size: 22, color: accent)),
         const SizedBox(height: 14),
         Text(value, style: const TextStyle(color: AppColors.textDark,
-          fontSize: 25, height: 1.2, fontWeight: FontWeight.w700)),
+          fontSize: 23, height: 1.2, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text(title, style: const TextStyle(color: AppColors.textGray,
           fontSize: 13, height: 1.4, fontWeight: FontWeight.w500)),
@@ -325,5 +309,108 @@ class MobilePanel extends StatelessWidget {
       ],
       child,
     ]),
+  );
+}
+
+/// One mobile layout shared by all six role dashboards.
+class MobileDashboardPage extends StatelessWidget {
+  const MobileDashboardPage({super.key, required this.role, required this.name,
+    required this.subtitle, required this.onRefresh, required this.metrics,
+    required this.primaryAction, this.actions = const [], this.sections = const [],
+    this.headerActions = const [], this.loading = false, this.error});
+  final String role, name, subtitle;
+  final Future<void> Function() onRefresh;
+  final List<Widget> metrics, actions, sections, headerActions;
+  final Widget primaryAction;
+  final bool loading;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: onRefresh,
+    child: LayoutBuilder(builder: (context, box) {
+      final gutter = box.maxWidth > 700 ? (box.maxWidth - 680) / 2 : 16.0;
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 28),
+        children: [
+          MobilePortalHeader(eyebrow: role.toUpperCase(),
+            title: 'Hello, $name', subtitle: subtitle, actions: headerActions),
+          const SizedBox(height: 20),
+          const MobileSectionHeading(title: 'At a glance', subtitle: 'Your latest overview'),
+          const SizedBox(height: 12),
+          if (loading) const Padding(padding: EdgeInsets.only(bottom: 12),
+            child: LinearProgressIndicator(minHeight: 3)),
+          if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
+            child: MobileEmptyCard(icon: Icons.cloud_off_outlined,
+              title: 'Overview unavailable', subtitle: error!)),
+          MobileMetricGrid(children: metrics),
+          const SizedBox(height: 20),
+          primaryAction,
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const MobileSectionHeading(title: 'Quick access', subtitle: 'Your everyday tools'),
+            const SizedBox(height: 12),
+            MobileMetricGrid(children: actions),
+          ],
+          for (final section in sections) ...[
+            const SizedBox(height: 24), section,
+          ],
+        ],
+      );
+    }),
+  );
+}
+
+class MobilePrimaryAction extends StatelessWidget {
+  const MobilePrimaryAction({super.key, required this.title,
+    required this.subtitle, required this.icon, required this.onTap});
+  final String title, subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.primaryStart,
+    borderRadius: BorderRadius.circular(18), clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(18),
+      child: Row(children: [
+        Icon(icon, color: Colors.white, size: 28),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Colors.white,
+            fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text(subtitle, style: const TextStyle(color: Colors.white,
+            fontSize: 12, height: 1.5)),
+        ])),
+        const SizedBox(width: 8),
+        const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 21),
+      ]))),
+  );
+}
+
+class MobileSectionHeading extends StatelessWidget {
+  const MobileSectionHeading({super.key, required this.title, this.subtitle,
+    this.action});
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 12, runSpacing: 8,
+    children: [
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(color: AppColors.textDark,
+          fontSize: 17, height: 1.3, fontWeight: FontWeight.w700)),
+        if (subtitle != null) ...[const SizedBox(height: 4),
+          Text(subtitle!, style: const TextStyle(color: AppColors.textGray,
+            fontSize: 12, height: 1.4))],
+      ]),
+      if (action != null) action!,
+    ],
   );
 }

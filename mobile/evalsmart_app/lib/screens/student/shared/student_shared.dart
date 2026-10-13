@@ -63,6 +63,7 @@ extension _StudentSharedActions on _StudentDashboardState {
     }
 
     return MobilePortalScaffold(
+      title: _selectedMenu == 'Dashboard' ? 'OptiQ · Student' : _selectedMenu,
       body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
     );
@@ -462,94 +463,29 @@ extension _StudentSharedActions on _StudentDashboardState {
     );
   }
 
-  Widget _buildMobileBottomNavigation() {
-    int currentIndex;
-
-    switch (_selectedMenu) {
-      case 'My Subjects':
-        currentIndex = 1;
-        break;
-
-      case 'Settings':
-        currentIndex = 2;
-        break;
-
-      default:
-        currentIndex = 0;
-    }
-
-    return MobilePortalNavigation(
-      selectedIndex: currentIndex,
-      onSelected: (index) {
-            final label =
-                switch (index) {
-              1 =>
-                'My Subjects',
-              2 =>
-                'Settings',
-              _ =>
-                'Dashboard',
-            };
-
-            setState(() {
-              _selectedMenu =
-                  label;
-            });
-
-            if (label ==
-                    'Dashboard' ||
-                label ==
-                    'My Subjects') {
-              _loadMySubjects();
-            }
-
-            if (label ==
-                'Dashboard') {
-              _loadAcademicCalendar();
-            }
-          },
-      items: const [
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons
-                    .home_outlined,
-              ),
-              activeIcon:
-                  Icon(
-                Icons
-                    .home_rounded,
-              ),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons
-                    .menu_book_outlined,
-              ),
-              activeIcon:
-                  Icon(
-                Icons
-                    .menu_book_rounded,
-              ),
-              label:
-                  'Subjects',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                Icons
-                    .settings_outlined,
-              ),
-              activeIcon:
-                  Icon(
-                Icons
-                    .settings_rounded,
-              ),
-              label:
-                  'Settings',
-            ),
-          ],
-    );
-  }
+  Widget _buildMobileBottomNavigation() => MobilePortalNavigation(
+    selectedIndex: switch (_selectedMenu) {
+      'My Subjects' || 'Enroll Subject' => 1, 'Calendar' => 2,
+      'Results' => 3, 'Settings' => 4, _ => 0,
+    },
+    onSelected: (index) {
+      final page = switch (index) {
+        1 => 'My Subjects', 2 => 'Calendar', 3 => 'Results',
+        4 => 'Settings', _ => 'Dashboard',
+      };
+      setState(() => _selectedMenu = page);
+      if (index == 0) _refreshMobileDashboard();
+      if (index == 1) _loadMySubjects();
+      if (index == 2 || index == 3) _loadAcademicCalendar();
+    },
+    items: const [
+      BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+      BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), activeIcon: Icon(Icons.menu_book), label: 'Subjects'),
+      BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month_rounded), label: 'Calendar'),
+      BottomNavigationBarItem(icon: Icon(Icons.bar_chart_outlined), activeIcon: Icon(Icons.bar_chart), label: 'Results'),
+      BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: 'Account'),
+    ],
+  );
 
   Future<void> _loadAcademicCalendar() async {
     if (mounted) {

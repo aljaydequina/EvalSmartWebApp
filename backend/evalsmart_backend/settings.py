@@ -188,7 +188,9 @@ STUDENT_EMAIL_DOMAIN = config(
     default='student.mseuf.edu.ph',
 )
 
-# Development defaults to console output so the credential email can be
+# Development defaults to console output. Run configure_gmail.py to activate
+# optiq.helpdesk@gmail.com for student credentials and password recovery.
+# The credential email can be
 # tested without SMTP. Set EMAIL_BACKEND and the SMTP variables in .env
 # when you are ready to send to the applicant's real registered email.
 EMAIL_BACKEND = config(
@@ -198,11 +200,11 @@ EMAIL_BACKEND = config(
 EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
-EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='optiq.helpdesk@gmail.com')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = config(
     'DEFAULT_FROM_EMAIL',
-    default=(EMAIL_HOST_USER or 'noreply@evalsmart.local'),
+    default=(EMAIL_HOST_USER or 'optiq.helpdesk@gmail.com'),
 )
 
 

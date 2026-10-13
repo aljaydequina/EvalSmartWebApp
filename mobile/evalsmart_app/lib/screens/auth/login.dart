@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'contact_support.dart';
 import 'mobile_login_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -346,12 +347,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   key: const ValueKey('picture-intro'),
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text('EvalSmart',
-                                        style: GoogleFonts.poppins(color: Colors.white,
-                                          fontSize: mobile ? 44 : 60, height: 1.1,
-                                          letterSpacing: -2, fontWeight: FontWeight.w700)),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                      decoration: BoxDecoration(color: Colors.white,
+                                        borderRadius: BorderRadius.circular(18)),
+                                      child: Image.asset('assets/images/optiq_logo.png',
+                                        width: mobile ? 220 : 300, height: mobile ? 88 : 120,
+                                        fit: BoxFit.contain, semanticLabel: 'OptiQ'),
                                     ),
                                     const SizedBox(height: 24),
                                     OutlinedButton.icon(
@@ -373,18 +375,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        Positioned(
-          right: diagonalPadding + 12,
-          bottom: 12,
-          child: IconButton.filledTonal(
-            tooltip: _photosPaused ? 'Play background photos' : 'Pause background photos',
-            style: IconButton.styleFrom(backgroundColor: const Color(0x66132D49),
-              foregroundColor: Colors.white),
-            onPressed: () => setState(() => _photosPaused = !_photosPaused),
-            icon: Icon(_photosPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              size: 19),
-          ),
-        ),
+
       ],
     );
   }
@@ -400,7 +391,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Text('About', style: GoogleFonts.poppins(color: Colors.white70,
             fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 12),
-          Text('EvalSmart', style: GoogleFonts.poppins(color: Colors.white,
+          Text('OptiQ', style: GoogleFonts.poppins(color: Colors.white,
             fontSize: 40, height: 1.15, fontWeight: FontWeight.w700,
             letterSpacing: -1.5)),
           const SizedBox(height: 18),
@@ -602,7 +593,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text('New to EvalSmart?', style: TextStyle(color: bodyBlue, fontSize: 12)),
+                  const Text('New to OptiQ?', style: TextStyle(color: bodyBlue, fontSize: 12)),
                   TextButton(
                     onPressed: _isLoading ? null : () {
                       Navigator.of(context).push(MaterialPageRoute(
@@ -612,6 +603,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
+              const Divider(height: 24),
+              SupportContactLinks(enabled: !_isLoading),
             ],
           ),
         ),

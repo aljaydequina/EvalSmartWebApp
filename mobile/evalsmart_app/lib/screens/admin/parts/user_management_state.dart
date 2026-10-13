@@ -230,7 +230,7 @@ class _UserManagementState extends State<UserManagement> {
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'Create a new EvalSmart account',
+                          'Create a new OptiQ account',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.normal,

@@ -5,6 +5,9 @@ class _DeptDashboardState
   String _selectedMenu =
       'Dashboard';
 
+  String? _mobileInstructorsError;
+  String? _mobileStudentsError;
+
   List<dynamic> _instructors = [];
   List<dynamic> _students = [];
   List<dynamic> _subjects = [];
@@ -293,6 +296,7 @@ class _DeptDashboardState
       _loadInstructors() async {
     if (mounted) {
       setState(() {
+        _mobileInstructorsError = null;
         _isLoadingInstructors =
             true;
       });
@@ -312,6 +316,7 @@ class _DeptDashboardState
       });
     } catch (e) {
       if (!mounted) return;
+      setState(() => _mobileInstructorsError = 'Unable to load instructors. Pull down to retry.');
 
       ScaffoldMessenger.of(
         context,
@@ -338,6 +343,7 @@ class _DeptDashboardState
       _loadStudents() async {
     if (mounted) {
       setState(() {
+        _mobileStudentsError = null;
         _isLoadingStudents =
             true;
       });
@@ -357,6 +363,7 @@ class _DeptDashboardState
       });
     } catch (e) {
       if (!mounted) return;
+      setState(() => _mobileStudentsError = 'Unable to load students. Pull down to retry.');
 
       ScaffoldMessenger.of(
         context,
@@ -383,7 +390,9 @@ class _DeptDashboardState
   Widget build(
     BuildContext context,
   ) {
-    final isMobile =
+    final isMobile = (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+         defaultTargetPlatform == TargetPlatform.iOS)) ||
         MediaQuery.sizeOf(context).width < 700;
 
     if (isMobile) {
@@ -495,7 +504,7 @@ class _DeptDashboardState
     required String subtitle,
     required IconData icon,
   }) {
-    return MobilePortalHeader(title: title, subtitle: subtitle, eyebrow: 'EVALSMART');
+    return MobilePortalHeader(title: title, subtitle: subtitle, eyebrow: 'OPTIQ');
   }
 
   Widget _mobileDeptStatCard({

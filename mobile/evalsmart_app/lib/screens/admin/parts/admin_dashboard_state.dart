@@ -1,6 +1,55 @@
 part of '../admin_dashboard.dart';
 
 class _AdminDashboardState extends State<AdminDashboard> {
+  // Native phones/tablets keep the same feature set in every orientation.
+  bool get _useLimitedMobile => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.iOS);
+
+  int _limitedMobileTab = 0;
+
+  void _selectMobileTab(int index) {
+    if (_limitedMobileTab == index) return;
+    setState(() { _limitedMobileTab = index;  });
+    if (index == 0) _loadDashboardData();
+    
+  }
+
+  Widget _buildLimitedMobilePortal() {
+    return MobilePortalScaffold(
+      title: switch (_limitedMobileTab) { 1 => 'Reports', 2 => 'Account', _ => 'OptiQ · Admin' },
+      body: switch (_limitedMobileTab) {
+      1 => _buildModernReports(),
+      2 => _buildModernProfile(),
+        _ => _buildCompactMobileHome(),
+      },
+      bottomNavigationBar: MobilePortalNavigation(
+        selectedIndex: _limitedMobileTab,
+        onSelected: _selectMobileTab,
+        destinations: const [NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Account'),
+],
+      ),
+    );
+  }
+
+  Widget _buildCompactMobileHome() => MobileDashboardPage(
+    role: 'Admin', name: widget.username,
+    subtitle: 'Your accounts and admission reports.',
+    onRefresh: () async { await _loadDashboardData(); },
+    loading: _isLoadingDashboard, error: _dashboardError,
+    metrics: [
+      MobileMetricCard(title: 'Users', value: _isLoadingDashboard || _dashboardError != null ? '—' : '${_totalUsers}', icon: Icons.people_outline),
+      MobileMetricCard(title: 'Applicants', value: _isLoadingDashboard || _dashboardError != null ? '—' : '${_totalApplicants}', icon: Icons.school_outlined),
+    ],
+    primaryAction: MobilePrimaryAction(title: 'Reports', subtitle: 'View admission results and summaries.',
+      icon: Icons.bar_chart_outlined, onTap: () => _selectMobileTab(1)),
+    actions: [
+      MobileActionTile(title: 'Account', subtitle: 'Profile and account security', icon: Icons.person_outline, onTap: () => _selectMobileTab(2)),
+    ],
+  );
+
   int selectedIndex = 0;
 
   bool _isLoadingDashboard = true;
@@ -53,6 +102,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Theme(data: AdminDesign.theme, child: LayoutBuilder(builder: (context, box) {
+      if (_useLimitedMobile) return _buildLimitedMobilePortal();
       if (box.maxWidth < 900) return _buildMobileScaffold();
       return Scaffold(backgroundColor: AdminColors.adminBackground,
         body: AdminWorkspace(child: Row(children: [

@@ -50,6 +50,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     }
 
     return MobilePortalScaffold(
+      title: _selectedMenu == 'Dashboard' ? 'OptiQ · Applicant' : _selectedMenu,
       body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
     );
@@ -88,134 +89,47 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
   }
 
   Widget _buildMobileDashboardHome() {
-    final latestResult = _myResults.isNotEmpty ? _myResults.first : null;
-    final hasResult = latestResult != null;
-    final status =
-        latestResult?['qualification_status']?.toString() ?? 'PENDING';
-    final isQualified = status == 'QUALIFIED';
-
-    final stats = <Map<String, dynamic>>[
-      {
-        'label': 'Exam Status',
-        'value': hasResult ? 'Processed' : 'Not Available',
-        'icon': Icons.assignment_outlined,
-      },
-      {
-        'label': 'Score',
-        'value': hasResult
-            ? '${latestResult['score'] ?? 0} / ${latestResult['total_items'] ?? 0}'
-            : '--',
-        'icon': Icons.grade_outlined,
-      },
-      {
-        'label': 'Qualification',
-        'value': hasResult
-            ? (isQualified ? 'Qualified' : 'Not Qualified')
-            : 'Pending',
-        'icon': Icons.verified_outlined,
-      },
-      {
-        'label': 'Schedule',
-        'value': _myBooking == null ? 'Not Selected' : 'Selected',
-        'icon': Icons.calendar_month_outlined,
-      },
-    ];
-
-    return RefreshIndicator(
+    final latest = _myResults.isEmpty ? null : _myResults.first;
+    final resultUnavailable = _isLoadingResults || _dashboardResultsError;
+    final bookingUnavailable = _dashboardBookingLoading || _dashboardBookingError;
+    return MobileDashboardPage(
+      role: 'Applicant', name: widget.username,
+      subtitle: 'Your admission progress, one step at a time.',
       onRefresh: _refreshMobileDashboard,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: MobilePortalHeader(eyebrow: 'APPLICANT PORTAL',
-                title: 'Welcome, ${widget.username}', subtitle: 'Your admission progress at a glance',
-                actions: [
-                IconButton(tooltip: 'Refresh', onPressed: _refreshMobileDashboard,
-                  icon: const Icon(Icons.refresh_rounded)),
-                IconButton(tooltip: 'Logout', onPressed: _confirmLogout,
-                  icon: const Icon(Icons.logout_rounded)),
-              ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Overview',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  const Text(
-                    'Admission examination summary',
-                    style: TextStyle(
-                      color: AppColors.textGray,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  MobileMetricGrid(children: [
-                for (final item in stats) _mobileStatCard(
-                  label: item['label'] as String,
-                  value: item['value'] as String,
-                  icon: item['icon'] as IconData,
-                ),
-              ]),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'My Schedule',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildMyScheduleCard(),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Quick Access',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Open the tools you use most.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textGray,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _functionCard(
-                    Icons.assignment_outlined,
-                    'View Exam Result',
-                    'Check your admission examination score.',
-                    'My Result',
-                  ),
-                  _functionCard(
-                    Icons.verified_outlined,
-                    'Qualification Status',
-                    'Check whether you qualified for admission.',
-                    'Qualification',
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      metrics: [
+        MobileMetricCard(title: 'Schedule', value: bookingUnavailable ? '—'
+          : _myBooking == null ? 'Not selected' : 'Selected', icon: Icons.calendar_month_outlined),
+        MobileMetricCard(title: 'Exam score', value: resultUnavailable ? '—'
+          : latest == null ? 'Pending' : "${latest['score'] ?? 0}/${latest['total_items'] ?? 0}",
+          icon: Icons.grade_outlined),
+      ],
+      error: _dashboardResultsError || _dashboardBookingError
+        ? 'Some admission information could not be loaded. Pull down to retry.' : null,
+      primaryAction: MobilePrimaryAction(title: 'Admission requirements',
+        subtitle: 'Review your checklist and submitted documents.',
+        icon: Icons.folder_open_outlined,
+        onTap: () => _dashboardNavigate('Admission Requirements')),
+      actions: [
+        MobileActionTile(title: 'Schedule', subtitle: 'Choose or view your exam',
+          icon: Icons.calendar_month_outlined, onTap: () => _dashboardNavigate('Exam Schedule')),
+        MobileActionTile(title: 'Result', subtitle: 'Your admission exam score',
+          icon: Icons.assignment_outlined, onTap: () => _dashboardNavigate('My Result')),
+        MobileActionTile(title: 'Qualification', subtitle: 'Check your admission status',
+          icon: Icons.verified_outlined, onTap: () => _dashboardNavigate('Qualification')),
+        MobileActionTile(title: 'Account', subtitle: 'Profile and settings',
+          icon: Icons.person_outline, onTap: () => _dashboardNavigate('Settings')),
+      ],
+      sections: [
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const MobileSectionHeading(title: 'My schedule', subtitle: 'Your selected examination'),
+          const SizedBox(height: 12),
+          if (bookingUnavailable) MobileEmptyCard(icon: Icons.calendar_month_outlined,
+            title: _dashboardBookingLoading ? 'Loading schedule' : 'Schedule unavailable',
+            subtitle: 'Pull down to refresh your admission details.')
+          else _buildMyScheduleCard(),
+        ]),
+        MobileActionCard(icon: Icons.logout_rounded, title: 'Log out', onTap: _confirmLogout),
+      ],
     );
   }
 
@@ -227,97 +141,27 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     return MobileMetricCard(title: label, value: value, icon: icon);
   }
 
-  Widget _buildMobileBottomNavigation() {
-    int currentIndex;
-
-    switch (_selectedMenu) {
-      case 'Admission Requirements':
-        currentIndex = 1;
-        break;
-      case 'Exam Schedule':
-        currentIndex = 2;
-        break;
-      case 'My Result':
-        currentIndex = 3;
-        break;
-      case 'Qualification':
-        currentIndex = 4;
-        break;
-      case 'Settings':
-        currentIndex = 5;
-        break;
-      default:
-        currentIndex = 0;
-    }
-
-    return MobilePortalNavigation(
-      selectedIndex: currentIndex,
-      onSelected: (index) {
-            final label = switch (index) {
-              1 => 'Admission Requirements',
-              2 => 'Exam Schedule',
-              3 => 'My Result',
-              4 => 'Qualification',
-              5 => 'Settings',
-              _ => 'Dashboard',
-            };
-
-            setState(() {
-              _selectedMenu = label;
-            });
-
-            if (label == 'Dashboard') {
-              _loadMyResults();
-              _loadMyBooking();
-            }
-
-            if (label == 'Admission Requirements') {
-              _loadApplicantAdmissionIntakes();
-            }
-
-            if (label == 'Exam Schedule') {
-              _loadAdmissionExams();
-              _loadMyBooking();
-            }
-
-            if (label == 'My Result' || label == 'Qualification') {
-              _loadMyResults();
-            }
-          },
-      items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.folder_open_outlined),
-              activeIcon: Icon(Icons.folder_rounded),
-              label: 'Requirements',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month_outlined),
-              activeIcon: Icon(Icons.calendar_month_rounded),
-              label: 'Schedule',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_outlined),
-              activeIcon: Icon(Icons.assignment_rounded),
-              label: 'Result',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.verified_outlined),
-              activeIcon: Icon(Icons.verified_rounded),
-              label: 'Status',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings_outlined),
-              activeIcon: Icon(Icons.settings),
-              label: 'Settings',
-            ),
-          ],
-    );
-  }
+  Widget _buildMobileBottomNavigation() => MobilePortalNavigation(
+    selectedIndex: switch (_selectedMenu) {
+      'Admission Requirements' => 1, 'Exam Schedule' => 2,
+      'My Result' || 'Qualification' => 3, 'Settings' => 4, _ => 0,
+    },
+    onSelected: (index) {
+      final page = switch (index) {
+        1 => 'Admission Requirements', 2 => 'Exam Schedule',
+        3 => 'My Result', 4 => 'Settings', _ => 'Dashboard',
+      };
+      _dashboardNavigate(page);
+      if (index == 0) _refreshMobileDashboard();
+    },
+    items: const [
+      BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+      BottomNavigationBarItem(icon: Icon(Icons.folder_open_outlined), activeIcon: Icon(Icons.folder_rounded), label: 'Checklist'),
+      BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month_rounded), label: 'Schedule'),
+      BottomNavigationBarItem(icon: Icon(Icons.assignment_outlined), activeIcon: Icon(Icons.assignment_rounded), label: 'Result'),
+      BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: 'Account'),
+    ],
+  );
 
   Widget _buildSidebar({
     bool isMobile = false,
@@ -372,7 +216,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                         CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,

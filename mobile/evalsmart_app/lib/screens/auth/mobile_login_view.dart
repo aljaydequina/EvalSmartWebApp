@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'contact_support.dart';
 import 'package:flutter/services.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 
@@ -35,33 +36,18 @@ class MobileLoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
+      value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppColors.primaryEnd,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: AppColors.background,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryEnd,
+        backgroundColor: AppColors.background,
         resizeToAvoidBottomInset: true,
         body: Stack(fit: StackFit.expand, children: [
-          Positioned.fill(child: Image.asset(
-            'assets/images/login_answer_sheet.png',
-            fit: BoxFit.cover,
-            alignment: const Alignment(.35, 0),
-            excludeFromSemantics: true,
-            errorBuilder: (_, __, ___) =>
-                const ColoredBox(color: AppColors.primaryEnd),
-          )),
-          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [
-                AppColors.primaryEnd.withValues(alpha: .88),
-                AppColors.primaryStart.withValues(alpha: .48),
-                AppColors.textDark.withValues(alpha: .90),
-              ],
-            ),
-          ))),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [AppColors.primarySoft, AppColors.background, AppColors.surfaceHighlight])))),
           SafeArea(child: LayoutBuilder(builder: (context, constraints) =>
             SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -70,27 +56,27 @@ class MobileLoginView extends StatelessWidget {
                 constraints: BoxConstraints(minHeight:
                   (constraints.maxHeight - 48).clamp(0.0, double.infinity).toDouble()),
                 child: Center(child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
+                  constraints: const BoxConstraints(maxWidth: 400),
                   child: Column(mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(child: Image.asset(
-                        'assets/images/evalsmart_logo.png',
+                        'assets/images/optiq_logo.png',
                         width: keyboardOpen ? 180 : 245,
                         height: keyboardOpen ? 60 : 82,
-                        fit: BoxFit.contain, semanticLabel: 'EvalSmart',
-                        errorBuilder: (_, __, ___) => const Text('EvalSmart',
-                          style: TextStyle(color: Colors.white, fontSize: 30,
+                        fit: BoxFit.contain, semanticLabel: 'OptiQ',
+                        errorBuilder: (_, __, ___) => const Text('OptiQ',
+                          style: TextStyle(color: _blue, fontSize: 30,
                             fontWeight: FontWeight.w700)),
                       )),
                       SizedBox(height: keyboardOpen ? 16 : 28),
                       Container(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           color: AppColors.surface.withValues(alpha: .97),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(color: AppColors.surfaceHighlight.withValues(alpha: .8)),
-                          boxShadow: [BoxShadow(color: AppColors.textDark.withValues(alpha: .22),
+                          boxShadow: [BoxShadow(color: AppColors.textDark.withValues(alpha: .07),
                             blurRadius: 32, offset: const Offset(0, 12))],
                         ),
                         child: AutofillGroup(child: Column(
@@ -98,7 +84,7 @@ class MobileLoginView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const Text('Welcome back', style: TextStyle(
-                              color: _ink, fontSize: 28, height: 1.15,
+                              color: _ink, fontSize: 24, height: 1.15,
                               fontWeight: FontWeight.w700, letterSpacing: -1,
                             )),
                             const SizedBox(height: 10),
@@ -195,6 +181,8 @@ class MobileLoginView extends StatelessWidget {
                                   : const Text('Log in', style: TextStyle(
                                       fontSize: 16, fontWeight: FontWeight.w600)),
                             ),
+                            const Divider(height: 24),
+                            SupportContactLinks(enabled: !isLoading),
                           ],
                         )),
                       ),

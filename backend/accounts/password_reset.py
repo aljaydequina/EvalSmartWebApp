@@ -108,7 +108,7 @@ def send_password_recovery(user, *, origin=None):
     path = reverse('password-reset-confirm', kwargs={'uidb64': uid, 'token': token})
     minutes = max(1, settings.PASSWORD_RESET_TIMEOUT // 60)
     body = (
-        f'A password reset was requested for your EvalSmart account ({user.username}).\n\n'
+        f'A password reset was requested for your OptiQ account ({user.username}).\n\n'
         f'Open this link to choose a new password:\n{origin}{path}\n\n'
         f'This link expires in {minutes} minutes and stops working after a successful reset.\n'
         'If you did not request this, ignore this email. Your password has not changed.\n'
@@ -116,7 +116,7 @@ def send_password_recovery(user, *, origin=None):
     )
     try:
         sent = send_mail(
-            'Reset your EvalSmart password', body,
+            'Reset your OptiQ password', body,
             settings.DEFAULT_FROM_EMAIL, [recipient], fail_silently=False,
         )
         if sent != 1:

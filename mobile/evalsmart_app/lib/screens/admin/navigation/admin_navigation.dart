@@ -199,7 +199,7 @@ extension _AdminNavigationActions
                             .start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight:

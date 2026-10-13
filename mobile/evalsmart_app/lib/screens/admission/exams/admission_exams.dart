@@ -353,7 +353,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     SizedBox(height: 5),
                     Text(
                       'Upload the standardized exam answer key as a .txt file. '
-                      'The TXT does not need one strict format; EvalSmart can '
+                      'The TXT does not need one strict format; OptiQ can '
                       'recognize common numbering, separators, section headings, '
                       'and answer-only sequences.',
                       style: TextStyle(

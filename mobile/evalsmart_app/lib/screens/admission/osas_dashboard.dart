@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:evalsmart_app/widgets/account_profile_section.dart';
 
 import 'package:evalsmart_app/screens/admission/admission_exams.dart';
 import 'package:evalsmart_app/screens/admission/admission_intakes.dart';
@@ -35,6 +36,77 @@ class OsasDashboard extends StatefulWidget {
 }
 
 class _OsasDashboardState extends State<OsasDashboard> {
+  int _limitedMobileTab = 0;
+
+  void _selectMobileTab(int index) {
+    if (_limitedMobileTab == index) return;
+    setState(() { _limitedMobileTab = index;  });
+    if (index == 0) _loadDashboardStats();
+    
+  }
+
+  Widget _buildLimitedMobilePortal() {
+    return MobilePortalScaffold(
+      title: switch (_limitedMobileTab) { 1 => 'Scan', 2 => 'Results', 3 => 'Account', _ => 'OptiQ · OSAS' },
+      body: switch (_limitedMobileTab) {
+      1 => StandardizedAdmissionScannerScreen(token: widget.token),
+      2 => ApplicantResultsScreen(token: widget.token),
+      3 => _buildLimitedMobileAccount(),
+        _ => _buildCompactMobileHome(),
+      },
+      bottomNavigationBar: MobilePortalNavigation(
+        selectedIndex: _limitedMobileTab,
+        onSelected: _selectMobileTab,
+        destinations: const [NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'Results'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Account'),
+],
+      ),
+    );
+  }
+
+  Widget _buildCompactMobileHome() => MobileDashboardPage(
+    role: 'OSAS', name: widget.username,
+    subtitle: 'Scan answer sheets and review results.',
+    onRefresh: () async { await _loadDashboardStats(); },
+    loading: _isLoadingStats, error: _statsError,
+    metrics: [
+      MobileMetricCard(title: 'Applicants', value: _isLoadingStats || _statsError != null ? '—' : '${_totalApplicants}', icon: Icons.people_outline),
+      MobileMetricCard(title: 'Active exams', value: _isLoadingStats || _statsError != null ? '—' : '${_activeExams}', icon: Icons.assignment_outlined),
+      MobileMetricCard(title: 'Qualified', value: _isLoadingStats || _statsError != null ? '—' : '${_qualified}', icon: Icons.verified_outlined),
+      MobileMetricCard(title: 'Pending results', value: _isLoadingStats || _statsError != null ? '—' : '${_pendingResults}', icon: Icons.hourglass_empty_rounded),
+    ],
+    primaryAction: MobilePrimaryAction(title: 'Start scanning', subtitle: 'Capture and score admission answer sheets.',
+      icon: Icons.document_scanner_outlined, onTap: () => _selectMobileTab(1)),
+    actions: [
+      MobileActionTile(title: 'Results', subtitle: 'Scores and qualification', icon: Icons.fact_check_outlined, onTap: () => _selectMobileTab(2)),
+      MobileActionTile(title: 'Account', subtitle: 'Profile and account security', icon: Icons.person_outline, onTap: () => _selectMobileTab(3)),
+    ],
+  );
+
+  Widget _buildLimitedMobileAccount() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AccountProfileSection(token: widget.token,
+              fallbackUsername: widget.username, roleLabel: 'OSAS Admission Officer'),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _confirmLogout,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Log out'),
+            ),
+          ],
+        ),
+      )),
+    );
+  }
+
   String _selectedMenu = 'Dashboard';
 
   bool get _isMobilePlatform =>
@@ -143,12 +215,13 @@ class _OsasDashboardState extends State<OsasDashboard> {
   }
 
   Widget _buildOsasScaffold(BuildContext context) {
+    if (_isMobilePlatform) return _buildLimitedMobilePortal();
     final isMobile =
         MediaQuery.of(context).size.width < 900;
 
     if (isMobile) {
       return MobilePortalScaffold(
-        title: _selectedMenu == 'Dashboard' ? 'EvalSmart OSAS' : _menuDisplayLabel(_selectedMenu),
+        title: _selectedMenu == 'Dashboard' ? 'OptiQ OSAS' : _menuDisplayLabel(_selectedMenu),
         drawer: _buildSidebar(isMobile: true),
         body: _buildContent(),
         bottomNavigationBar: _buildMobileBottomNavigation(),
@@ -311,7 +384,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
                         CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EvalSmart',
+                        'OptiQ',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,

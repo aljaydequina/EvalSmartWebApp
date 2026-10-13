@@ -257,7 +257,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
       title: Row(
         children: [
           const Text(
-            'EvalSmart',
+            'OptiQ',
             style: TextStyle(
               color: Colors.white,
               fontSize: 19,

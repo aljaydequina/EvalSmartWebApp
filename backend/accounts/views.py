@@ -517,6 +517,12 @@ class ApplicantListView(
 # ADMIN USER MANAGEMENT
 # =========================================================
 
+class _AdminDirectoryPermission(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.role == User.Role.ADMIN)
+
+
 class AdminUserListCreateView(
     generics.ListCreateAPIView
 ):
@@ -530,7 +536,7 @@ class AdminUserListCreateView(
     )
 
     permission_classes = [
-        permissions.IsAuthenticated
+        _AdminDirectoryPermission
     ]
 
     def get_queryset(self):
@@ -857,12 +863,12 @@ class AdminSendStudentAccountView(APIView):
 
         message = (
             f'Hello {full_name},\n\n'
-            'Your EvalSmart student account is ready.\n\n'
+            'Your OptiQ student account is ready.\n\n'
             f'Name: {full_name}\n'
             f'Student Number: {user.student_number}\n'
             f'Student Portal Login: {user.school_email}\n'
             f'Temporary Password: {temporary_password}\n\n'
-            'Use the student portal login above to access EvalSmart. '
+            'Use the student portal login above to access OptiQ. '
             'Please change your password after your first login.\n'
         )
 
@@ -872,7 +878,7 @@ class AdminSendStudentAccountView(APIView):
                 user.save(update_fields=['password'])
 
                 sent = send_mail(
-                    subject='Your EvalSmart Student Account',
+                    subject='Your OptiQ Student Account',
                     message=message,
                     from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
                     recipient_list=[personal_email],
@@ -900,12 +906,12 @@ class AdminSendStudentAccountView(APIView):
                         'recipient': personal_email,
                     },
                 )
-        except Exception as exc:
+        except Exception:
             return Response(
                 {
                     'error': (
                         'Unable to send the student credentials email. '
-                        f'{exc}'
+                        'Check the email configuration and try again.'
                     )
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,

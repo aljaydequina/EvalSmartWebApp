@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
 
   assets:
+       - assets/images/optiq_logo.png
        - assets/images/enverga_login_background.png
        - assets/images/enverga_university_logo.png
        - assets/images/evalsmart_logo.png

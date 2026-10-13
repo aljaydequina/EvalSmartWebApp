@@ -64,7 +64,7 @@ extension _AdminModernViews on _AdminDashboardState {
     ]);
 
   Widget _modernActivityPanel() => AdminPanel(title: 'Recent activity',
-    subtitle: 'Account changes recorded by EvalSmart',
+    subtitle: 'Account changes recorded by OptiQ',
     child: _isLoadingActivity ? const Padding(padding: EdgeInsets.all(24),
       child: Center(child: CircularProgressIndicator()))
       : _activityLoadError != null || _dashboardError != null ? AdminEmptyState(icon: Icons.cloud_off_outlined,

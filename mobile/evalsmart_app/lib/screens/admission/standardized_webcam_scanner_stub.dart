@@ -16,7 +16,7 @@ class StandardizedWebcamScannerScreen extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(24),
         child: Text(
-          'The external USB webcam scanner is available on the EvalSmart web application.',
+          'The external USB webcam scanner is available on the OptiQ web application.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.adminTextMuted,
