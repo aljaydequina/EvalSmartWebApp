@@ -117,9 +117,16 @@ extension _ModernUserManagement on _UserManagementState {
     final code = (user['department_code'] ?? '').toString();
     final department = code.isNotEmpty ? code : (user['department_name'] ?? '—').toString();
     final active = user['is_active'] == true;
-    final identity = Row(children: [CircleAvatar(radius: 20,
+    final identity = Row(children: [UserProfileAvatar(
+  token: widget.token,
+  userId: user['id'],
+  refreshKey: user,
+  size: 40,
+  
+  fallback: CircleAvatar(radius: 20,
       backgroundColor: AdminColors.adminPrimarySoft, foregroundColor: AdminColors.adminPrimary,
       child: Text(_initials(first, last, email), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+),
       const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           maxLines: compact ? 2 : 1, overflow: TextOverflow.ellipsis), const SizedBox(height: 4),

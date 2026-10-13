@@ -577,7 +577,13 @@ class _DeptDashboardState
       ),
       child: Row(
         children: [
-          CircleAvatar(
+          UserProfileAvatar(
+  token: widget.token,
+  userId: person['id'],
+  refreshKey: person,
+  size: 44,
+  
+  fallback: CircleAvatar(
             radius: 22,
             backgroundColor:
                 AppColors
@@ -592,6 +598,7 @@ class _DeptDashboardState
               size: 21,
             ),
           ),
+),
           const SizedBox(
             width: 12,
           ),

@@ -18,6 +18,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       case 'Qualification':
         return _buildQualificationPage();
 
+      case 'Settings':
+        return _buildApplicantSettingsPage();
+
       default:
         return _buildDashboardHome();
     }
@@ -39,6 +42,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       case 'Qualification':
         content = _buildQualificationPage();
         break;
+      case 'Settings':
+        content = _buildApplicantSettingsPage();
+        break;
       default:
         content = _buildMobileDashboardHome();
     }
@@ -46,6 +52,29 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     return MobilePortalScaffold(
       body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
+    );
+  }
+
+  Widget _buildApplicantSettingsPage() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PortalHeader(
+            portalLabel: 'APPLICANT PORTAL',
+            title: 'Settings',
+            subtitle: 'Manage your profile picture.',
+          ),
+          const SizedBox(height: 22),
+          AccountProfileSection(
+            token: widget.token,
+            fallbackUsername: widget.username,
+            roleLabel: 'Applicant',
+            photoOnly: true,
+          ),
+        ],
+      ),
     );
   }
 
@@ -214,6 +243,9 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       case 'Qualification':
         currentIndex = 4;
         break;
+      case 'Settings':
+        currentIndex = 5;
+        break;
       default:
         currentIndex = 0;
     }
@@ -226,6 +258,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               2 => 'Exam Schedule',
               3 => 'My Result',
               4 => 'Qualification',
+              5 => 'Settings',
               _ => 'Dashboard',
             };
 
@@ -276,6 +309,11 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               icon: Icon(Icons.verified_outlined),
               activeIcon: Icon(Icons.verified_rounded),
               label: 'Status',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.settings_outlined),
+              activeIcon: Icon(Icons.settings),
+              label: 'Settings',
             ),
           ],
     );
@@ -361,6 +399,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
           _sidebarItem(Icons.calendar_month_outlined, 'Exam Schedule'),
           _sidebarItem(Icons.assignment_outlined, 'My Result'),
           _sidebarItem(Icons.verified_outlined, 'Qualification'),
+          _sidebarItem(Icons.settings_outlined, 'Settings'),
           const Spacer(),
           if (!isMobile)
             Padding(

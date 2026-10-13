@@ -3483,7 +3483,13 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       ),
       child: Row(
         children: [
-          CircleAvatar(
+          UserProfileAvatar(
+  token: widget.token,
+  userId: student['student_id'] ?? student['id'],
+  refreshKey: student,
+  size: 40,
+  
+  fallback: CircleAvatar(
             radius: 20,
             backgroundColor:
                 AdminColors.adminPrimarySoft,
@@ -3498,6 +3504,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               ),
             ),
           ),
+),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -3679,6 +3686,13 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                               : username;
 
                           return CheckboxListTile(
+                            secondary: UserProfileAvatar(
+                              token: widget.token,
+                              userId: student['id'],
+                              refreshKey: student,
+                              size: 32,
+                              fallback: const CircleAvatar(child: Icon(Icons.person_outline)),
+                            ),
                             value: selectedIds.contains(id),
 
                             title: Text(name),

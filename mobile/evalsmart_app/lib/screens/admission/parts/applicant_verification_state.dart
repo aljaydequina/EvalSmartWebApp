@@ -1487,7 +1487,13 @@ class _ApplicantVerificationScreenState
         children: [
           Row(
             children: [
-              CircleAvatar(
+              UserProfileAvatar(
+  token: widget.token,
+  userId: application['applicant'],
+  refreshKey: application,
+  size: 36,
+  
+  fallback: CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.adminPrimarySoft,
                 child: const Icon(
@@ -1496,6 +1502,7 @@ class _ApplicantVerificationScreenState
                   color: AppColors.adminPrimary,
                 ),
               ),
+),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1662,7 +1669,13 @@ class _ApplicantVerificationScreenState
             flex: 3,
             child: Row(
               children: [
-                CircleAvatar(
+                UserProfileAvatar(
+  token: widget.token,
+  userId: application['applicant'],
+  refreshKey: application,
+  size: 34,
+  
+  fallback: CircleAvatar(
                   radius: 17,
                   backgroundColor:
                       AppColors.adminPrimarySoft,
@@ -1673,6 +1686,7 @@ class _ApplicantVerificationScreenState
                         AppColors.adminPrimary,
                   ),
                 ),
+),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

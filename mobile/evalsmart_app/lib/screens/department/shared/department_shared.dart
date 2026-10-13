@@ -717,6 +717,7 @@ extension _DepartmentSharedActions
 
   Widget _buildStudentDirectory() {
     return _DeptStudentDirectory(
+      token: widget.token,
       students: _students,
       isLoading:
           _isLoadingStudents,
@@ -756,6 +757,7 @@ extension _DepartmentSharedActions
 
 class _DeptStudentDirectory
     extends StatefulWidget {
+  final String token;
   final List<dynamic> students;
   final bool isLoading;
 
@@ -763,6 +765,7 @@ class _DeptStudentDirectory
       onRefresh;
 
   const _DeptStudentDirectory({
+    required this.token,
     required this.students,
     required this.isLoading,
     required this.onRefresh,
@@ -1286,6 +1289,7 @@ class _DeptStudentDirectoryState
                     entry.value;
 
                 return _StudentTableRow(
+                  token: widget.token,
                   person: person,
                   showDivider:
                       entry.key !=
@@ -1448,10 +1452,12 @@ class _StudentTableHeader
 
 class _StudentTableRow
     extends StatelessWidget {
+  final String token;
   final dynamic person;
   final bool showDivider;
 
   const _StudentTableRow({
+    required this.token,
     required this.person,
     required this.showDivider,
   });
@@ -1527,7 +1533,13 @@ class _StudentTableRow
                 flex: 28,
                 child: Row(
                   children: [
-                    Container(
+                    UserProfileAvatar(
+  token: token,
+  userId: person['id'],
+  refreshKey: person,
+  size: 36,
+  borderRadius: BorderRadius.circular(10),
+  fallback: Container(
                       width: 36,
                       height: 36,
                       alignment:
@@ -1567,6 +1579,7 @@ class _StudentTableRow
                               size: 18,
                             ),
                     ),
+),
 
                     const SizedBox(
                       width: 10,

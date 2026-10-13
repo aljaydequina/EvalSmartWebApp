@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
@@ -5,19 +8,21 @@ import 'package:evalsmart_app/theme/app_theme.dart';
 
 /// Shared account section used by the different EvalSmart portals.
 ///
-/// The section intentionally keeps identity fields read-only. The only
-/// editable profile value is the separate recovery email used for password
-/// recovery. Password changes continue to use the existing authenticated API.
+/// The section intentionally keeps identity fields read-only. The
+/// recovery email and photo use separate save actions. Password changes
+/// continue to use the existing authenticated API.
 class AccountProfileSection extends StatefulWidget {
   final String token;
   final String fallbackUsername;
   final String roleLabel;
+  final bool photoOnly;
 
   const AccountProfileSection({
     super.key,
     required this.token,
     required this.fallbackUsername,
     required this.roleLabel,
+    this.photoOnly = false,
   });
 
   @override
@@ -39,6 +44,11 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
   bool _showCurrentPassword = false;
   bool _showNewPassword = false;
   bool _showConfirmPassword = false;
+  Uint8List? _photoBytes;
+  Uint8List? _pendingPhotoBytes;
+  String? _pendingPhotoName;
+  bool _isPickingPhoto = false;
+  bool _isSavingPhoto = false;
 
   @override
   void initState() {
@@ -65,6 +75,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         _profile = profile;
         _emailController.text = profile['recovery_email']?.toString().trim() ?? '';
       });
+      await _loadProfilePhoto(profile);
     } catch (error) {
       if (!mounted) return;
       _showMessage(_cleanError(error), isError: true);
@@ -74,6 +85,77 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
           _isLoadingProfile = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadProfilePhoto(Map<String, dynamic> profile) async {
+    if (profile['has_profile_photo'] != true) return;
+    try {
+      final bytes = await AuthService.getProfilePhoto(widget.token);
+      if (!mounted) return;
+      setState(() => _photoBytes = bytes);
+    } catch (error) {
+      if (mounted) _showMessage(_cleanError(error), isError: true);
+    }
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    if (_isPickingPhoto || _isSavingPhoto) return;
+    setState(() => _isPickingPhoto = true);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['jpg', 'jpeg', 'png'],
+        allowMultiple: false,
+        withData: true,
+      );
+      if (!mounted || result == null) return;
+      final file = result.files.single;
+      if (file.size > 2 * 1024 * 1024) {
+        _showMessage('Photo must be 2 MB or smaller.', isError: true);
+        return;
+      }
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        _showMessage('Unable to read this photo. Choose another image.', isError: true);
+        return;
+      }
+      setState(() {
+        _pendingPhotoBytes = bytes;
+        _pendingPhotoName = file.name;
+      });
+    } catch (error) {
+      if (mounted) _showMessage(_cleanError(error), isError: true);
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
+  Future<void> _saveProfilePhoto() async {
+    final bytes = _pendingPhotoBytes;
+    final name = _pendingPhotoName;
+    if (_isSavingPhoto || bytes == null || name == null) return;
+    setState(() => _isSavingPhoto = true);
+    try {
+      final result = await AuthService.uploadProfilePhoto(widget.token, bytes, name);
+      Uint8List? savedBytes;
+      try {
+        savedBytes = await AuthService.getProfilePhoto(widget.token);
+      } catch (_) {
+        // The upload already succeeded; use the selected preview until reload.
+      }
+      if (!mounted) return;
+      setState(() {
+        _photoBytes = savedBytes ?? bytes;
+        _pendingPhotoBytes = null;
+        _pendingPhotoName = null;
+        _profile = {...?_profile, 'has_profile_photo': result['has_profile_photo']};
+      });
+      _showMessage('Profile photo updated successfully.');
+    } catch (error) {
+      if (mounted) _showMessage(_cleanError(error), isError: true);
+    } finally {
+      if (mounted) setState(() => _isSavingPhoto = false);
     }
   }
 
@@ -243,6 +325,29 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       );
     }
 
+    if (widget.photoOnly) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildProfileSummary(),
+          const SizedBox(height: 18),
+          _sectionCard(
+            icon: Icons.badge_outlined,
+            title: 'Edit Profile',
+            subtitle: 'Your registered application details.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _readOnlyRow('Full Name', _fullName),
+                const SizedBox(height: 18),
+                _readOnlyRow('Registered Email (read-only)', _accountEmail),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -286,21 +391,12 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.adminBorder),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: const BoxDecoration(
-              color: AppColors.adminPrimarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: AppColors.adminPrimary,
-              size: 29,
-            ),
-          ),
+          Row(
+        children: [
+          _buildProfileAvatar(),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -328,6 +424,72 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
             ),
           ),
         ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _isPickingPhoto || _isSavingPhoto ? null : _pickProfilePhoto,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                label: Text(_isPickingPhoto ? 'Choosing...' : 'Change Photo'),
+              ),
+              if (_pendingPhotoBytes != null) ...[
+                TextButton(
+                  onPressed: _isSavingPhoto ? null : () {
+                    setState(() {
+                      _pendingPhotoBytes = null;
+                      _pendingPhotoName = null;
+                    });
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _isPickingPhoto || _isSavingPhoto ? null : _saveProfilePhoto,
+                  icon: _isSavingPhoto
+                      ? const SizedBox(width: 15, height: 15,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.save_outlined, size: 17),
+                  label: Text(_isSavingPhoto ? 'Saving...' : 'Save Photo'),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _pendingPhotoBytes == null
+                ? 'JPG or PNG, up to 2 MB.'
+                : 'Preview only. Select Save Photo to update your account.',
+            style: const TextStyle(fontSize: 10.5, color: AppColors.adminTextMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileAvatar() {
+    final bytes = _pendingPhotoBytes ?? _photoBytes;
+    const placeholder = Icon(Icons.person_outline_rounded,
+        color: AppColors.adminPrimary, size: 29);
+    return Semantics(
+      image: true,
+      label: 'Profile photo',
+      child: Container(
+        width: 58,
+        height: 58,
+        decoration: const BoxDecoration(
+            color: AppColors.adminPrimarySoft, shape: BoxShape.circle),
+        child: ClipOval(
+          child: bytes == null ? placeholder : Image.memory(
+            bytes,
+            width: 58,
+            height: 58,
+            fit: BoxFit.cover,
+            cacheWidth: 174,
+            errorBuilder: (_, __, ___) => placeholder,
+          ),
+        ),
       ),
     );
   }

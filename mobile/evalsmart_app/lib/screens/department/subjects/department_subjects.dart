@@ -390,6 +390,7 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
 
   Widget _buildInstructorDirectory() {
     return _DeptInstructorDirectory(
+      token: widget.token,
       instructors:
           _instructors,
       isLoading:
@@ -486,12 +487,14 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
 
 class _DeptInstructorDirectory
     extends StatefulWidget {
+  final String token;
   final List<dynamic> instructors;
   final bool isLoading;
   final Future<void> Function()
       onRefresh;
 
   const _DeptInstructorDirectory({
+    required this.token,
     required this.instructors,
     required this.isLoading,
     required this.onRefresh,
@@ -1049,6 +1052,7 @@ class _DeptInstructorDirectoryState
                     entry.value;
 
                 return _InstructorTableRow(
+                  token: widget.token,
                   person: person,
                   showDivider:
                       entry.key !=
@@ -1228,10 +1232,12 @@ class _InstructorTableHeader
 
 class _InstructorTableRow
     extends StatelessWidget {
+  final String token;
   final dynamic person;
   final bool showDivider;
 
   const _InstructorTableRow({
+    required this.token,
     required this.person,
     required this.showDivider,
   });
@@ -1311,7 +1317,13 @@ class _InstructorTableRow
                 flex: 28,
                 child: Row(
                   children: [
-                    Container(
+                    UserProfileAvatar(
+  token: token,
+  userId: person['id'],
+  refreshKey: person,
+  size: 36,
+  borderRadius: BorderRadius.circular(10),
+  fallback: Container(
                       width: 36,
                       height: 36,
                       alignment:
@@ -1353,6 +1365,7 @@ class _InstructorTableRow
                                       18,
                                 ),
                     ),
+),
                     const SizedBox(
                       width: 10,
                     ),

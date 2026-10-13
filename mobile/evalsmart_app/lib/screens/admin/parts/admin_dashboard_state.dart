@@ -38,6 +38,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
       icon: Icons.bar_chart_outlined,
       title: 'Reports',
     ),
+    _MenuItem(
+      icon: Icons.person_outline,
+      title: 'Settings',
+    ),
   ];
 
   @override

@@ -418,6 +418,11 @@ class UserRegisterSerializer(
 class UserSerializer(
     serializers.ModelSerializer
 ):
+    has_profile_photo = serializers.SerializerMethodField()
+
+    def get_has_profile_photo(self, obj):
+        return bool(obj.profile_photo)
+
     department_name = (
         serializers.CharField(
             source='department.name',
@@ -448,6 +453,7 @@ class UserSerializer(
             'last_name',
             'email',
             'recovery_email',
+            'has_profile_photo',
             'student_number',
             'school_email',
             'role',

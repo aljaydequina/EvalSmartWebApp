@@ -1,5 +1,21 @@
 from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.db import models
+from pathlib import Path
+from uuid import uuid4
+
+
+def profile_photo_storage():
+    # Photos are served through the authenticated profile endpoint, outside
+    # the existing public MEDIA_ROOT and applicant document directories.
+    return FileSystemStorage(location=getattr(
+        settings, 'PROFILE_PHOTO_ROOT', Path(settings.BASE_DIR) / 'private_media',
+    ))
+
+
+def profile_photo_upload_to(instance, filename):
+    return f'profile_photos/{instance.pk}/{uuid4().hex}.jpg'
 
 
 # =========================================================
@@ -126,6 +142,13 @@ class User(AbstractUser):
     # Separate from both the original account email and the student login email.
     recovery_email = models.EmailField(
         max_length=254,
+        blank=True,
+        default='',
+    )
+
+    profile_photo = models.ImageField(
+        upload_to=profile_photo_upload_to,
+        storage=profile_photo_storage,
         blank=True,
         default='',
     )

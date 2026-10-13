@@ -2,6 +2,7 @@ import 'osas_design.dart';
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
+import 'package:evalsmart_app/widgets/user_profile_avatar.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 

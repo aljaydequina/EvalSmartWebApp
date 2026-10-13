@@ -8,6 +8,7 @@ import 'package:evalsmart_app/screens/admin/admin_design.dart';
 import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
 import 'package:evalsmart_app/theme/portal_header.dart';
 import 'package:evalsmart_app/widgets/account_profile_section.dart';
+import 'package:evalsmart_app/widgets/user_profile_avatar.dart';
 import 'package:evalsmart_app/utils/download_helper.dart';
 import 'package:printing/printing.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';

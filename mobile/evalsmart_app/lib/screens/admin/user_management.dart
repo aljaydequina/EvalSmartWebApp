@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/user_service.dart';
+import 'package:evalsmart_app/widgets/user_profile_avatar.dart';
 import 'admin_design.dart';
 
 part 'parts/user_management_state.dart';

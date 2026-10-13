@@ -1025,6 +1025,7 @@ class _StudentDashboardState
                     Icons
                         .person_outline_rounded,
                     instructor,
+                    leading: _instructorPhoto(subject),
                   ),
                 ],
                 if (schedule
@@ -1347,15 +1348,26 @@ class _StudentDashboardState
   }
 
 
+  Widget _instructorPhoto(Map<String, dynamic> subject) {
+    return UserProfileAvatar(
+      token: widget.token,
+      userId: subject['instructor'],
+      refreshKey: subject,
+      size: 16,
+      fallback: const Icon(Icons.person_outline_rounded, size: 14, color: _studentTextMuted),
+    );
+  }
+
   Widget _mobileMeta(
     IconData icon,
-    String text,
-  ) {
+    String text, {
+    Widget? leading,
+  }) {
     return Row(
       mainAxisSize:
           MainAxisSize.min,
       children: [
-        Icon(
+        leading ?? Icon(
           icon,
           size: 14,
           color:
@@ -2232,6 +2244,7 @@ class _StudentDashboardState
                             Icons
                                 .person_outline_rounded,
                             instructor,
+                            leading: _instructorPhoto(subject),
                           ),
                         if (schedule
                             .isNotEmpty)
@@ -2461,6 +2474,7 @@ class _StudentDashboardState
                 _studentSubjectCardInfo(
                   icon: Icons
                       .person_outline_rounded,
+                  leading: _instructorPhoto(subject),
                   label:
                       'Instructor',
                   value:
@@ -2557,12 +2571,13 @@ class _StudentDashboardState
     required IconData icon,
     required String label,
     required String value,
+    Widget? leading,
   }) {
     return Row(
       crossAxisAlignment:
           CrossAxisAlignment.start,
       children: [
-        Icon(
+        leading ?? Icon(
           icon,
           size: 15,
           color:
@@ -2615,13 +2630,14 @@ class _StudentDashboardState
 
   Widget _studentSubjectMeta(
     IconData icon,
-    String text,
-  ) {
+    String text, {
+    Widget? leading,
+  }) {
     return Row(
       mainAxisSize:
           MainAxisSize.min,
       children: [
-        Icon(
+        leading ?? Icon(
           icon,
           size: 13,
           color:

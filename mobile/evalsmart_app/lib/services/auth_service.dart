@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:http/http.dart' as http;
 
@@ -6,6 +8,7 @@ import 'package:evalsmart_app/config/api.dart';
 
 class AuthService {
   static String get baseUrl => ApiConfig.baseUrl;
+  static final profilePhotoChanges = ValueNotifier<int>(0);
 
   static Future<Uri> getRequirementDownloadUrl(String token, String linkPath) async {
     final base = Uri.parse(baseUrl);
@@ -1917,6 +1920,58 @@ class AuthService {
       'Failed to load profile: '
       '${response.body}',
     );
+  }
+
+  static Future<Uint8List?> getProfilePhoto(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/profile/photo/'),
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 30));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode == 200) return response.bodyBytes;
+    throw Exception('Unable to load your profile photo.');
+  }
+
+  static Future<Uint8List?> getUserProfilePhoto(String token, int userId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/users/$userId/photo/'),
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 30));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode == 200) return response.bodyBytes;
+    throw Exception('Unable to load this profile photo.');
+  }
+
+  static Future<Map<String, dynamic>> uploadProfilePhoto(
+    String token,
+    Uint8List bytes,
+    String filename,
+  ) async {
+    final request = http.MultipartRequest(
+      'POST', Uri.parse('$baseUrl/profile/photo/'),
+    );
+    request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(http.MultipartFile.fromBytes(
+      'photo', bytes, filename: filename,
+    ));
+    final stream = await request.send().timeout(const Duration(seconds: 30));
+    final response = await http.Response.fromStream(stream)
+        .timeout(const Duration(seconds: 30));
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('The server returned an invalid response. Please try again.');
+    }
+    if (response.statusCode == 200) {
+      final result = Map<String, dynamic>.from(data as Map);
+      profilePhotoChanges.value++;
+      return result;
+    }
+    if (response.statusCode == 429) {
+      throw Exception('Too many photo uploads. Please wait before trying again.');
+    }
+    throw Exception(_extractError(data, 'Unable to save your profile photo.'));
   }
 
   static Future<void> changePassword(
