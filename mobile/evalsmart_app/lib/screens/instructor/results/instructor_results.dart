@@ -437,8 +437,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
 
     final studentName = result['student_name']?.toString().trim();
     final studentNo =
-        (result['student_number'] ?? result['student_username'] ?? '')
-            .toString();
+        (result['student_number'] ?? '').toString().trim();
 
     return Column(
       children: [
@@ -465,9 +464,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (studentName == null || studentName.isEmpty)
-                          ? studentNo
-                          : studentName,
+                      'Student Number: ${studentNo.isEmpty ? 'Not assigned' : studentNo}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -478,7 +475,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      studentNo,
+                      (studentName == null || studentName.isEmpty)
+                          ? 'Name unavailable'
+                          : studentName,
                       style: const TextStyle(color: mutedText, fontSize: 10),
                     ),
                   ],

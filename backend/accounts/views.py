@@ -108,7 +108,7 @@ def _student_number_error(student_number):
         return (
             'Use A, B, C, or T, followed by the two-digit entry year, '
             'a hyphen, and the school-assigned numeric ID '
-            '(example: A23-36156; maximum 20 characters).'
+            '(example: A26-00001; maximum 20 characters).'
         )
     return None
 

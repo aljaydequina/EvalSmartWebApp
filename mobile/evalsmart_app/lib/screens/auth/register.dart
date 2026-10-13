@@ -1506,7 +1506,7 @@ class _RegisterScreenState
           label:
               'Applicant Username',
           hint:
-              'e.g. jaydequina23',
+              'e.g. alexstudent26',
           icon:
               Icons.person_outline,
           isRequired: true,
@@ -1522,7 +1522,7 @@ class _RegisterScreenState
           label:
               'Personal Email',
           hint:
-              'name@example.com',
+              'alex.student@example.com',
           icon:
               Icons.mail_outline,
           keyboardType:

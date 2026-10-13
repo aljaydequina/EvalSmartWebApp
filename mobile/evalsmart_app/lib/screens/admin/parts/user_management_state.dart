@@ -9,7 +9,7 @@ class _UserManagementState extends State<UserManagement> {
     if (number.length > 20 ||
         !RegExp(r'^[ABCT][0-9]{2}-[0-9]+$').hasMatch(number)) {
       return 'Use A/B/C/T + two-digit entry year + hyphen + numeric ID '
-          '(example: A23-36156; maximum 20 characters).';
+          '(example: A26-00001; maximum 20 characters).';
     }
     return null;
   }
@@ -1034,7 +1034,7 @@ class _UserManagementState extends State<UserManagement> {
                           label: 'Official Student Number',
                           icon: Icons.badge_outlined,
                         ).copyWith(
-                          hintText: 'Example: A23-36156',
+                          hintText: 'Example: A26-00001',
                           helperText: 'Enter the number issued by the school.',
                           errorText: studentNumberSubmitted || studentNumber.isNotEmpty
                               ? _studentNumberError(studentNumber)

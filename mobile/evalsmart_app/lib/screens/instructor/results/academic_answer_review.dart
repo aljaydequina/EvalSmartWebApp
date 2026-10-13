@@ -159,6 +159,8 @@ class _AcademicAnswerReviewDialogState
         widget.result['student_name'] ??
         widget.result['student_username'] ??
         'Student';
+    final studentNumber =
+        (widget.result['student_number'] ?? '').toString().trim();
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: SizedBox(
@@ -185,6 +187,17 @@ class _AcademicAnswerReviewDialogState
                           ),
                         ),
                         const SizedBox(height: 4),
+                        if (studentNumber.isNotEmpty) ...[
+                          Text(
+                            'Student Number: $studentNumber',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.adminText,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
                         Text(
                           '$student',
                           style: const TextStyle(

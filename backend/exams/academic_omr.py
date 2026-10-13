@@ -915,17 +915,16 @@ def _draw_academic_page(
         f'Exam: {test.title}',
     )
 
-    # Personalized student details. Username is currently the system's
-    pdf.setFont('Helvetica-Bold', 8.5)
-    pdf.drawString(50, height - 143, 'Name:')
-    pdf.setFont('Helvetica', 8.5)
-    pdf.drawString(87, height - 143, _student_name(student))
+    # Put the registered student number first; keep the name for verification.
+    student_number = (student.student_number or '').strip()
+    pdf.setFont('Helvetica-Bold', 9)
+    pdf.drawString(50, height - 143, 'Student Number:')
+    pdf.drawString(130, height - 143, student_number or 'Not assigned')
 
     pdf.setFont('Helvetica-Bold', 8.5)
-    pdf.drawString(50, height - 160, 'Student No.:')
+    pdf.drawString(50, height - 160, 'Name:')
     pdf.setFont('Helvetica', 8.5)
-    student_number = (student.student_number or student.username).strip()
-    pdf.drawString(108, height - 160, student_number)
+    pdf.drawString(87, height - 160, _student_name(student))
 
     # Section names are printed inline at the exact question where each
     # section begins, so there is no separate section summary in the header.
