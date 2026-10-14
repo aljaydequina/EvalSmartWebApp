@@ -5,7 +5,7 @@ import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
 
 import 'package:evalsmart_app/services/instructor_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
-import 'package:evalsmart_app/theme/portal_header.dart';
+import 'package:evalsmart_app/screens/admin/admin_design.dart' show AdminPageHeading;
 import '../results/academic_answer_review.dart';
 
 class InstructorAcademicScannerScreen extends StatefulWidget {
@@ -318,41 +318,46 @@ class _InstructorAcademicScannerScreenState
     return Container(
       color: AppColors.adminBackground,
       child: SingleChildScrollView(
-        padding: PortalHeader.pagePadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 18),
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 7, child: _buildCameraCard()),
-                  const SizedBox(width: 18),
-                  SizedBox(width: 365, child: _buildSessionCard()),
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 40),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 26),
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 7, child: _buildCameraCard()),
+                      const SizedBox(width: 18),
+                      SizedBox(width: 365, child: _buildSessionCard()),
+                    ],
+                  )
+                else ...[
+                  _buildCameraCard(),
+                  const SizedBox(height: 18),
+                  _buildSessionCard(),
                 ],
-              )
-            else ...[
-              _buildCameraCard(),
-              const SizedBox(height: 18),
-              _buildSessionCard(),
-            ],
-            const SizedBox(height: 18),
-            _buildRecentScansCard(),
-          ],
+                const SizedBox(height: 18),
+                _buildRecentScansCard(),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildHeader() {
-    return PortalHeader(
-      portalLabel: 'INSTRUCTOR PORTAL',
+    return AdminPageHeading(
       title: 'Academic OMR Scanner',
       subtitle:
           'Direct camera scan • QR identifies the student and exam automatically',
-      trailing: _statusPill(),
+      actions: [_statusPill()],
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
 
 const bloomLevelNames = <String, String>{
   'REMEMBER': 'Remember',
@@ -57,9 +58,9 @@ class BloomProgressPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adminSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: AppColors.adminBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +76,7 @@ class BloomProgressPanel extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             'Automatic labels are suggestions, not a TOS approval. Review them against your learning objectives.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF667085)),
+            style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -143,8 +144,8 @@ class BloomProgressPanel extends StatelessWidget {
             LinearProgressIndicator(
               value: matched / target,
               color: complete
-                  ? const Color(0xFF15803D)
-                  : const Color(0xFF7A0019),
+                  ? AppColors.adminSuccess
+                  : AppColors.adminPrimary,
             ),
           ],
         ],
@@ -159,10 +160,10 @@ class BloomProgressPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFB),
+        color: AppColors.adminSurfaceMuted,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: complete ? const Color(0xFFBBE4C9) : const Color(0xFFE5E7EB),
+          color: complete ? AppColors.adminSuccess : AppColors.adminBorder,
         ),
       ),
       child: Column(
@@ -182,8 +183,8 @@ class BloomProgressPanel extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 color: complete
-                    ? const Color(0xFF15803D)
-                    : const Color(0xFF7A0019),
+                    ? AppColors.adminSuccess
+                    : AppColors.adminPrimary,
               ),
             ),
           ],
@@ -332,7 +333,7 @@ class _BloomTargetsDialogState extends State<BloomTargetsDialog> {
                       'With no targets, Board Exam Practice cannot generate a paper.',
                     ),
                   if (_error != null)
-                    Text(_error!, style: const TextStyle(color: Colors.red)),
+                    Text(_error!, style: const TextStyle(color: AppColors.adminDanger)),
                 ],
               ),
             ),

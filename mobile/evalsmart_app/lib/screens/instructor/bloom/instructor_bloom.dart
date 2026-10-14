@@ -2,11 +2,11 @@ part of '../instructor_dashboard.dart';
 
 extension _InstructorBloomActions on _InstructorDashboardState {
   Widget _buildExpandedSections(Map<String, dynamic> test) {
-    const primaryMaroon = Color(0xFF7A0019);
-    const softMaroon = Color(0xFFF8E8EC);
-    const darkText = Color(0xFF1F2937);
-    const mutedText = Color(0xFF667085);
-    const border = Color(0xFFE5E7EB);
+    const primaryMaroon = AppColors.adminPrimary;
+    const softMaroon = AppColors.adminPrimarySoft;
+    const darkText = AppColors.adminText;
+    const mutedText = AppColors.adminTextMuted;
+    const border = AppColors.adminBorder;
 
     final testId = _toInt(test['id']);
 
@@ -20,7 +20,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adminSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border),
       ),
@@ -92,14 +92,14 @@ extension _InstructorBloomActions on _InstructorDashboardState {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFAFB),
+                color: AppColors.adminSurfaceMuted,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Column(
                 children: [
                   Icon(
                     Icons.view_list_outlined,
-                    color: Color(0xFF98A2B3),
+                    color: AppColors.adminTextMuted,
                     size: 28,
                   ),
                   SizedBox(height: 8),
@@ -137,9 +137,9 @@ extension _InstructorBloomActions on _InstructorDashboardState {
                 margin: const EdgeInsets.only(bottom: 9),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFAFB),
+                  color: AppColors.adminSurfaceMuted,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFEAECF0)),
+                  border: Border.all(color: AppColors.adminBorder),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +181,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppColors.adminSurface,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(color: border),
                                 ),
@@ -200,7 +200,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppColors.adminSurface,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(color: border),
                                 ),
@@ -234,7 +234,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
                     if (sectionId != null)
                       PopupMenuButton<String>(
                         tooltip: 'Section Actions',
-                        color: Colors.white,
+                        color: AppColors.adminSurface,
                         onSelected: (value) {
                           if (value == 'edit') {
                             _showEditSectionDialog(testId, section);
@@ -260,12 +260,12 @@ extension _InstructorBloomActions on _InstructorDashboardState {
                                 Icon(
                                   Icons.delete_outline,
                                   size: 18,
-                                  color: Color(0xFFDC2626),
+                                  color: AppColors.adminDanger,
                                 ),
                                 SizedBox(width: 10),
                                 Text(
                                   'Delete Section',
-                                  style: TextStyle(color: Color(0xFFDC2626)),
+                                  style: TextStyle(color: AppColors.adminDanger),
                                 ),
                               ],
                             ),

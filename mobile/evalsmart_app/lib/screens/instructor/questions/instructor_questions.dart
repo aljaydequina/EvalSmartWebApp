@@ -67,19 +67,19 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
     Map<String, dynamic> question,
   ) {
     const primaryMaroon =
-        Color(0xFF7A0019);
+        AppColors.adminPrimary;
     const softMaroon =
-        Color(0xFFF8E8EC);
+        AppColors.adminPrimarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AppColors.adminText;
     const mutedText =
-        Color(0xFF667085);
+        AppColors.adminTextMuted;
     const border =
-        Color(0xFFE5E7EB);
+        AppColors.adminBorder;
     const success =
-        Color(0xFF15803D);
+        AppColors.adminSuccess;
     const successSoft =
-        Color(0xFFECFDF3);
+        AppColors.adminSuccessSoft;
 
     final questionId =
         _toInt(question['id']);
@@ -164,17 +164,13 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
         15,
       ),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFFFAFAFB,
-        ),
+        color: AppColors.adminSurfaceMuted,
         borderRadius:
             BorderRadius.circular(
           10,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFEAECF0,
-          ),
+          color: AppColors.adminBorder,
         ),
       ),
       child: Column(
@@ -253,7 +249,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                     foregroundColor:
                         primaryMaroon,
                     backgroundColor:
-                        Colors.white,
+                        AppColors.adminSurface,
                     side:
                         const BorderSide(
                       color: border,
@@ -279,18 +275,12 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                   style:
                       IconButton.styleFrom(
                     foregroundColor:
-                        const Color(
-                      0xFFDC2626,
-                    ),
+                        AppColors.adminDanger,
                     backgroundColor:
-                        const Color(
-                      0xFFFEF2F2,
-                    ),
+                        AppColors.adminDangerSoft,
                     side:
                         const BorderSide(
-                      color: Color(
-                        0xFFFECACA,
-                      ),
+                      color: AppColors.adminDangerSoft,
                     ),
                   ),
                   icon: const Icon(
@@ -368,8 +358,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                           color:
                               isCorrect
                                   ? successSoft
-                                  : Colors
-                                      .white,
+                                  : AppColors.adminSurface,
                           borderRadius:
                               BorderRadius
                                   .circular(
@@ -379,9 +368,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                               Border.all(
                             color:
                                 isCorrect
-                                    ? const Color(
-                                        0xFFBBE4C9,
-                                      )
+                                    ? AppColors.adminSuccess
                                     : border,
                           ),
                         ),
@@ -733,10 +720,10 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8F9FC),
+                          color: AppColors.adminSurfaceMuted,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: const Color(0xFFE3E7EF),
+                            color: AppColors.adminBorder,
                           ),
                         ),
                         child: Row(
@@ -896,7 +883,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.adminSurface,
                           ),
                         )
                       : Text(
@@ -956,7 +943,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
               onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.adminSurface,
               ),
               child: const Text('Delete'),
             ),
