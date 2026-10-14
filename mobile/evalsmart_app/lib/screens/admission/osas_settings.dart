@@ -25,9 +25,8 @@ class OsasSettingsScreen extends StatefulWidget {
 
 class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
   bool get _isMobilePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   final _usernameController = TextEditingController();
 

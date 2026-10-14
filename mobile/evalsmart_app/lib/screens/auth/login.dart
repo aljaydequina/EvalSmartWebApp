@@ -187,10 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Native phones and tablets have their own sign-in flow at any orientation.
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS)) {
+    // Phones and tablets share the mobile sign-in view in apps and browsers.
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
       return MobileLoginView(
         usernameController: _usernameController,
         passwordController: _passwordController,

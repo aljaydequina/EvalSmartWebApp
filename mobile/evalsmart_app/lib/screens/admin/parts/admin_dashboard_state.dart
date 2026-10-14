@@ -1,10 +1,10 @@
 part of '../admin_dashboard.dart';
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  // Native phones/tablets keep the same feature set in every orientation.
-  bool get _useLimitedMobile => !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-       defaultTargetPlatform == TargetPlatform.iOS);
+  // Phones/tablets use the mobile portal in apps and browsers, in any orientation.
+  bool get _useLimitedMobile =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   int _limitedMobileTab = 0;
 

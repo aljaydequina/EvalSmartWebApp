@@ -49,7 +49,9 @@ class _OsasDashboardState extends State<OsasDashboard> {
     return MobilePortalScaffold(
       title: switch (_limitedMobileTab) { 1 => 'Scan', 2 => 'Results', 3 => 'Account', _ => 'OptiQ · OSAS' },
       body: switch (_limitedMobileTab) {
-      1 => StandardizedAdmissionScannerScreen(token: widget.token),
+      1 => kIsWeb
+          ? StandardizedWebcamScannerScreen(token: widget.token)
+          : StandardizedAdmissionScannerScreen(token: widget.token),
       2 => ApplicantResultsScreen(token: widget.token),
       3 => _buildLimitedMobileAccount(),
         _ => _buildCompactMobileHome(),
@@ -110,9 +112,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
   String _selectedMenu = 'Dashboard';
 
   bool get _isMobilePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   int _activeExams = 0;
   int _totalApplicants = 0;

@@ -613,9 +613,8 @@ class _StudentDashboardState
   Widget build(
     BuildContext context,
   ) {
-    final isMobile = (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-         defaultTargetPlatform == TargetPlatform.iOS)) ||
+    final isMobile = (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) ||
         MediaQuery.sizeOf(context).width < 700;
 
     return Theme(

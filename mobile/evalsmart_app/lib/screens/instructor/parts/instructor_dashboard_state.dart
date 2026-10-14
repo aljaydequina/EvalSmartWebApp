@@ -1,10 +1,10 @@
 part of '../instructor_dashboard.dart';
 
 class _InstructorDashboardState extends State<InstructorDashboard> {
-  // Native phones/tablets keep the same feature set in every orientation.
-  bool get _useLimitedMobile => !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-       defaultTargetPlatform == TargetPlatform.iOS);
+  // Phones/tablets use the mobile portal in apps and browsers, in any orientation.
+  bool get _useLimitedMobile =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   int _limitedMobileTab = 0;
 
