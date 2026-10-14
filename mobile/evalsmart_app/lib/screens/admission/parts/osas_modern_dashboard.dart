@@ -6,7 +6,7 @@ extension _OsasModernDashboard on _OsasDashboardState {
     if (menu == 'Dashboard') _loadDashboardStats();
   }
 
-  String _modernCount(int value) => _isLoadingStats || _statsError != null ? '—' : '$value';
+  String _modernCount(int value) => (_isLoadingStats && _recentApplicants.isEmpty) || _statsError != null ? '—' : '$value';
 
   Widget _buildModernDashboard() => LayoutBuilder(builder: (context, box) {
     final canScan = kIsWeb || _isMobilePlatform;
@@ -52,7 +52,7 @@ extension _OsasModernDashboard on _OsasDashboardState {
   Widget _modernApplicants() => OsasPanel(title: 'Applicant overview',
     subtitle: 'A preview of the current applicant list',
     action: TextButton(onPressed: () => _openModernPage('Applicant Verification'), child: const Text('Review')),
-    child: _isLoadingStats ? const Padding(padding: EdgeInsets.all(30),
+    child: _isLoadingStats && _recentApplicants.isEmpty ? const Padding(padding: EdgeInsets.all(30),
       child: Center(child: CircularProgressIndicator()))
       : _statsError != null ? const OsasEmptyState(icon: Icons.cloud_off_outlined,
         title: 'Applicants unavailable', message: 'Refresh to load the latest admission records.')

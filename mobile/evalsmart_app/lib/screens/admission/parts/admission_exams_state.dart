@@ -37,7 +37,7 @@ class _AdmissionExamsScreenState extends State<AdmissionExamsScreen> {
           const SizedBox(height: 24),
 
           Expanded(
-            child: _isLoading
+            child: _isLoading && _exams.isEmpty
                 ? const Center(
                     child: CircularProgressIndicator(
                       color: AppColors.adminPrimary,

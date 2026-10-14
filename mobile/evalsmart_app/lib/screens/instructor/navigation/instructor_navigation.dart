@@ -297,12 +297,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             MobileMetricGrid(children: [
 _mobileStatCard(
                     title: 'Subjects',
-                    value: _isLoadingSubjects ? '...' : '${_subjects.length}',
+                    value: _isLoadingSubjects && _subjects.isEmpty ? '...' : '${_subjects.length}',
                     icon: Icons.menu_book_outlined,
                   ),
 _mobileStatCard(
                     title: 'Students',
-                    value: _isLoadingSubjects ? '...' : '${_totalStudents()}',
+                    value: _isLoadingSubjects && _subjects.isEmpty ? '...' : '${_totalStudents()}',
                     icon: Icons.people_outline_rounded,
                   ),
 ]),
@@ -348,7 +348,9 @@ _mobileStatCard(
               ],
             ),
             const SizedBox(height: 10),
-            if (_isLoadingSubjects)
+            SizedBox(height: 2, child: _isLoadingSubjects && _subjects.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingSubjects && _subjects.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Center(
@@ -628,7 +630,9 @@ _mobileToolCard(
                 ),
               ),
               const SizedBox(height: 16),
-              if (_isLoadingSubjects)
+              SizedBox(height: 2, child: _isLoadingSubjects && _subjects.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+              if (_isLoadingSubjects && _subjects.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(

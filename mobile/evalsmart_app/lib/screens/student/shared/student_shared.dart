@@ -98,7 +98,9 @@ extension _StudentSharedActions on _StudentDashboardState {
             const SizedBox(
               height: 22,
             ),
-            if (_isLoadingCalendar)
+            SizedBox(height: 2, child: _isLoadingCalendar && _academicTests.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingCalendar && _academicTests.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(
@@ -234,7 +236,9 @@ extension _StudentSharedActions on _StudentDashboardState {
               icon: Icons.notifications_none_rounded,
             ),
             const SizedBox(height: 22),
-            if (_isLoadingNotifications)
+            SizedBox(height: 2, child: _isLoadingNotifications && _notifications.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingNotifications && _notifications.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 50),
                 child: Center(

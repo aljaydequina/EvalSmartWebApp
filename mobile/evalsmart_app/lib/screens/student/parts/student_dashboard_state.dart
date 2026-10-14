@@ -1913,7 +1913,7 @@ class _StudentDashboardState
   Widget _buildSubjectsContent({
     bool compact = false,
   }) {
-    if (_isLoadingSubjects) {
+    if (_isLoadingSubjects && _mySubjects.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(

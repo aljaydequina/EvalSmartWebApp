@@ -14,8 +14,8 @@ extension _StudentNavigationActions on _StudentDashboardState {
     subtitle: widget.studentNumber.isNotEmpty ? widget.studentNumber : 'Your classes, exams and results.',
     onRefresh: _refreshMobileDashboard,
     metrics: [
-      MobileMetricCard(title: 'Subjects', value: _isLoadingSubjects || _subjectsError != null ? '—' : '${_mySubjects.length}', icon: Icons.menu_book_outlined),
-      MobileMetricCard(title: 'Upcoming exams', value: _isLoadingCalendar || _calendarError != null ? '—' : '${_upcomingTests.length}', icon: Icons.event_note_outlined),
+      MobileMetricCard(title: 'Subjects', value: (_isLoadingSubjects && _mySubjects.isEmpty) || _subjectsError != null ? '—' : '${_mySubjects.length}', icon: Icons.menu_book_outlined),
+      MobileMetricCard(title: 'Upcoming exams', value: (_isLoadingCalendar && _academicTests.isEmpty) || _calendarError != null ? '—' : '${_upcomingTests.length}', icon: Icons.event_note_outlined),
     ],
     primaryAction: MobilePrimaryAction(title: 'My subjects',
       subtitle: 'Open your enrolled classes and learning activities.',
@@ -44,7 +44,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
           onPressed: () => setState(() => _selectedMenu = 'My Subjects'),
           child: const Text('View all'))),
         const SizedBox(height: 12),
-        if (_isLoadingSubjects) const LinearProgressIndicator()
+        if (_isLoadingSubjects && _mySubjects.isEmpty) const LinearProgressIndicator()
         else if (_subjectsError != null) MobileEmptyCard(icon: Icons.cloud_off_outlined,
           title: 'Unable to load subjects', subtitle: _subjectsError!)
         else if (_mySubjects.isEmpty) const MobileEmptyCard(icon: Icons.menu_book_outlined,
@@ -58,7 +58,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
           setState(() => _selectedMenu = 'Calendar'); _loadAcademicCalendar();
         }, child: const Text('View all'))),
         const SizedBox(height: 12),
-        if (_isLoadingCalendar) const LinearProgressIndicator()
+        if (_isLoadingCalendar && _academicTests.isEmpty) const LinearProgressIndicator()
         else if (_calendarError != null) MobileEmptyCard(icon: Icons.cloud_off_outlined,
           title: 'Unable to load exams', subtitle: _calendarError!)
         else if (_upcomingTests.isEmpty) const MobileEmptyCard(icon: Icons.event_available_outlined,
@@ -422,7 +422,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
               final latestResults = _sectionCard(
                 title: 'Latest Results',
-                child: _isLoadingCalendar
+                child: _isLoadingCalendar && _academicTests.isEmpty
                     ? const Padding(
                         padding: EdgeInsets.symmetric(
                           vertical: 24,
@@ -473,7 +473,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
 
               final upcoming = _sectionCard(
                 title: 'Upcoming Exams',
-                child: _isLoadingCalendar
+                child: _isLoadingCalendar && _academicTests.isEmpty
                     ? const Padding(
                         padding: EdgeInsets.symmetric(
                           vertical: 28,
@@ -550,7 +550,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
   }
 
   Widget _buildDashboardSubjectsGrid() {
-    if (_isLoadingSubjects) {
+    if (_isLoadingSubjects && _mySubjects.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(
@@ -838,7 +838,7 @@ extension _StudentNavigationActions on _StudentDashboardState {
   }
 
   Widget _buildCalendarContent() {
-    if (_isLoadingCalendar) {
+    if (_isLoadingCalendar && _academicTests.isEmpty) {
       return Padding(
         padding: EdgeInsets.all(40),
         child: Center(

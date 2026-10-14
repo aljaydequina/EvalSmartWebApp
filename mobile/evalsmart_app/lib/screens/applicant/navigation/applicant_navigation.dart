@@ -483,6 +483,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
         _isLoadingResults ||
         _dashboardBookingLoading ||
         _dashboardExamsLoading;
+    final initialLoading = busy && _admissionIntakes.isEmpty &&
+        _admissionExams.isEmpty && _myResults.isEmpty && _myBooking == null;
     final failed = _dashboardRequirementsError ||
         _dashboardResultsError ||
         _dashboardBookingError ||
@@ -693,8 +695,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     builder: (context, constraints) {
                       final narrow = constraints.maxWidth < 650;
                       final steps = List.generate(labels.length, (index) {
-                        final done = !busy && !failed && index < progressIndex;
-                        final active = !busy && !failed && index == progressIndex;
+                        final done = !initialLoading && !failed && index < progressIndex;
+                        final active = !initialLoading && !failed && index == progressIndex;
                         final circle = Container(
                           width: 42,
                           height: 42,
@@ -789,7 +791,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             ),
                             const SizedBox(height: 7),
                             Text(
-                              busy ? 'Loading your admission progress…' : nextTitle,
+                              initialLoading ? 'Loading your admission progress…' : nextTitle,
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -798,7 +800,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             ),
                             const SizedBox(height: 7),
                             Text(
-                              busy ? 'Please wait while your records load.' : nextDescription,
+                              initialLoading ? 'Please wait while your records load.' : nextDescription,
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AdminColors.adminTextMuted,
@@ -860,7 +862,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                busy ? 'Loading…' : statusLabel,
+                                initialLoading ? 'Loading…' : statusLabel,
                                 style: TextStyle(
                                   color: statusColor,
                                   fontWeight: FontWeight.w700,

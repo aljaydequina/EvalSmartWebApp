@@ -319,7 +319,10 @@ extension _DepartmentSharedActions
 
             const SizedBox(height: 18),
 
-            if (_isLoadingStudents)
+            SizedBox(height: 2, child: _isLoadingStudents && _students.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+
+            if (_isLoadingStudents && _students.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(

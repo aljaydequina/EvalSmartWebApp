@@ -1025,7 +1025,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
     final isMobile =
         MediaQuery.of(context).size.width < 1200;
 
-    if (_isLoading) {
+    if (_isLoading && _programs.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
           color: AppColors.adminPrimary,

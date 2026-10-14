@@ -1336,7 +1336,7 @@ class _ApplicantVerificationScreenState
   }
 
   Widget _buildBody() {
-    if (_isLoading) {
+    if (_isLoading && _applications.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
           color: AppColors.adminPrimary,

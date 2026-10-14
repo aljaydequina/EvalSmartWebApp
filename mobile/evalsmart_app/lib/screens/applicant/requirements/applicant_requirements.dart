@@ -633,7 +633,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   Widget _buildAdmissionRequirementsPage() {
     final isMobile = MediaQuery.sizeOf(context).width < 700;
 
-    if (_isLoadingRequirements) {
+    if (_isLoadingRequirements && _admissionRequirements.isEmpty && _applicantApplication == null) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );

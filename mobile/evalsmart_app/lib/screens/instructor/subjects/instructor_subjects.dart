@@ -1505,7 +1505,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   Widget _buildSubjects({
     required bool dashboardMode,
   }) {
-    if (_isLoadingSubjects) {
+    if (_isLoadingSubjects && _subjects.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(36),
         child: Center(
@@ -3322,7 +3322,10 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
               const SizedBox(height: 16),
 
-              if (_isLoadingEnrolledStudents)
+              SizedBox(height: 2, child: _isLoadingEnrolledStudents && _enrolledStudents.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+
+              if (_isLoadingEnrolledStudents && _enrolledStudents.isEmpty)
                 const Padding(
                   padding:
                       EdgeInsets.all(
@@ -3658,7 +3661,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                 width: 550,
                 height: 430,
 
-                child: _isLoadingAvailableStudents
+                child: _isLoadingAvailableStudents && _availableStudents.isEmpty
                     ? const Center(child: CircularProgressIndicator())
                     : _availableStudents.isEmpty
                     ? const Center(child: Text('No available students.'))

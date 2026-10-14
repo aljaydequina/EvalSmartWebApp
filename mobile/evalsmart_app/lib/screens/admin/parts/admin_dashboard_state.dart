@@ -17,9 +17,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Widget _buildLimitedMobilePortal() {
     return MobilePortalScaffold(
-      title: switch (_limitedMobileTab) { 1 => 'Reports', 2 => 'Account', _ => 'OptiQ · Admin' },
+      title: switch (_limitedMobileTab) { 1 => 'Users', 2 => 'Account', _ => 'OptiQ · Admin' },
       body: switch (_limitedMobileTab) {
-      1 => _buildModernReports(),
+      1 => AdminMobileUserDirectory(token: widget.token),
       2 => _buildModernProfile(),
         _ => _buildCompactMobileHome(),
       },
@@ -27,7 +27,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         selectedIndex: _limitedMobileTab,
         onSelected: _selectMobileTab,
         destinations: const [NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.people_outline), label: 'Users'),
           NavigationDestination(icon: Icon(Icons.person_outline), label: 'Account'),
 ],
       ),
@@ -36,15 +36,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Widget _buildCompactMobileHome() => MobileDashboardPage(
     role: 'Admin', name: widget.username,
-    subtitle: 'Your accounts and admission reports.',
+    subtitle: 'Your accounts and recent activity.',
     onRefresh: () async { await _loadDashboardData(); },
     loading: _isLoadingDashboard, error: _dashboardError,
     metrics: [
-      MobileMetricCard(title: 'Users', value: _isLoadingDashboard || _dashboardError != null ? '—' : '${_totalUsers}', icon: Icons.people_outline),
-      MobileMetricCard(title: 'Applicants', value: _isLoadingDashboard || _dashboardError != null ? '—' : '${_totalApplicants}', icon: Icons.school_outlined),
+      MobileMetricCard(title: 'Users', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalUsers}', icon: Icons.people_outline),
+      MobileMetricCard(title: 'Applicants', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalApplicants}', icon: Icons.school_outlined),
     ],
-    primaryAction: MobilePrimaryAction(title: 'Reports', subtitle: 'View admission results and summaries.',
-      icon: Icons.bar_chart_outlined, onTap: () => _selectMobileTab(1)),
+    primaryAction: MobilePrimaryAction(title: 'Users', subtitle: 'View registered accounts.',
+      icon: Icons.people_outline, onTap: () => _selectMobileTab(1)),
     actions: [
       MobileActionTile(title: 'Account', subtitle: 'Profile and account security', icon: Icons.person_outline, onTap: () => _selectMobileTab(2)),
     ],
@@ -53,6 +53,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int selectedIndex = 0;
 
   bool _isLoadingDashboard = true;
+  bool _hasDashboardData = false;
   String? _dashboardError;
   String? _resultsLoadError;
   String? _activityLoadError;
@@ -82,10 +83,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
     _MenuItem(
       icon: Icons.people_outline_rounded,
       title: 'User Management',
-    ),
-    _MenuItem(
-      icon: Icons.bar_chart_outlined,
-      title: 'Reports',
     ),
     _MenuItem(
       icon: Icons.person_outline,
@@ -1495,18 +1492,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
         const Color(0xFF15803D),
         () {
           _openUserManagement();
-        },
-      ),
-      (
-        Icons.bar_chart_outlined,
-        'View Reports',
-        'Open the reports section',
-        const Color(0xFFFFF7ED),
-        const Color(0xFFD97706),
-        () {
-          setState(() {
-            selectedIndex = 2;
-          });
         },
       ),
       (

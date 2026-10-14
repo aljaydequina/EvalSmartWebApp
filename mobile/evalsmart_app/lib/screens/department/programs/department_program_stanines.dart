@@ -221,7 +221,9 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
             ),
           ),
           const SizedBox(height: 18),
-          if (_isLoadingProgramStanines)
+          SizedBox(height: 2, child: _isLoadingProgramStanines && _programStanines.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+          if (_isLoadingProgramStanines && _programStanines.isEmpty)
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(30),

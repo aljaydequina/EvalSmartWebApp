@@ -56,7 +56,7 @@ class _AdmissionIntakesScreenState extends State<AdmissionIntakesScreen> {
                 icon: const Icon(Icons.add, size: 18), label: const Text('Create application'))]),
           const SizedBox(height: 24),
           Expanded(
-            child: _isLoading
+            child: _isLoading && _intakes.isEmpty
                 ? const Center(
                     child: CircularProgressIndicator(
                       color: AppColors.adminPrimary,

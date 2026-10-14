@@ -6,7 +6,7 @@ extension _AdminNavigationActions
     if (mounted) {
       setState(() {
         _isLoadingDashboard = true;
-        _isLoadingActivity = true;
+        _isLoadingActivity = _activityLogs.isEmpty;
         _dashboardError = null;
         _resultsLoadError = null;
         _activityLoadError = null;
@@ -17,7 +17,7 @@ extension _AdminNavigationActions
       String? resultsLoadError;
       String? activityLoadError;
       List<Map<String, dynamic>>
-          activityLogs = [];
+          activityLogs = _activityLogs;
 
       try {
         activityLogs =
@@ -26,7 +26,7 @@ extension _AdminNavigationActions
           limit: 8,
         );
       } catch (_) {
-        activityLogs = [];
+        activityLogs = _activityLogs;
         activityLoadError = 'Recent activity could not be loaded. Refresh to try again.';
       }
 
@@ -107,6 +107,7 @@ extension _AdminNavigationActions
       if (!mounted) return;
 
       setState(() {
+        _hasDashboardData = true;
         _totalUsers = users.length;
         _totalApplicants = applicants;
         _reportsGenerated =

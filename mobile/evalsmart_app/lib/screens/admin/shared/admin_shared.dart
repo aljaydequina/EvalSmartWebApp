@@ -28,11 +28,6 @@ extension _AdminSharedActions
 
       case 2:
         content =
-            _buildMobileReports();
-        break;
-
-      case 3:
-        content =
             _buildMobileSettings();
         break;
 
@@ -42,7 +37,7 @@ extension _AdminSharedActions
     }
 
     return MobilePortalScaffold(
-      title: switch (selectedIndex) { 1 => 'User Management', 2 => 'Reports', 3 => 'My profile', _ => 'EvalSmart Admin' },
+      title: switch (selectedIndex) { 1 => 'User Management', 2 => 'My profile', _ => 'EvalSmart Admin' },
       drawer: _buildAdminMobileDrawer(),
       body: content,
       bottomNavigationBar: _buildMobileBottomNavigation(),
@@ -151,19 +146,10 @@ extension _AdminSharedActions
           const SizedBox(height: 4),
 
           _adminMobileDrawerItem(
-            icon: Icons.bar_chart_outlined,
-            activeIcon: Icons.bar_chart,
-            title: 'Reports',
-            destination: 2,
-          ),
-
-          const SizedBox(height: 4),
-
-          _adminMobileDrawerItem(
             icon: Icons.person_outline,
             activeIcon: Icons.person,
             title: 'My profile',
-            destination: 3,
+            destination: 2,
           ),
 
           const Spacer(),
@@ -315,14 +301,13 @@ extension _AdminSharedActions
   Widget _buildMobileBottomNavigation() {
     return NavigationBar(backgroundColor: AdminColors.adminSurface,
       indicatorColor: AdminColors.adminPrimarySoft,
-      selectedIndex: selectedIndex.clamp(0, 3).toInt(),
+      selectedIndex: selectedIndex.clamp(0, 2).toInt(),
       onDestinationSelected: (index) {
         setState(() => selectedIndex = index);
         if (index == 0) _loadDashboardData();
       }, destinations: const [
         NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'Home'),
         NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Users'),
-        NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
         NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
       ]);
   }
@@ -411,18 +396,6 @@ extension _AdminSharedActions
         );
 
       case 2:
-        return _buildComingSoonPage(
-          key: const ValueKey(
-            'reports',
-          ),
-          icon:
-              Icons.bar_chart_outlined,
-          title: 'Reports',
-          subtitle:
-              'View examination results and system reports.',
-        );
-
-      case 3:
         return _buildModernProfile();
 
       default:

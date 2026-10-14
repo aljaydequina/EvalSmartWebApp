@@ -39,7 +39,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
   }
 
   Widget _buildResultPage() {
-    if (_isLoadingResults) {
+    if (_isLoadingResults && _myResults.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );
@@ -360,7 +360,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
   }
 
   Widget _buildQualificationPage() {
-    if (_isLoadingResults) {
+    if (_isLoadingResults && _myResults.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );

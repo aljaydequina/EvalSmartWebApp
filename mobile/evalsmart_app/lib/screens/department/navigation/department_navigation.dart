@@ -8,9 +8,9 @@ extension _DepartmentNavigationActions
     onRefresh: _loadDashboardData,
     error: _mobileInstructorsError ?? _mobileStudentsError,
     metrics: [
-      MobileMetricCard(title: 'Instructors', value: _isLoadingInstructors || _mobileInstructorsError != null ? '—' : '${_instructors.length}',
+      MobileMetricCard(title: 'Instructors', value: (_isLoadingInstructors && _instructors.isEmpty) || _mobileInstructorsError != null ? '—' : '${_instructors.length}',
         icon: Icons.school_outlined),
-      MobileMetricCard(title: 'Students', value: _isLoadingStudents || _mobileStudentsError != null ? '—' : '${_students.length}',
+      MobileMetricCard(title: 'Students', value: (_isLoadingStudents && _students.isEmpty) || _mobileStudentsError != null ? '—' : '${_students.length}',
         icon: Icons.groups_outlined),
     ],
     primaryAction: MobilePrimaryAction(title: 'Department instructors',
@@ -31,7 +31,7 @@ extension _DepartmentNavigationActions
   Widget _buildMobileDashboard() {
     final loading =
         _isLoadingSubjects ||
-        _isLoadingInstructors ||
+        (_isLoadingInstructors && _instructors.isEmpty) ||
         _isLoadingStudents;
 
     return RefreshIndicator(
@@ -243,7 +243,7 @@ extension _DepartmentNavigationActions
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
                 children: [
-                  if (loading)
+                  if (loading && _subjects.isEmpty && _instructors.isEmpty && _students.isEmpty && _programStanines.isEmpty)
                     const Padding(
                       padding:
                           EdgeInsets.symmetric(
@@ -655,8 +655,8 @@ extension _DepartmentNavigationActions
   Widget _buildDashboardHome() {
     final loading =
         _isLoadingSubjects ||
-        _isLoadingInstructors ||
-        _isLoadingStudents ||
+        (_isLoadingInstructors && _instructors.isEmpty) ||
+        (_isLoadingStudents && _students.isEmpty) ||
         _isLoadingProgramStanines;
 
     return RefreshIndicator(
@@ -678,7 +678,7 @@ extension _DepartmentNavigationActions
               height: 12,
             ),
 
-            if (loading)
+            if (loading && _subjects.isEmpty && _instructors.isEmpty && _students.isEmpty && _programStanines.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(

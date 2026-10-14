@@ -175,9 +175,9 @@ class _ApplicantResultsScreenState
                   const SizedBox(width: 10), _buildRefreshButton()]),
               ],
             ))),
-          if (_isLoading || _error != null || results.isEmpty)
+          if ((_isLoading && _results.isEmpty) || _error != null || results.isEmpty)
             SliverFillRemaining(hasScrollBody: false, child: Center(
-              child: _isLoading ? const CircularProgressIndicator()
+              child: _isLoading && _results.isEmpty ? const CircularProgressIndicator()
                 : _error != null
                   ? TextButton(onPressed: _loadResults, child: Text(_error!))
                   : const Text('No applicant results found.'),
@@ -314,7 +314,7 @@ class _ApplicantResultsScreenState
   }
 
   Widget _buildBody() {
-    if (_isLoading) {
+    if (_isLoading && _results.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
           color: AppColors.adminPrimary,

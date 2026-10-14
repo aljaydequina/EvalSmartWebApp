@@ -45,12 +45,14 @@ extension _ModernUserManagement on _UserManagementState {
               ])), const SizedBox(height: 20),
               Row(children: [const Expanded(child: Text('Account directory',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                Text(isLoading ? 'Loading…' : '${filteredUsers.length} of ${users.length}',
+                Text(isLoading && users.isEmpty ? 'Loading…' : '${filteredUsers.length} of ${users.length}',
                   style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted))]),
               const SizedBox(height: 12),
-              if (!compact && !isLoading && filteredUsers.isNotEmpty) _modernTableHeader(),
+              if (!compact && filteredUsers.isNotEmpty) _modernTableHeader(),
             ]))),
-        if (isLoading)
+        SliverToBoxAdapter(child: SizedBox(height: 2, child:
+          isLoading && users.isNotEmpty ? const LinearProgressIndicator(minHeight: 2) : null)),
+        if (isLoading && users.isEmpty)
           const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(50),
             child: Center(child: CircularProgressIndicator())))
         else if (filteredUsers.isEmpty)

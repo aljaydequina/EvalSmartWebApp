@@ -119,7 +119,9 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
           ],
         ),
         const SizedBox(height: 20),
-        if (_isLoadingQuestionBank)
+        SizedBox(height: 2, child: _isLoadingQuestionBank && _questionBank.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+        if (_isLoadingQuestionBank && _questionBank.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 44),
             child: Center(child: CircularProgressIndicator()),

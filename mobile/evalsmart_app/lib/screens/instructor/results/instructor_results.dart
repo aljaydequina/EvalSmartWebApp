@@ -148,7 +148,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
           ),
           const SizedBox(height: 18),
         ],
-        if (_isLoadingAcademicResults)
+        SizedBox(height: 2, child: _isLoadingAcademicResults && _academicResults.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+        if (_isLoadingAcademicResults && _academicResults.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 42),
             child: Center(

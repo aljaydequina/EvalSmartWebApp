@@ -60,9 +60,9 @@ class _AdminMobileUserDirectoryState extends State<AdminMobileUserDirectory> {
               ),
             ])),
           ),
-          if (_loading || _error != null || users.isEmpty)
+          if ((_loading && _users.isEmpty) || _error != null || users.isEmpty)
             SliverFillRemaining(hasScrollBody: false, child: Center(
-              child: _loading ? const CircularProgressIndicator()
+              child: _loading && _users.isEmpty ? const CircularProgressIndicator()
                 : _error != null
                   ? TextButton(onPressed: _load, child: Text(_error!))
                   : const Padding(padding: EdgeInsets.all(24),

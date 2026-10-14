@@ -30,7 +30,9 @@ extension _StudentResultsActions on _StudentDashboardState {
             const SizedBox(
               height: 22,
             ),
-            if (_isLoadingCalendar)
+            SizedBox(height: 2, child: _isLoadingCalendar && _academicTests.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingCalendar && _academicTests.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(
@@ -84,7 +86,7 @@ extension _StudentResultsActions on _StudentDashboardState {
     return _simplePage(
       title: 'Results',
       subtitle: 'View processed scores from your completed academic tests',
-      child: _isLoadingCalendar
+      child: _isLoadingCalendar && _academicTests.isEmpty
           ? const Padding(
               padding: EdgeInsets.all(40),
               child: Center(child: CircularProgressIndicator()),

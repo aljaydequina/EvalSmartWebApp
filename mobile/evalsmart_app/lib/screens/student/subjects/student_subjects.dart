@@ -319,7 +319,9 @@ extension _StudentSubjectsActions on _StudentDashboardState {
             const SizedBox(
               height: 12,
             ),
-            if (_isLoadingSubjects)
+            SizedBox(height: 2, child: _isLoadingSubjects && _mySubjects.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingSubjects && _mySubjects.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(
@@ -398,7 +400,9 @@ extension _StudentSubjectsActions on _StudentDashboardState {
             const SizedBox(
               height: 22,
             ),
-            if (_isLoadingSubjects)
+            SizedBox(height: 2, child: _isLoadingSubjects && _mySubjects.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingSubjects && _mySubjects.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(

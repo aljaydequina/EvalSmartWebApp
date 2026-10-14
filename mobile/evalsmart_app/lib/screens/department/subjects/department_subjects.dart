@@ -30,7 +30,9 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
             const SizedBox(
               height: 22,
             ),
-            if (_isLoadingSubjects)
+            SizedBox(height: 2, child: _isLoadingSubjects && _subjects.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingSubjects && _subjects.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(
@@ -92,7 +94,9 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
             const SizedBox(
               height: 22,
             ),
-            if (_isLoadingInstructors)
+            SizedBox(height: 2, child: _isLoadingInstructors && _instructors.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+            if (_isLoadingInstructors && _instructors.isEmpty)
               const Padding(
                 padding:
                     EdgeInsets.symmetric(

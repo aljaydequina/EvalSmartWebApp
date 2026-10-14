@@ -212,7 +212,10 @@ extension _InstructorExamsActions on _InstructorDashboardState {
           height: 20,
         ),
 
-        if (_isLoadingTests)
+        SizedBox(height: 2, child: _isLoadingTests && _tests.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+
+        if (_isLoadingTests && _tests.isEmpty)
           const Padding(
             padding:
                 EdgeInsets.all(
@@ -388,6 +391,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
     }
 
     return Container(
+      key: ValueKey('academic-test-$testId'),
       width: double.infinity,
       margin:
           const EdgeInsets.only(
@@ -648,12 +652,11 @@ extension _InstructorExamsActions on _InstructorDashboardState {
             height: 16,
           ),
 
-          if (
-            _loadingTestDetails
-                .contains(
-              testId,
-            )
-          )
+          SizedBox(height: 2, child: _loadingTestDetails.contains(testId) &&
+              _questionsByTest.containsKey(testId)
+              ? const LinearProgressIndicator(minHeight: 2) : null),
+          if (_loadingTestDetails.contains(testId) &&
+              !_questionsByTest.containsKey(testId))
             const Padding(
               padding:
                   EdgeInsets.all(

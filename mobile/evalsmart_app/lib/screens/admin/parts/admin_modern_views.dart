@@ -24,7 +24,7 @@ extension _AdminModernViews on _AdminDashboardState {
     onPressed: _isLoadingDashboard ? null : _loadDashboardData,
     icon: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Refresh'));
 
-  String _metricValue(int value) => _isLoadingDashboard || _dashboardError != null ? '—' : '$value';
+  String _metricValue(int value) => (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '$value';
 
   String _resultMetricValue(int value) => _resultsLoadError != null ? '—' : _metricValue(value);
 
@@ -65,7 +65,7 @@ extension _AdminModernViews on _AdminDashboardState {
 
   Widget _modernActivityPanel() => AdminPanel(title: 'Recent activity',
     subtitle: 'Account changes recorded by OptiQ',
-    child: _isLoadingActivity ? const Padding(padding: EdgeInsets.all(24),
+    child: _isLoadingActivity && _activityLogs.isEmpty ? const Padding(padding: EdgeInsets.all(24),
       child: Center(child: CircularProgressIndicator()))
       : _activityLoadError != null || _dashboardError != null ? AdminEmptyState(icon: Icons.cloud_off_outlined,
         title: 'Activity unavailable', message: _activityLoadError ?? 'Refresh to load recent activity.')
@@ -97,11 +97,8 @@ extension _AdminModernViews on _AdminDashboardState {
     _modernAction(Icons.manage_accounts_outlined, 'Manage users',
       'Roles, departments and account access', () => _openUserManagement()),
     const Divider(height: 18),
-    _modernAction(Icons.bar_chart_outlined, 'View reports',
-      'Admission results overview', () => setState(() => selectedIndex = 2)),
-    const Divider(height: 18),
     _modernAction(Icons.person_outline, 'My profile',
-      'Administrator account', () => setState(() => selectedIndex = 3)),
+      'Administrator account', () => setState(() => selectedIndex = 2)),
   ]));
 
   Widget _modernAction(IconData icon, String title, String subtitle, VoidCallback onTap) =>
