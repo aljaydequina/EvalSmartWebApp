@@ -2,7 +2,7 @@
 setlocal
 title Build EvalSmart Wi-Fi APK
 set "APP_DIR=C:\Users\Jay Dequina\Documents\GitHub\EvalSmartWebApp\mobile\evalsmart_app"
-set "FLUTTER_CMD=C:\flutter\bin\flutter.bat"
+set "FLUTTER_CMD=D:\Development\flutter\bin\flutter.bat"
 set "OUTPUT_DIR=%~dp0"
 if exist "%~dp0pubspec.yaml" set "APP_DIR=%~dp0"
 if not exist "%APP_DIR%\pubspec.yaml" (
