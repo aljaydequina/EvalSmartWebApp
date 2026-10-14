@@ -1,3 +1,4 @@
+from .encrypted_fields import EncryptedAnswerField, EncryptedAnswerKeyField
 import uuid
 
 from django.db import models
@@ -398,7 +399,7 @@ class AdmissionExam(models.Model):
 
     # Flexible admission answer key. Questions are not required for standardized
     # admission exams; OSAS can upload only the official answer key.
-    answer_key = models.JSONField(
+    answer_key = EncryptedAnswerKeyField(
         default=dict,
         blank=True,
     )
@@ -569,7 +570,7 @@ class Question(models.Model):
         max_length=255
     )
 
-    correct_answer = models.CharField(
+    correct_answer = EncryptedAnswerField(
         max_length=1,
         choices=[
             ('A', 'A'),
@@ -1302,7 +1303,7 @@ class AcademicQuestionBankItem(models.Model):
     choice_b = models.CharField(max_length=255)
     choice_c = models.CharField(max_length=255)
     choice_d = models.CharField(max_length=255)
-    correct_answer = models.CharField(
+    correct_answer = EncryptedAnswerField(
         max_length=1,
         choices=[('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D')],
     )
@@ -1390,7 +1391,7 @@ class AcademicQuestion(models.Model):
         max_length=255
     )
 
-    correct_answer = models.CharField(
+    correct_answer = EncryptedAnswerField(
         max_length=1,
         choices=[
             ('A', 'A'),
@@ -1683,7 +1684,7 @@ class AcademicResultAnswer(models.Model):
         default='',
     )
 
-    correct_answer = models.CharField(
+    correct_answer = EncryptedAnswerField(
         max_length=1,
         choices=[
             ('A', 'A'),

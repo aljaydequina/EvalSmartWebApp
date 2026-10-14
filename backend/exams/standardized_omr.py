@@ -21,6 +21,11 @@ MIN_MARK_MARGIN = 0.12
 MIN_MEDIAN_DROP = 24.0
 MIN_MEAN_DROP = 18.0
 MIN_CLEAN_COVERAGE = 0.22
+# A printed glyph may darken half of the core. A shaded bubble must also
+# darken the lighter core pixels, with comparable contrast across the area.
+MIN_BROAD_DROP = 24.0
+MIN_WEAK_BROAD_DROP = 18.0
+MIN_FILL_UNIFORMITY = 0.65
 
 # Extremely blurry captures are rejected before answer extraction. The existing
 # template-match guard remains the primary alignment check.
@@ -522,15 +527,12 @@ def _bubble_metrics(gray, x, y, *, radius=9):
     Measure one standardized bubble while ignoring the printed option letter
     and the circle outline as much as possible.
 
-    We combine:
-      * local paper-to-centre contrast,
-      * median/mean darkness change in the bubble centre,
-      * cleaned dark-pixel coverage after morphology, and
-      * the largest connected dark region.
+    We measure local paper contrast, the lighter core pixels, median/mean
+    darkness, and cleaned dark-pixel coverage. Broad shading darkens the
+    lighter pixels as well; printed glyphs leave white gaps in that region.
 
-    A printed A/B/C/D/F/G/H/J/K is thin, so it normally has a low median drop
-    and low cleaned coverage. A genuinely shaded response darkens a much larger
-    area and scores high on several independent signals.
+    Even a thick printed glyph can have a high median drop. Contrast across
+    the lighter pixels and the median must agree before accepting a mark.
     """
     x = int(round(x))
     y = int(round(y))
@@ -545,6 +547,8 @@ def _bubble_metrics(gray, x, y, *, radius=9):
 
     empty = {
         'score': 0.0,
+        'upper_drop': 0.0,
+        'fill_uniformity': 0.0,
         'median_drop': 0.0,
         'mean_drop': 0.0,
         'clean_coverage': 0.0,
@@ -598,10 +602,12 @@ def _bubble_metrics(gray, x, y, *, radius=9):
     mean_value = float(np.mean(core_pixels))
     median_drop = max(0.0, local_background - median_value)
     mean_drop = max(0.0, local_background - mean_value)
+    upper_drop = max(0.0, local_background - float(np.percentile(core_pixels, 80)))
+    fill_uniformity = upper_drop / max(1.0, median_drop)
 
     dark_threshold = max(
         45.0,
-        min(210.0, local_background - 45.0),
+        min(235.0, local_background - max(18.0, min(45.0, upper_drop * 0.65))),
     )
     dark = (
         (roi < dark_threshold).astype(np.uint8)
@@ -609,8 +615,8 @@ def _bubble_metrics(gray, x, y, *, radius=9):
         * 255
     )
 
-    # 3x3 retains lighter pencil shading. 5x5 aggressively removes thin
-    # pre-printed letter strokes and is the stronger mark signal.
+    # Morphology supplies supporting evidence; thick printed letters may
+    # survive it, so broad contrast is also required by the mark classifier.
     opened_soft = cv2.morphologyEx(
         dark,
         cv2.MORPH_OPEN,
@@ -644,20 +650,21 @@ def _bubble_metrics(gray, x, y, *, radius=9):
             stats[1:, cv2.CC_STAT_AREA].max() / denominator
         )
 
-    median_score = min(1.0, median_drop / 95.0)
+    broad_score = min(1.0, upper_drop / 60.0)
     mean_score = min(1.0, mean_drop / 85.0)
 
     # A true fill should score highly on multiple signals. Keeping the score
     # bounded to 0..1 also makes page-adaptive thresholds stable.
     score = (
-        (median_score * 0.42)
-        + (mean_score * 0.23)
-        + (clean_coverage * 0.25)
-        + (largest_component * 0.10)
+        (broad_score * 0.65)
+        + (mean_score * 0.15)
+        + (clean_coverage * 0.20)
     )
 
     return {
         'score': float(min(1.0, max(0.0, score))),
+        'upper_drop': upper_drop,
+        'fill_uniformity': fill_uniformity,
         'median_drop': median_drop,
         'mean_drop': mean_drop,
         'clean_coverage': clean_coverage,
@@ -666,12 +673,105 @@ def _bubble_metrics(gray, x, y, *, radius=9):
     }
 
 
-def _choice_metrics(gray, centres, xs, y):
+def _block_offset(centres, block):
+    """Fit the complete block, including its first/last columns and rows.
+
+    Independent nearest-circle matches can jump one option when a page warp
+    drifts by half a bubble spacing. Whole-block support disambiguates these
+    repeated grids; filled/missed outlines are treated as bounded outliers.
+    """
+    expected = np.float32([
+        (x, block['y_start'] + row * block['y_step'])
+        for row in range(block['count']) for x in block['xs']
+    ])
+    nearby = centres[
+        np.all(centres >= expected.min(axis=0) - 26, axis=1)
+        & np.all(centres <= expected.max(axis=0) + 26, axis=1)
+    ]
+    if not nearby.size:
+        return (0.0, 0.0)
+    differences = nearby[None, :, :] - expected[:, None, :]
+    offsets = differences.reshape(-1, 2)
+    offsets = offsets[np.all(np.abs(offsets) <= 26, axis=1)]
+    if not offsets.size:
+        return (0.0, 0.0)
+    votes, x_edges, y_edges = np.histogram2d(
+        offsets[:, 0], offsets[:, 1], bins=26, range=[[-26, 26], [-26, 26]],
+    )
+    candidates = [(0.0, 0.0)]
+    for flat in np.argsort(votes.ravel())[-16:]:
+        ix, iy = np.unravel_index(flat, votes.shape)
+        if votes[ix, iy]:
+            candidates.append((x_edges[ix] + 1, y_edges[iy] + 1))
+    best = None
+    for candidate in candidates:
+        distance_sq = np.sum((differences - candidate) ** 2, axis=2)
+        nearest = np.argmin(distance_sq, axis=1)
+        residual = distance_sq[np.arange(len(expected)), nearest]
+        score = float(np.minimum(residual, 64).mean())
+        score += 0.0001 * float(np.dot(candidate, candidate))
+        if best is None or score < best[0]:
+            best = (score, candidate, nearest, residual)
+    _, candidate, nearest, residual = best
+    supported = residual < 64
+    if supported.sum() >= 3:
+        fitted = nearby[nearest[supported]] - expected[supported]
+        return tuple(np.median(fitted, axis=0))
+    return candidate
+
+
+def _choice_centres(centres, xs, y, centre_offset=None):
+    """Align a row together; never read one detected circle as two choices.
+
+    A filled circle can be missed by Hough. Nearby unfilled outlines provide
+    the row translation, so its missing centre can still be sampled without
+    snapping to a neighbouring choice or item number.
+    """
+    if centre_offset is None:
+        offsets = []
+        for x in xs:
+            sx, sy, snapped = _snap_bubble_centre(x, y, centres)
+            if snapped:
+                offsets.append((sx - x, sy - y))
+        centre_offset = np.median(offsets, axis=0) if offsets else (0.0, 0.0)
+    dx, dy = centre_offset
+    spacing = min(np.diff(sorted(xs))) if len(xs) > 1 else 23.0
+    limit = min(8.0, float(spacing) * 0.35)
+    # Small perspective/shear residuals vary down a tall block. Refine from
+    # at least two nearby outlines without crossing half an option spacing.
+    row_offsets = []
+    if centres.size:
+        for x in xs:
+            distances = np.linalg.norm(centres - np.float32([x + dx, y + dy]), axis=1)
+            nearest = int(np.argmin(distances))
+            if distances[nearest] <= limit:
+                row_offsets.append((centres[nearest, 0] - x, centres[nearest, 1] - y))
+    if len(row_offsets) >= 2:
+        dx, dy = np.median(row_offsets, axis=0)
+    positions = []
+    used = set()
+    for x in xs:
+        tx, ty = float(x + dx), float(y + dy)
+        selected = None
+        if centres.size:
+            distances = np.linalg.norm(centres - np.float32([tx, ty]), axis=1)
+            for nearest in np.argsort(distances):
+                if distances[nearest] > limit:
+                    break
+                if int(nearest) not in used:
+                    used.add(int(nearest))
+                    selected = (float(centres[nearest, 0]), float(centres[nearest, 1]), True)
+                    break
+        # A missing circle uses the translated anchor, never an adjacent one.
+        positions.append(selected if selected is not None else (tx, ty, False))
+    return positions
+
+
+def _choice_metrics(gray, centres, xs, y, centre_offset=None):
     metrics = []
     snapped_count = 0
 
-    for x in xs:
-        sx, sy, snapped = _snap_bubble_centre(x, y, centres)
+    for sx, sy, snapped in _choice_centres(centres, xs, y, centre_offset):
         snapped_count += int(snapped)
 
         # A tiny local search compensates for sub-pixel perspective/template
@@ -716,6 +816,8 @@ def _metric_is_real_mark(metric, mark_threshold):
     # slightly affected by glare, but never accept contrast alone.
     return (
         metric['score'] >= mark_threshold
+        and metric['upper_drop'] >= MIN_BROAD_DROP
+        and metric['fill_uniformity'] >= MIN_FILL_UNIFORMITY
         and (
             (strong_contrast and strong_coverage)
             or (
@@ -723,6 +825,16 @@ def _metric_is_real_mark(metric, mark_threshold):
                 and metric['mean_drop'] >= 26.0
             )
         )
+    )
+
+
+def _metric_is_weak_mark(metric):
+    # Contrast from a printed letter alone must not create a review item.
+    # A lighter but spatially broad response is retained for manual review.
+    return (
+        metric['upper_drop'] >= MIN_WEAK_BROAD_DROP
+        and metric['fill_uniformity'] >= MIN_FILL_UNIFORMITY
+        and metric['mean_drop'] >= MIN_MEAN_DROP
     )
 
 
@@ -742,6 +854,7 @@ def _page_choice_thresholds(gray, centres, template, page_number):
             continue
 
         for block in section['blocks']:
+            centre_offset = _block_offset(centres, block)
             for offset in range(block['count']):
                 y = block['y_start'] + (offset * block['y_step'])
                 metrics, _ = _choice_metrics(
@@ -749,6 +862,7 @@ def _page_choice_thresholds(gray, centres, template, page_number):
                     centres,
                     block['xs'],
                     y,
+                    centre_offset,
                 )
                 scores.extend(metric['score'] for metric in metrics)
 
@@ -787,6 +901,7 @@ def _read_choice(
     label_mode,
     *,
     thresholds=None,
+    centre_offset=None,
 ):
     if label_mode == 'position':
         labels = tuple(str(i + 1) for i in range(len(xs)))
@@ -798,6 +913,7 @@ def _read_choice(
         centres,
         xs,
         y,
+        centre_offset,
     )
     scores = [metric['score'] for metric in metrics]
 
@@ -808,7 +924,6 @@ def _read_choice(
         'blank_ceiling': 0.0,
     }
     mark_threshold = float(thresholds['mark_threshold'])
-    unclear_threshold = float(thresholds['unclear_threshold'])
     min_margin = float(thresholds['margin'])
 
     order = sorted(
@@ -838,7 +953,12 @@ def _read_choice(
             default=0.0,
         )
 
-        if (selected_score - competing) >= min_margin:
+        weak_competitor = any(
+            _metric_is_weak_mark(metric)
+            for index, metric in enumerate(metrics)
+            if index != selected_index
+        )
+        if (selected_score - competing) >= min_margin and not weak_competitor:
             selected = labels[selected_index]
             result_status = 'OK'
             confidence = min(
@@ -862,19 +982,7 @@ def _read_choice(
         result_status = 'MULTIPLE'
         confidence = 0.0
     else:
-        best_metric = metrics[best_index]
-
-        # Weak evidence is deliberately sent for review instead of guessed.
-        # Thin pre-printed option letters generally fail the median/coverage
-        # conditions below and remain BLANK.
-        weak_evidence = (
-            best >= unclear_threshold
-            and (
-                best_metric['median_drop'] >= 15.0
-                or best_metric['clean_coverage'] >= 0.12
-                or best_metric['soft_coverage'] >= 0.20
-            )
-        )
+        weak_evidence = any(_metric_is_weak_mark(metric) for metric in metrics)
 
         if weak_evidence:
             selected = None
@@ -1086,6 +1194,7 @@ def scan_standardized_omr_page(
 
         answers = []
         for block in section['blocks']:
+            centre_offset = _block_offset(centres, block)
             for offset in range(block['count']):
                 item_number = block['start_item'] + offset
                 y = block['y_start'] + (offset * block['y_step'])
@@ -1098,6 +1207,7 @@ def scan_standardized_omr_page(
                     y,
                     block['label_mode'],
                     thresholds=thresholds,
+                    centre_offset=centre_offset,
                 )
                 answers.append(answer)
 
