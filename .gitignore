@@ -37,3 +37,4 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+mobile/evalsmart_app/EvalSmart-WiFi.apk
