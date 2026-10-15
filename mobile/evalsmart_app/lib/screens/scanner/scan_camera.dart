@@ -47,11 +47,12 @@ abstract class ScanCameraController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Widget fittedPreview() => LayoutBuilder(
+  // Display fit only; capture and preview-frame bytes are unchanged.
+  Widget fittedPreview({BoxFit fit = BoxFit.contain}) => LayoutBuilder(
     builder: (context, bounds) {
       return Center(
         child: FittedBox(
-          fit: BoxFit.contain,
+          fit: fit,
           child: RotatedBox(
             quarterTurns: sensorTurns + turns,
             child: SizedBox(

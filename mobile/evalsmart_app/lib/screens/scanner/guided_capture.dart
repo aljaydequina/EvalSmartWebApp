@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/camera_scan_service.dart';
 import 'package:evalsmart_app/services/capture_stability_gate.dart';
@@ -424,10 +425,10 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
             child: Center(
               child: AspectRatio(
                 key: const ValueKey('camera-viewfinder'),
-                // Match the guide to the full camera preview on every platform.
-                aspectRatio: _camera.ready
-                    ? _camera.previewAspectRatio
-                    : 3 / 4,
+                // Browser display matches the native camera preferred 4:3 shape.
+                aspectRatio: kIsWeb
+                    ? (_camera.ready && _camera.previewAspectRatio > 1 ? 4 / 3 : 3 / 4)
+                    : (_camera.ready ? _camera.previewAspectRatio : 3 / 4),
                 child: Container(
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
@@ -444,7 +445,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                       ColoredBox(
                         color: Colors.black,
                         child: _camera.ready
-                            ? _camera.fittedPreview()
+                            ? _camera.fittedPreview(fit: kIsWeb ? BoxFit.cover : BoxFit.contain)
                             : Center(
                                 child: _camera.starting
                                     ? const CircularProgressIndicator(
@@ -491,8 +492,8 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                           child: Text(
                             _camera.ready &&
                                     _camera.previewAspectRatio > 1
-                                ? 'LANDSCAPE - FULL FRAME'
-                                : 'PORTRAIT - FULL FRAME',
+                                ? (kIsWeb ? 'LANDSCAPE' : 'LANDSCAPE - FULL FRAME')
+                                : (kIsWeb ? 'PORTRAIT' : 'PORTRAIT - FULL FRAME'),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
