@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/camera_scan_service.dart';
 import 'package:evalsmart_app/services/capture_stability_gate.dart';
@@ -320,7 +319,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                       ),
                       const SizedBox(height: 3),
                       const Text(
-                        'Scan student answer sheets using your webcam',
+                        'Scan student answer sheets using your camera',
                         style: TextStyle(
                           color: AppColors.adminTextMuted,
                           fontSize: 12,
@@ -425,9 +424,8 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
             child: Center(
               child: AspectRatio(
                 key: const ValueKey('camera-viewfinder'),
-                // Keep the web scanner's existing portrait container. Native
-                // camera frames use their exact aspect ratio, without bars.
-                aspectRatio: _camera.ready && !kIsWeb
+                // Match the guide to the full camera preview on every platform.
+                aspectRatio: _camera.ready
                     ? _camera.previewAspectRatio
                     : 3 / 4,
                 child: Container(
@@ -491,8 +489,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            !kIsWeb &&
-                                    _camera.ready &&
+                            _camera.ready &&
                                     _camera.previewAspectRatio > 1
                                 ? 'LANDSCAPE - FULL FRAME'
                                 : 'PORTRAIT - FULL FRAME',
