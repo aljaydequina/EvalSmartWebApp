@@ -216,3 +216,10 @@ PASSWORD_RESET_BASE_URL = config(
 )
 EMAIL_TIMEOUT = 15
 EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
+
+# Gmail API uses HTTPS, including on Render Free. Authorize the helpdesk once
+# with configure_gmail_api.py, then set EMAIL_BACKEND and these secrets.
+GMAIL_API_CLIENT_ID = config('GMAIL_API_CLIENT_ID', default='').strip()
+GMAIL_API_CLIENT_SECRET = config('GMAIL_API_CLIENT_SECRET', default='').strip()
+GMAIL_API_REFRESH_TOKEN = config('GMAIL_API_REFRESH_TOKEN', default='').strip()
+GMAIL_API_SENDER = config('GMAIL_API_SENDER', default='optiq.helpdesk@gmail.com').strip()

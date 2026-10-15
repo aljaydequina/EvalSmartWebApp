@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.contrib.auth.views import PasswordResetConfirmView, INTERNAL_RESET_SESSION_TOKEN
 from django.core.mail import send_mail
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
@@ -82,6 +82,14 @@ def recovery_origin():
         raise RecoveryEmailDeliveryError(
             'A real email sender is not configured. Please contact the administrator.'
         )
+    if backend == 'accounts.gmail_backend.EmailBackend':
+        from .gmail_backend import validate_configuration
+        try:
+            validate_configuration()
+        except ImproperlyConfigured:
+            raise RecoveryEmailDeliveryError(
+                'The email sender is not configured. Please contact the administrator.'
+            ) from None
     if backend == 'django.core.mail.backends.smtp.EmailBackend':
         if (not settings.EMAIL_HOST or (settings.EMAIL_USE_TLS and settings.EMAIL_USE_SSL)
                 or (settings.EMAIL_HOST == 'smtp.gmail.com'
