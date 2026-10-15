@@ -218,6 +218,17 @@ class PlatformScanCamera extends ScanCameraController {
   @override
   Widget preview() => HtmlElementView(viewType: _viewType);
 
+  // Fit the browser video directly into the existing viewfinder. CSS only
+  // changes the displayed video; _jpeg still reads the full camera frame.
+  @override
+  Widget fittedPreview({BoxFit fit = BoxFit.contain}) {
+    _video.style.objectFit = fit == BoxFit.cover ? 'cover' : 'contain';
+    return RotatedBox(
+      quarterTurns: sensorTurns + turns,
+      child: SizedBox.expand(child: preview()),
+    );
+  }
+
   @override
   void dispose() {
     _disposed = true;
