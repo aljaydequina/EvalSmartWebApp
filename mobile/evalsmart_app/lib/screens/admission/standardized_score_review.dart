@@ -53,6 +53,8 @@ class _StandardizedScoreReviewScreenState
     super.dispose();
   }
 
+  bool get _isDemo => _preview?['is_test_key'] == true;
+
   Future<void> _loadPreview() async {
     setState(() {
       _loading = true;
@@ -84,19 +86,17 @@ class _StandardizedScoreReviewScreenState
         final title = section['section_title']?.toString() ?? '';
         if (title.isEmpty) continue;
 
-        final old = existingMetrics[title];
-        _percentileControllers.putIfAbsent(
+        final old = data['is_test_key'] == true
+            ? section
+            : existingMetrics[title];
+        (_percentileControllers.putIfAbsent(
           title,
-          () => TextEditingController(
-            text: old?['percentile']?.toString() ?? '',
-          ),
-        );
-        _stanineControllers.putIfAbsent(
+          () => TextEditingController(),
+        )).text = old?['percentile']?.toString() ?? '';
+        (_stanineControllers.putIfAbsent(
           title,
-          () => TextEditingController(
-            text: old?['stanine']?.toString() ?? '',
-          ),
-        );
+          () => TextEditingController(),
+        )).text = old?['stanine']?.toString() ?? '';
       }
 
       setState(() {
@@ -121,6 +121,10 @@ class _StandardizedScoreReviewScreenState
   }
 
   double? get _stanineAverage {
+    if (_isDemo) {
+      final value = _preview?['simulated_stanine_average'];
+      return value is num ? value.toDouble() : null;
+    }
     if (_sections.isEmpty) return null;
 
     final values = <int>[];
@@ -136,6 +140,7 @@ class _StandardizedScoreReviewScreenState
   }
 
   int? get _overallStanine {
+    if (_isDemo) return _toInt(_preview?['simulated_overall_stanine']);
     final average = _stanineAverage;
     if (average == null) return null;
     final rounded = double.parse(average.toStringAsFixed(2)).round();
@@ -143,6 +148,10 @@ class _StandardizedScoreReviewScreenState
   }
 
   Future<void> _saveResult() async {
+    if (_isDemo) {
+      _showMessage('Demo scores are preview only.', isError: true);
+      return;
+    }
     final metrics = <Map<String, dynamic>>[];
 
     for (final section in _sections) {
@@ -163,10 +172,7 @@ class _StandardizedScoreReviewScreenState
       }
 
       if (stanine == null || stanine < 1 || stanine > 9) {
-        _showMessage(
-          'Enter a stanine from 1 to 9 for $title.',
-          isError: true,
-        );
+        _showMessage('Enter a stanine from 1 to 9 for $title.', isError: true);
         return;
       }
 
@@ -222,8 +228,8 @@ class _StandardizedScoreReviewScreenState
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildError()
-              : _buildContent(),
+          ? _buildError()
+          : _buildContent(),
     );
   }
 
@@ -234,21 +240,14 @@ class _StandardizedScoreReviewScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 44,
-              color: Color(0xFFB42318),
-            ),
+            const Icon(Icons.error_outline, size: 44, color: Color(0xFFB42318)),
             const SizedBox(height: 12),
             Text(
               _error ?? 'Unable to calculate score.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _loadPreview,
-              child: const Text('Retry'),
-            ),
+            FilledButton(onPressed: _loadPreview, child: const Text('Retry')),
           ],
         ),
       ),
@@ -270,10 +269,13 @@ class _StandardizedScoreReviewScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_preview?['is_test_key'] == true) ...[
-            const MaterialBanner(
-              content: Text('TEST-ONLY ANSWER KEY: These scores and entered norms are for scanner testing, not official admission decisions.'),
-              leading: Icon(Icons.science_outlined),
-              actions: [SizedBox.shrink()],
+            MaterialBanner(
+              content: Text(
+                _preview?['metrics_notice']?.toString() ??
+                    'DEMO ONLY: Update the backend to calculate simulated standard scores.',
+              ),
+              leading: const Icon(Icons.science_outlined),
+              actions: const [SizedBox.shrink()],
             ),
             const SizedBox(height: 12),
           ],
@@ -311,18 +313,9 @@ class _StandardizedScoreReviewScreenState
                       'Raw Score',
                       '${_preview?['score'] ?? 0}/${_preview?['total_items'] ?? 0}',
                     ),
-                    _summaryText(
-                      'Raw %',
-                      '${_preview?['percentage'] ?? 0}%',
-                    ),
-                    _summaryText(
-                      'Blank',
-                      '${_preview?['blank_count'] ?? 0}',
-                    ),
-                    _summaryText(
-                      'Review',
-                      '$reviewCount',
-                    ),
+                    _summaryText('Raw %', '${_preview?['percentage'] ?? 0}%'),
+                    _summaryText('Blank', '${_preview?['blank_count'] ?? 0}'),
+                    _summaryText('Review', '$reviewCount'),
                   ],
                 ),
               ],
@@ -363,9 +356,9 @@ class _StandardizedScoreReviewScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Overall Stanine',
-                  style: TextStyle(
+                Text(
+                  _isDemo ? 'Demo Overall Stanine' : 'Overall Stanine',
+                  style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.textDark,
                   ),
@@ -373,7 +366,9 @@ class _StandardizedScoreReviewScreenState
                 const SizedBox(height: 8),
                 Text(
                   average == null
-                      ? 'Complete all ${_sections.length} required section stanines.'
+                      ? (_isDemo
+                            ? 'Waiting for a complete scan and demo conversion.'
+                            : 'Complete all ${_sections.length} required section stanines.')
                       : '${average.toStringAsFixed(2)} average → Stanine $overall',
                   style: TextStyle(
                     fontSize: 20,
@@ -386,10 +381,7 @@ class _StandardizedScoreReviewScreenState
                 const SizedBox(height: 5),
                 const Text(
                   'Overall stanine = average of the section stanines, rounded to the nearest whole stanine.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textGray,
-                  ),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textGray),
                 ),
               ],
             ),
@@ -402,7 +394,9 @@ class _StandardizedScoreReviewScreenState
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _saving || reviewCount > 0 ? null : _saveResult,
+              onPressed: _saving || reviewCount > 0 || _isDemo
+                  ? null
+                  : _saveResult,
               icon: _saving
                   ? const SizedBox(
                       width: 18,
@@ -413,7 +407,11 @@ class _StandardizedScoreReviewScreenState
                       ),
                     )
                   : const Icon(Icons.save_outlined),
-              label: Text(_saving ? 'Saving...' : 'Save Final Result'),
+              label: Text(
+                _isDemo
+                    ? 'Demo preview only'
+                    : (_saving ? 'Saving...' : 'Save Final Result'),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.adminPrimary,
                 foregroundColor: Colors.white,
@@ -459,14 +457,8 @@ class _StandardizedScoreReviewScreenState
                   'Raw Score',
                   '${section['raw_score'] ?? 0}/${section['total_items'] ?? 0}',
                 ),
-                _summaryText(
-                  'Raw %',
-                  '${section['percentage'] ?? 0}%',
-                ),
-                _summaryText(
-                  'Blank',
-                  '${section['blank_count'] ?? 0}',
-                ),
+                _summaryText('Raw %', '${section['percentage'] ?? 0}%'),
+                _summaryText('Blank', '${section['blank_count'] ?? 0}'),
               ],
             ),
             const SizedBox(height: 14),
@@ -475,19 +467,25 @@ class _StandardizedScoreReviewScreenState
                 final narrow = constraints.maxWidth < 520;
                 final percentileField = TextField(
                   controller: percentileController,
+                  readOnly: _isDemo,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Percentile Rank (1-99)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _isDemo
+                        ? 'Demo Percentile (automatic)'
+                        : 'Percentile Rank (1-99)',
+                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(() {}),
                 );
                 final stanineField = TextField(
                   controller: stanineController,
+                  readOnly: _isDemo,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Stanine (1-9)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _isDemo
+                        ? 'Demo Stanine (automatic)'
+                        : 'Stanine (1-9)',
+                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(() {}),
                 );
@@ -523,7 +521,8 @@ class _StandardizedScoreReviewScreenState
             _savedResult!['qualification_details'] as Map,
           )
         : <String, dynamic>{};
-    final status = _savedResult?['qualification_status']?.toString() ?? 'PENDING';
+    final status =
+        _savedResult?['qualification_status']?.toString() ?? 'PENDING';
     final required = details['required_stanine'];
 
     return Container(
@@ -533,8 +532,8 @@ class _StandardizedScoreReviewScreenState
         color: status == 'QUALIFIED'
             ? const Color(0xFFECFDF3)
             : status == 'NOT_QUALIFIED'
-                ? const Color(0xFFFEF2F2)
-                : const Color(0xFFFFFBEB),
+            ? const Color(0xFFFEF2F2)
+            : const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -567,10 +566,7 @@ class _StandardizedScoreReviewScreenState
   Widget _summaryText(String label, String value) {
     return RichText(
       text: TextSpan(
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.textGray,
-        ),
+        style: const TextStyle(fontSize: 12, color: AppColors.textGray),
         children: [
           TextSpan(text: '$label: '),
           TextSpan(
@@ -607,8 +603,9 @@ class _StandardizedScoreReviewScreenState
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor:
-              isError ? const Color(0xFFB42318) : const Color(0xFF166534),
+          backgroundColor: isError
+              ? const Color(0xFFB42318)
+              : const Color(0xFF166534),
         ),
       );
   }

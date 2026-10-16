@@ -1064,6 +1064,9 @@ def _scan_focus_score(gray):
 
 def _registered_standardized_image(image, template):
     """Try physical rotation without weakening the existing template guards."""
+    demo = _registered_demo_image(image, template)
+    if demo is not None:
+        return demo
     best = None
     last_error = None
     for turns in range(4):
@@ -1096,6 +1099,106 @@ def _registered_standardized_image(image, template):
     )
 
 
+
+# OptiQ's disposable D410 demo sheet has four encoded alignment markers.
+# It is NOT the publisher's DAT sheet. Marker IDs identify page and layout;
+# the original unmarked DAT path below is preserved.
+DEMO_LAYOUT_VERSION = 'OPTIQ_D410_V3'
+DEMO_MARKER_IDS = {1: (610, 611, 612, 613), 2: (614, 615, 616, 617)}
+DEMO_MARKER_ORIGINS = ((52, 32), (1072, 32), (1072, 1564), (52, 1564))
+DEMO_MARKER_SIZE = 56
+
+
+def _demo_sheet_template(template):
+    from copy import deepcopy
+    result = deepcopy(template)
+    for section in result['sections']:
+        if section['title'] == 'Perceptual Speed and Accuracy - Part 2':
+            for block in section['blocks']:
+                block.update(y_start=807.0, y_step=48.2)
+    return result
+
+
+def _registered_demo_image(image, template):
+    """Register the printed grid, independent of printer margins/page edges.
+
+    Four IDs and all 16 corners must agree with a single homography. A partly
+    visible or mixed demo sheet is rejected rather than read at shifted rows.
+    Returns None for an ordinary sheet with no recognized demo markers.
+    No answer key is used in registration or bubble detection.
+    """
+    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_1000)
+    parameters = cv2.aruco.DetectorParameters()
+    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    detector = cv2.aruco.ArucoDetector(dictionary, parameters)
+    corners, ids, _ = detector.detectMarkers(image)
+    if ids is None:
+        return None
+    expected_ids = {item for group in DEMO_MARKER_IDS.values() for item in group}
+    found = {}
+    for points, marker_id in zip(corners, ids.flatten()):
+        marker_id = int(marker_id)
+        if marker_id not in expected_ids:
+            continue
+        if marker_id in found:
+            raise StandardizedOMRScanError(
+                'More than one demo sheet is visible. Capture one page at a time.',
+                code='DEMO_MARKERS_AMBIGUOUS',
+            )
+        found[marker_id] = np.asarray(points[0], dtype=np.float32)
+    if not found:
+        return None
+    page = next((p for p, group in DEMO_MARKER_IDS.items()
+                 if set(found) == set(group)), None)
+    if page is None:
+        raise StandardizedOMRScanError(
+            'Keep all four square alignment marks visible on one demo page. '
+            'Move back, flatten the paper and retake the photo.',
+            code='DEMO_MARKERS_INCOMPLETE',
+        )
+    detected_points, target_points = [], []
+    for marker_id, (x, y) in zip(DEMO_MARKER_IDS[page], DEMO_MARKER_ORIGINS):
+        detected_points.extend(found[marker_id])
+        side = DEMO_MARKER_SIZE
+        target_points.extend(((x, y), (x+side, y), (x+side, y+side), (x, y+side)))
+    detected_points = np.float32(detected_points)
+    target_points = np.float32(target_points)
+    matrix, _ = cv2.findHomography(detected_points, target_points, method=0)
+    if matrix is None or not np.isfinite(matrix).all():
+        raise StandardizedOMRScanError(
+            'The demo sheet could not be aligned. Flatten it and retake the photo.',
+            code='DEMO_ALIGNMENT_UNCLEAR',
+        )
+    projected = cv2.perspectiveTransform(detected_points[None], matrix)[0]
+    error = np.linalg.norm(projected-target_points, axis=1)
+    if float(error.max()) > 4.0:
+        raise StandardizedOMRScanError(
+            'The alignment marks do not agree. Flatten the complete sheet and rescan.',
+            code='DEMO_ALIGNMENT_UNCLEAR',
+        )
+    warped = cv2.warpPerspective(
+        image, matrix, (CANONICAL_WIDTH, CANONICAL_HEIGHT),
+        flags=cv2.INTER_LINEAR, borderValue=(255, 255, 255),
+    )
+    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+    centres = _detect_bubble_centres(gray)
+    demo_template = _demo_sheet_template(template)
+    _, matches = _detect_standardized_page(centres, demo_template)
+    # Page identity comes from four decoded IDs, not similarity to another grid.
+    focus = _scan_focus_score(gray)
+    if focus < MIN_FOCUS_SCORE:
+        raise StandardizedOMRScanError(
+            'The answer area is blurry. Hold steady and focus on the paper.',
+            code='STANDARDIZED_IMAGE_BLURRY',
+        )
+    # Stable normalized outer-marker corners for OSAS auto-capture preflight.
+    bounds = np.float32([[[52,32],[1128,32],[1128,1620],[52,1620]]])
+    inverse = np.linalg.inv(matrix)
+    quad = cv2.perspectiveTransform(bounds, inverse)[0]
+    quad /= np.float32([image.shape[1],image.shape[0]])
+    return warped, gray, centres, page, matches, focus, quad
+
+
 def scan_standardized_omr_page(
     image_bytes,
     *,
@@ -1126,9 +1229,13 @@ def scan_standardized_omr_page(
             code='INVALID_IMAGE',
         )
 
-    warped, gray, centres, detected_page, page_matches, focus_score, _ = (
-        _registered_standardized_image(image, template)
-    )
+    registration = _registered_demo_image(image, template)
+    is_demo_sheet = registration is not None
+    if is_demo_sheet:
+        template = _demo_sheet_template(template)
+    else:
+        registration = _registered_standardized_image(image, template)
+    warped, gray, centres, detected_page, page_matches, focus_score, _ = registration
     if focus_score < MIN_FOCUS_SCORE:
         raise StandardizedOMRScanError(
             (
@@ -1154,7 +1261,7 @@ def scan_standardized_omr_page(
 
     if (
         detected_page != page_number
-        and (detected_match - requested_match) >= MIN_PAGE_MATCH_MARGIN
+        and (is_demo_sheet or (detected_match - requested_match) >= MIN_PAGE_MATCH_MARGIN)
     ):
         raise StandardizedOMRScanError(
             (
@@ -1257,6 +1364,7 @@ def scan_standardized_omr_page(
         'item_count_on_page': total_items,
         'template_match': round(snap_ratio, 3),
         'scan_quality': {
+            'alignment_method': DEMO_LAYOUT_VERSION if is_demo_sheet else 'paper_edges',
             'status': 'GOOD' if not all_issues else 'REVIEW',
             'focus_score': round(focus_score, 1),
             'mark_threshold': round(

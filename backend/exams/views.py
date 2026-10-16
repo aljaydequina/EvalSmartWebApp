@@ -111,6 +111,8 @@ from .answer_key_parser import (
 
 
 
+from .standardized_demo_norms import add_demo_norms, require_non_demo_final_result
+
 from .standardized_scoring import (
     StandardizedScoringError,
     score_standardized_pages,
@@ -2210,7 +2212,7 @@ class AdmissionStandardizedScorePreviewView(APIView):
             'required_stanine': program.required_stanine,
             'required_sections': required_sections,
         }
-        scoring['is_test_key'] = (exam.answer_key_source_name or '').upper().startswith('TEST_ONLY_')
+        scoring = add_demo_norms(exam, scoring)
         scoring['answer_key_source'] = exam.answer_key_source_name or ''
         scoring['existing_metrics'] = existing_metrics
         return Response(scoring, status=status.HTTP_200_OK)
@@ -2264,6 +2266,7 @@ class AdmissionStandardizedResultSaveView(APIView):
             )
 
         try:
+            require_non_demo_final_result(exam)
             program, required_sections = _standardized_program_for_applicant(
                 exam,
                 booking.applicant,
