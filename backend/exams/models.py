@@ -715,6 +715,21 @@ class AdmissionResult(models.Model):
             'sections': [],
         }
 
+        # Stored provenance, not the current key filename, identifies demo scores.
+        if any(isinstance(row, dict) and row.get('is_simulated') is True
+               for row in self.section_scores or []):
+            base.update(
+                method='DEMO_SIMULATION',
+                status='DEMO',
+                reason=(
+                    'Saved demo scores use synthetic norms. They are for testing '
+                    'and do not determine official admission qualification.'
+                ),
+                sections=self.section_scores,
+                is_simulated=True,
+            )
+            return base
+
         if self.exam.intake is None:
             base['reason'] = (
                 'Admission exam is not linked to an admission intake.'

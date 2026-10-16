@@ -148,8 +148,8 @@ class _StandardizedScoreReviewScreenState
   }
 
   Future<void> _saveResult() async {
-    if (_isDemo) {
-      _showMessage('Demo scores are preview only.', isError: true);
+    if (_isDemo && _preview?['can_save_final'] != true) {
+      _showMessage('Rescan before saving demo scores.', isError: true);
       return;
     }
     final metrics = <Map<String, dynamic>>[];
@@ -394,7 +394,10 @@ class _StandardizedScoreReviewScreenState
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _saving || reviewCount > 0 || _isDemo
+              onPressed:
+                  _saving ||
+                      reviewCount > 0 ||
+                      (_isDemo && _preview?['can_save_final'] != true)
                   ? null
                   : _saveResult,
               icon: _saving
@@ -408,9 +411,9 @@ class _StandardizedScoreReviewScreenState
                     )
                   : const Icon(Icons.save_outlined),
               label: Text(
-                _isDemo
-                    ? 'Demo preview only'
-                    : (_saving ? 'Saving...' : 'Save Final Result'),
+                _saving
+                    ? 'Saving...'
+                    : (_isDemo ? 'Save Demo Result' : 'Save Final Result'),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.adminPrimary,
@@ -540,7 +543,7 @@ class _StandardizedScoreReviewScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Qualification: $status',
+            status == 'DEMO' ? 'DEMO result saved' : 'Qualification: $status',
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               color: AppColors.textDark,

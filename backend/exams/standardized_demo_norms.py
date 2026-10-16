@@ -10,7 +10,7 @@ Only the band convention is reused; ERB/ISEE and DAT norms are NOT used.
 
 from decimal import Decimal, ROUND_HALF_UP
 
-from .standardized_scoring import StandardizedScoringError
+from .standardized_scoring import StandardizedScoringError, attach_percentile_and_stanine
 
 
 DEMO_NORM_ID = 'OPTIQ_DEMO_UNIFORM_V1'
@@ -59,8 +59,8 @@ def add_demo_norms(exam, scoring):
         simulated_overall_stanine=None,
         metrics_notice=(
             'DEMO ONLY: Automatic values use synthetic comparison data, the '
-            'same for all sexes. These are not official DAT norms and cannot '
-            'be saved as a final admission result.'
+            'same for all sexes. Save these scores as a labeled DEMO result. '
+            'They are not official DAT norms or an admission decision.'
         ),
     )
     # Clear possible stale metrics before checking for incomplete scan evidence.
@@ -90,14 +90,25 @@ def add_demo_norms(exam, scoring):
         result['simulated_overall_stanine'] = int(average.quantize(
             Decimal('1'), rounding=ROUND_HALF_UP,
         ))
+    result['can_save_final'] = bool(stanines)
     return result
 
 
-def require_non_demo_final_result(exam):
-    """Do not let an older client save simulated norms as real qualifications."""
-    if is_demo_answer_key(exam):
+def complete_standardized_metrics(exam, scoring, metrics):
+    """Recalculate saved demo norms on the server; retain real-key manual scoring."""
+    if not is_demo_answer_key(exam):
+        return attach_percentile_and_stanine(scoring['section_scores'], metrics)
+
+    simulated = add_demo_norms(exam, scoring)
+    if not simulated['can_save_final']:
         raise StandardizedScoringError(
-            'This TEST_ONLY answer key is for demo previews. Simulated norms '
-            'cannot be saved as a final admission result.',
-            code='DEMO_NORMS_PREVIEW_ONLY',
+            'Rescan the sheet before saving demo scores: no filled answers were '
+            'detected, or UNCLEAR/MULTIPLE marks remain.',
+            code='DEMO_SCAN_REVIEW_REQUIRED',
         )
+    # The JSON rows retain provenance even if the exam's answer key is renamed.
+    return (
+        simulated['section_scores'],
+        Decimal(str(simulated['simulated_stanine_average'])),
+        simulated['simulated_overall_stanine'],
+    )

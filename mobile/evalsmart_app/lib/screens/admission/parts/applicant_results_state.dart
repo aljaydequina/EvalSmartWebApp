@@ -1,9 +1,7 @@
 part of '../applicant_results.dart';
 
-class _ApplicantResultsScreenState
-    extends State<ApplicantResultsScreen> {
-  final TextEditingController _searchController =
-      TextEditingController();
+class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
+  final TextEditingController _searchController = TextEditingController();
 
   List<dynamic> _results = [];
 
@@ -35,10 +33,7 @@ class _ApplicantResultsScreenState
     });
 
     try {
-      final data =
-          await AuthService.getAdmissionResults(
-        widget.token,
-      );
+      final data = await AuthService.getAdmissionResults(widget.token);
 
       if (!mounted) return;
 
@@ -49,8 +44,7 @@ class _ApplicantResultsScreenState
       if (!mounted) return;
 
       setState(() {
-        _error =
-            'Unable to load applicant results.';
+        _error = 'Unable to load applicant results.';
       });
     } finally {
       if (mounted) {
@@ -62,38 +56,26 @@ class _ApplicantResultsScreenState
   }
 
   List<dynamic> get _filteredResults {
-    final query =
-        _searchController.text.trim().toLowerCase();
+    final query = _searchController.text.trim().toLowerCase();
 
     return _results.where((item) {
-      final status =
-          (item['qualification_status'] ?? '')
-              .toString();
+      final status = (item['qualification_status'] ?? '').toString();
 
-      final matchesStatus =
-          _statusFilter == 'ALL' ||
-              status == _statusFilter;
+      final matchesStatus = _statusFilter == 'ALL' || status == _statusFilter;
 
-      final applicant =
-          (item['applicant_username'] ?? '')
-              .toString()
-              .toLowerCase();
+      final applicant = (item['applicant_username'] ?? '')
+          .toString()
+          .toLowerCase();
 
-      final email =
-          (item['applicant_email'] ?? '')
-              .toString()
-              .toLowerCase();
+      final email = (item['applicant_email'] ?? '').toString().toLowerCase();
 
-      final exam =
-          (item['exam_title'] ?? '')
-              .toString()
-              .toLowerCase();
+      final exam = (item['exam_title'] ?? '').toString().toLowerCase();
 
       final matchesSearch =
           query.isEmpty ||
-              applicant.contains(query) ||
-              email.contains(query) ||
-              exam.contains(query);
+          applicant.contains(query) ||
+          email.contains(query) ||
+          exam.contains(query);
 
       return matchesStatus && matchesSearch;
     }).toList();
@@ -101,50 +83,88 @@ class _ApplicantResultsScreenState
 
   int get _qualifiedCount {
     return _results
-        .where(
-          (item) =>
-              item['qualification_status'] ==
-              'QUALIFIED',
-        )
+        .where((item) => item['qualification_status'] == 'QUALIFIED')
         .length;
   }
 
   int get _notQualifiedCount {
     return _results
-        .where(
-          (item) =>
-              item['qualification_status'] ==
-              'NOT_QUALIFIED',
-        )
+        .where((item) => item['qualification_status'] == 'NOT_QUALIFIED')
         .length;
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final compact = box.maxWidth < 680;
-      if (compact) return _buildCompactResults();
-      final unavailable = _isLoading || _error != null;
-      return Padding(padding: EdgeInsets.all(box.maxWidth < 600 ? 18 : 28),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          OsasPageHeading(title: 'Applicant Results',
-            subtitle: 'Review scores and applicant qualification status.'),
-          const SizedBox(height: 22),
-          Wrap(spacing: 16, runSpacing: 8, children: [
-            _modernResultCount('Results', unavailable ? '—' : '${_results.length}', AppColors.adminPrimary),
-            _modernResultCount('Qualified', unavailable ? '—' : '$_qualifiedCount', AppColors.adminSuccess),
-            _modernResultCount('Not qualified', unavailable ? '—' : '$_notQualifiedCount', AppColors.adminDanger),
-          ]), const SizedBox(height: 18),
-          OsasPanel(padding: const EdgeInsets.all(14), child: compact
-            ? Column(children: [_buildSearchField(), const SizedBox(height: 12),
-                Row(children: [Expanded(child: _buildStatusFilter()),
-                  const SizedBox(width: 10), _buildRefreshButton()])])
-            : Row(children: [Expanded(child: _buildSearchField()), const SizedBox(width: 14),
-                SizedBox(width: 200, child: _buildStatusFilter()),
-                const SizedBox(width: 10), _buildRefreshButton()])),
-          const SizedBox(height: 20), Expanded(child: _buildBody()),
-        ]));
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact = box.maxWidth < 680;
+        if (compact) return _buildCompactResults();
+        final unavailable = _isLoading || _error != null;
+        return Padding(
+          padding: EdgeInsets.all(box.maxWidth < 600 ? 18 : 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OsasPageHeading(
+                title: 'Applicant Results',
+                subtitle: 'Review scores and applicant qualification status.',
+              ),
+              const SizedBox(height: 22),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _modernResultCount(
+                    'Results',
+                    unavailable ? '—' : '${_results.length}',
+                    AppColors.adminPrimary,
+                  ),
+                  _modernResultCount(
+                    'Qualified',
+                    unavailable ? '—' : '$_qualifiedCount',
+                    AppColors.adminSuccess,
+                  ),
+                  _modernResultCount(
+                    'Not qualified',
+                    unavailable ? '—' : '$_notQualifiedCount',
+                    AppColors.adminDanger,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              OsasPanel(
+                padding: const EdgeInsets.all(14),
+                child: compact
+                    ? Column(
+                        children: [
+                          _buildSearchField(),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(child: _buildStatusFilter()),
+                              const SizedBox(width: 10),
+                              _buildRefreshButton(),
+                            ],
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: _buildSearchField()),
+                          const SizedBox(width: 14),
+                          SizedBox(width: 200, child: _buildStatusFilter()),
+                          const SizedBox(width: 10),
+                          _buildRefreshButton(),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 20),
+              Expanded(child: _buildBody()),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildCompactResults() {
@@ -156,73 +176,162 @@ class _ApplicantResultsScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
-          SliverPadding(padding: const EdgeInsets.all(16),
-            sliver: SliverToBoxAdapter(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OsasPageHeading(title: 'Applicant Results',
-                  subtitle: 'Review scores and qualification status.'),
-                const SizedBox(height: 16),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  _modernResultCount('Results', unavailable ? '—' : '${_results.length}', AppColors.adminPrimary),
-                  _modernResultCount('Qualified', unavailable ? '—' : '$_qualifiedCount', AppColors.adminSuccess),
-                  _modernResultCount('Not qualified', unavailable ? '—' : '$_notQualifiedCount', AppColors.adminDanger),
-                ]),
-                const SizedBox(height: 16),
-                _buildSearchField(),
-                const SizedBox(height: 12),
-                Row(children: [Expanded(child: _buildStatusFilter()),
-                  const SizedBox(width: 10), _buildRefreshButton()]),
-              ],
-            ))),
-          if ((_isLoading && _results.isEmpty) || _error != null || results.isEmpty)
-            SliverFillRemaining(hasScrollBody: false, child: Center(
-              child: _isLoading && _results.isEmpty ? const CircularProgressIndicator()
-                : _error != null
-                  ? TextButton(onPressed: _loadResults, child: Text(_error!))
-                  : const Text('No applicant results found.'),
-            ))
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OsasPageHeading(
+                    title: 'Applicant Results',
+                    subtitle: 'Review scores and qualification status.',
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _modernResultCount(
+                        'Results',
+                        unavailable ? '—' : '${_results.length}',
+                        AppColors.adminPrimary,
+                      ),
+                      _modernResultCount(
+                        'Qualified',
+                        unavailable ? '—' : '$_qualifiedCount',
+                        AppColors.adminSuccess,
+                      ),
+                      _modernResultCount(
+                        'Not qualified',
+                        unavailable ? '—' : '$_notQualifiedCount',
+                        AppColors.adminDanger,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildSearchField(),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: _buildStatusFilter()),
+                      const SizedBox(width: 10),
+                      _buildRefreshButton(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if ((_isLoading && _results.isEmpty) ||
+              _error != null ||
+              results.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: _isLoading && _results.isEmpty
+                    ? const CircularProgressIndicator()
+                    : _error != null
+                    ? TextButton(onPressed: _loadResults, child: Text(_error!))
+                    : const Text('No applicant results found.'),
+              ),
+            )
           else
-            SliverPadding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) {
-                final item = Map<String, dynamic>.from(results[index]);
-                final status = (item['qualification_status'] ?? 'Pending').toString().replaceAll('_', ' ');
-                return Padding(padding: const EdgeInsets.only(bottom: 12),
-                  child: OsasPanel(padding: const EdgeInsets.all(16), child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(item['applicant_username']?.toString() ?? '-',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(item['exam_title']?.toString() ?? '-',
-                        style: const TextStyle(color: AppColors.textGray)),
-                      const SizedBox(height: 12),
-                      Text("Score: ${item['score'] ?? 0}/${item['total_items'] ?? 0} · Qualifying: ${item['qualifying_score'] ?? 0}"),
-                      const SizedBox(height: 6),
-                      Text(status, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      Text(_formatDate(item['processed_at']?.toString()),
-                        style: const TextStyle(fontSize: 12, color: AppColors.textGray)),
-                      const SizedBox(height: 12),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        OutlinedButton.icon(onPressed: () => _showResultDetails(item),
-                          icon: const Icon(Icons.visibility_outlined, size: 18),
-                          label: const Text('Details')),
-                        TextButton.icon(onPressed: () => _showItemAnalysis(item),
-                          icon: const Icon(Icons.analytics_outlined, size: 18),
-                          label: const Text('Item analysis')),
-                      ]),
-                    ])),
-                );
-              }, childCount: results.length))),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final item = Map<String, dynamic>.from(results[index]);
+                  final status = (item['qualification_status'] ?? 'Pending')
+                      .toString()
+                      .replaceAll('_', ' ');
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: OsasPanel(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item['applicant_username']?.toString() ?? '-',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item['exam_title']?.toString() ?? '-',
+                            style: const TextStyle(color: AppColors.textGray),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            "Score: ${item['score'] ?? 0}/${item['total_items'] ?? 0}",
+                          ),
+                          if (item['overall_stanine'] != null)
+                            Text(
+                              "${item['qualification_status'] == 'DEMO' ? 'Demo ' : ''}Stanine: ${item['overall_stanine']}",
+                            ),
+                          const SizedBox(height: 6),
+                          Text(
+                            status,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _formatDate(item['processed_at']?.toString()),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => _showResultDetails(item),
+                                icon: const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Details'),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => _showItemAnalysis(item),
+                                icon: const Icon(
+                                  Icons.analytics_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Item analysis'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }, childCount: results.length),
+              ),
+            ),
         ],
       ),
     );
   }
 
   Widget _modernResultCount(String title, String value, Color color) {
-    return Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: OsasDesign.panel, child: Text('$title  $value',
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: OsasDesign.panel,
+      child: Text(
+        '$title  $value',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
   }
 
   Widget _buildSearchField() {
@@ -233,7 +342,10 @@ class _ApplicantResultsScreenState
         style: const TextStyle(fontSize: 12, color: AppColors.adminText),
         decoration: InputDecoration(
           hintText: 'Search applicant, email, or exam...',
-          hintStyle: const TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
+          hintStyle: const TextStyle(
+            fontSize: 12,
+            color: AppColors.adminTextMuted,
+          ),
           prefixIcon: const Icon(
             Icons.search,
             size: 18,
@@ -264,7 +376,11 @@ class _ApplicantResultsScreenState
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
+        ),
         border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -276,6 +392,7 @@ class _ApplicantResultsScreenState
           style: const TextStyle(fontSize: 12, color: AppColors.adminText),
           items: const [
             DropdownMenuItem(value: 'ALL', child: Text('All Status')),
+            DropdownMenuItem(value: 'DEMO', child: Text('Demo')),
             DropdownMenuItem(value: 'QUALIFIED', child: Text('Qualified')),
             DropdownMenuItem(
               value: 'NOT_QUALIFIED',
@@ -316,9 +433,7 @@ class _ApplicantResultsScreenState
   Widget _buildBody() {
     if (_isLoading && _results.isEmpty) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.adminPrimary,
-        ),
+        child: CircularProgressIndicator(color: AppColors.adminPrimary),
       );
     }
 
@@ -326,10 +441,12 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-          border: Border.all(
-            color: AppColors.adminBorder,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
           ),
+          border: Border.all(color: AppColors.adminBorder),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -363,8 +480,7 @@ class _ApplicantResultsScreenState
 
               TextButton(
                 onPressed: _loadResults,
-                child:
-                    const Text('Try Again'),
+                child: const Text('Try Again'),
               ),
             ],
           ),
@@ -378,10 +494,12 @@ class _ApplicantResultsScreenState
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-          border: Border.all(
-            color: AppColors.adminBorder,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
           ),
+          border: Border.all(color: AppColors.adminBorder),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -405,11 +523,7 @@ class _ApplicantResultsScreenState
 
               Text(
                 'No applicant results found.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color:
-                      AppColors.adminTextMuted,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
               ),
             ],
           ),
@@ -420,10 +534,12 @@ class _ApplicantResultsScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-        border: Border.all(
-          color: AppColors.adminBorder,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
         ),
+        border: Border.all(color: AppColors.adminBorder),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -434,8 +550,7 @@ class _ApplicantResultsScreenState
         ],
       ),
       child: ClipRRect(
-        borderRadius:
-            BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SingleChildScrollView(
@@ -445,181 +560,114 @@ class _ApplicantResultsScreenState
               dataRowMaxHeight: 54,
               horizontalMargin: 18,
               columnSpacing: 30,
-              headingRowColor:
-                  WidgetStateProperty.all(
+              headingRowColor: WidgetStateProperty.all(
                 AppColors.adminSurfaceMuted,
               ),
-              headingTextStyle:
-                  const TextStyle(
+              headingTextStyle: const TextStyle(
                 fontSize: 11,
-                fontWeight:
-                    FontWeight.w600,
+                fontWeight: FontWeight.w600,
                 color: AppColors.adminTextMuted,
               ),
-              dataTextStyle:
-                  const TextStyle(
+              dataTextStyle: const TextStyle(
                 fontSize: 11,
                 color: AppColors.adminText,
               ),
               dividerThickness: 0.5,
               columns: const [
-                DataColumn(
-                  label: Text('Applicant'),
-                ),
-                DataColumn(
-                  label: Text('Email'),
-                ),
-                DataColumn(
-                  label: Text('Exam'),
-                ),
-                DataColumn(
-                  label: Text('Score'),
-                ),
-                DataColumn(
-                  label: Text(
-                    'Qualifying',
-                  ),
-                ),
-                DataColumn(
-                  label: Text('Status'),
-                ),
-                DataColumn(
-                  label: Text('Processed'),
-                ),
-                DataColumn(
-                  label: Text('Actions'),
-                ),
+                DataColumn(label: Text('Applicant')),
+                DataColumn(label: Text('Email')),
+                DataColumn(label: Text('Exam')),
+                DataColumn(label: Text('Score')),
+                DataColumn(label: Text('Qualifying / Stanine')),
+                DataColumn(label: Text('Status')),
+                DataColumn(label: Text('Processed')),
+                DataColumn(label: Text('Actions')),
               ],
-              rows:
-                  results.map<DataRow>(
-                (item) {
-                  final isQualified =
-                      item[
-                              'qualification_status'] ==
-                          'QUALIFIED';
+              rows: results.map<DataRow>((item) {
+                final isQualified = item['qualification_status'] == 'QUALIFIED';
 
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          item[
-                                      'applicant_username']
-                                  ?.toString() ??
-                              '-',
+                return DataRow(
+                  cells: [
+                    DataCell(
+                      Text(item['applicant_username']?.toString() ?? '-'),
+                    ),
+
+                    DataCell(Text(item['applicant_email']?.toString() ?? '-')),
+
+                    DataCell(
+                      SizedBox(
+                        width: 150,
+                        child: Text(
+                          item['exam_title']?.toString() ?? '-',
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                    ),
 
-                      DataCell(
-                        Text(
-                          item[
-                                      'applicant_email']
-                                  ?.toString() ??
-                              '-',
-                        ),
+                    DataCell(
+                      Text(
+                        '${item['score'] ?? 0}/'
+                        '${item['total_items'] ?? 0}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
+                    ),
 
-                      DataCell(
-                        SizedBox(
-                          width: 150,
-                          child: Text(
-                            item['exam_title']
-                                    ?.toString() ??
-                                '-',
-                            overflow:
-                                TextOverflow
-                                    .ellipsis,
-                          ),
-                        ),
+                    DataCell(
+                      Text(
+                        item['overall_stanine'] != null
+                            ? 'Stanine ${item['overall_stanine']}'
+                            : '${item['qualifying_score'] ?? 0}',
                       ),
+                    ),
 
-                      DataCell(
-                        Text(
-                          '${item['score'] ?? 0}/'
-                          '${item['total_items'] ?? 0}',
-                          style:
-                              const TextStyle(
-                            fontWeight:
-                                FontWeight
-                                    .w600,
-                          ),
-                        ),
+                    DataCell(
+                      _statusBadge(
+                        isQualified,
+                        status: item['qualification_status']?.toString(),
                       ),
+                    ),
 
-                      DataCell(
-                        Text(
-                          '${item['qualifying_score'] ?? 0}',
-                        ),
-                      ),
+                    DataCell(
+                      Text(_formatDate(item['processed_at']?.toString())),
+                    ),
 
-                      DataCell(
-                        _statusBadge(
-                          isQualified,
-                        ),
-                      ),
-
-                      DataCell(
-                        Text(
-                          _formatDate(
-                            item[
-                                    'processed_at']
-                                ?.toString(),
-                          ),
-                        ),
-                      ),
-
-                      DataCell(
-                        Row(
-                          mainAxisSize:
-                              MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip:
-                                  'Result Details',
-                              onPressed: () {
-                                _showResultDetails(
-                                  Map<String,
-                                          dynamic>.from(
-                                      item,
-                                    ),
-                                );
-                              },
-                              icon:
-                                  const Icon(
-                                Icons
-                                    .visibility_outlined,
-                                size: 18,
-                                color: AppColors
-                                    .primaryStart,
-                              ),
+                    DataCell(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Result Details',
+                            onPressed: () {
+                              _showResultDetails(
+                                Map<String, dynamic>.from(item),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                              color: AppColors.primaryStart,
                             ),
+                          ),
 
-                            IconButton(
-                              tooltip:
-                                  'Item Analysis',
-                              onPressed: () {
-                                _showItemAnalysis(
-                                  Map<String,
-                                          dynamic>.from(
-                                      item,
-                                    ),
-                                );
-                              },
-                              icon:
-                                  const Icon(
-                                Icons
-                                    .analytics_outlined,
-                                size: 18,
-                                color: AppColors
-                                    .textGray,
-                              ),
+                          IconButton(
+                            tooltip: 'Item Analysis',
+                            onPressed: () {
+                              _showItemAnalysis(
+                                Map<String, dynamic>.from(item),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.analytics_outlined,
+                              size: 18,
+                              color: AppColors.textGray,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  );
-                },
-              ).toList(),
+                    ),
+                  ],
+                );
+              }).toList(),
             ),
           ),
         ),
@@ -627,9 +675,7 @@ class _ApplicantResultsScreenState
     );
   }
 
-  Future<void> _showResultDetails(
-    Map<String, dynamic> item,
-  ) async {
+  Future<void> _showResultDetails(Map<String, dynamic> item) async {
     final resultId = item['id'];
 
     if (resultId == null) {
@@ -637,69 +683,41 @@ class _ApplicantResultsScreenState
     }
 
     try {
-      final result =
-          await AuthService
-              .getAdmissionResultDetail(
+      final result = await AuthService.getAdmissionResultDetail(
         widget.token,
         resultId,
       );
 
       if (!mounted) return;
 
-      final answers = List<dynamic>.from(
-        result['answers'] ?? [],
-      );
+      final answers = List<dynamic>.from(result['answers'] ?? []);
 
       showDialog(
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: AppColors.adminSurface,
-            surfaceTintColor:
-                Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(16),
             ),
-            titlePadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              22,
-              24,
-              0,
-            ),
-            contentPadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              18,
-              24,
-              10,
-            ),
-            actionsPadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              8,
-              24,
-              18,
-            ),
+            titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+            contentPadding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+            actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
             title: const Row(
               children: [
                 Icon(
-                  Icons
-                      .assignment_turned_in_outlined,
+                  Icons.assignment_turned_in_outlined,
                   size: 20,
-                  color:
-                      AppColors.adminPrimary,
+                  color: AppColors.adminPrimary,
                 ),
                 SizedBox(width: 10),
                 Text(
                   'Admission Result Details',
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight:
-                        FontWeight.w600,
-                    color:
-                        AppColors.adminText,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.adminText,
                   ),
                 ),
               ],
@@ -710,28 +728,15 @@ class _ApplicantResultsScreenState
                   : 750,
               child: SingleChildScrollView(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       width: double.infinity,
-                      padding:
-                          const EdgeInsets.all(
-                        16,
-                      ),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(
-                          0xFFF8F9FB,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(
-                          12,
-                        ),
-                        border: Border.all(
-                          color: const Color(
-                            0xFFE6E9EF,
-                          ),
-                        ),
+                        color: const Color(0xFFF8F9FB),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE6E9EF)),
                       ),
                       child: Column(
                         children: [
@@ -740,31 +745,22 @@ class _ApplicantResultsScreenState
                             '${result['applicant_first_name'] ?? ''} '
                                 '${result['applicant_last_name'] ?? ''}',
                           ),
-                          const SizedBox(
-                            height: 12,
-                          ),
-                          _detailRow(
-                            'Exam',
-                            '${result['exam_title'] ?? ''}',
-                          ),
-                          const SizedBox(
-                            height: 12,
-                          ),
+                          const SizedBox(height: 12),
+                          _detailRow('Exam', '${result['exam_title'] ?? ''}'),
+                          const SizedBox(height: 12),
                           _detailRow(
                             'Score',
                             '${result['score'] ?? 0} / '
                                 '${result['total_items'] ?? 0}',
                           ),
-                          const SizedBox(
-                            height: 12,
-                          ),
+                          const SizedBox(height: 12),
                           _detailRow(
-                            'Qualifying Score',
-                            '${result['qualifying_score'] ?? 0}',
+                            result['overall_stanine'] != null
+                                ? 'Overall Stanine'
+                                : 'Qualifying Score',
+                            '${result['overall_stanine'] ?? result['qualifying_score'] ?? 0}',
                           ),
-                          const SizedBox(
-                            height: 12,
-                          ),
+                          const SizedBox(height: 12),
                           _detailRow(
                             'Status',
                             '${result['qualification_status'] ?? ''}',
@@ -773,159 +769,102 @@ class _ApplicantResultsScreenState
                       ),
                     ),
 
-                    const SizedBox(height: 22),
+                    _savedSectionScores(result),
+                    if (((result['section_scores'] as List?) ?? const [])
+                        .isEmpty) ...[
+                      const SizedBox(height: 22),
 
-                    const Text(
-                      'Answer Details',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight:
-                            FontWeight.w600,
-                        color:
-                            AppColors.adminText,
+                      const Text(
+                        'Answer Details',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.adminText,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 4),
+                      const SizedBox(height: 4),
 
-                    const Text(
-                      'Review the selected and correct answer for each item.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color:
-                            AppColors.adminTextMuted,
+                      const Text(
+                        'Review the selected and correct answer for each item.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.adminTextMuted,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
 
-                    if (answers.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding:
-                            const EdgeInsets.all(
-                          20,
-                        ),
-                        decoration:
-                            BoxDecoration(
-                          border: Border.all(
-                            color: const Color(
-                              0xFFE6E9EF,
+                      if (answers.isEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFFE6E9EF)),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'No answer details available.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray,
                             ),
                           ),
-                          borderRadius:
-                              BorderRadius
-                                  .circular(12),
-                        ),
-                        child: const Text(
-                          'No answer details available.',
-                          textAlign:
-                              TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors
-                                .textGray,
+                        )
+                      else
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFFE6E9EF)),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ),
-                      )
-                    else
-                      Container(
-                        width: double.infinity,
-                        decoration:
-                            BoxDecoration(
-                          border: Border.all(
-                            color: const Color(
-                              0xFFE6E9EF,
-                            ),
-                          ),
-                          borderRadius:
-                              BorderRadius
-                                  .circular(12),
-                        ),
-                        child:
-                            SingleChildScrollView(
-                          scrollDirection:
-                              Axis.horizontal,
-                          child: DataTable(
-                            headingRowColor:
-                                WidgetStateProperty
-                                    .all(
-                              const Color(
-                                0xFFF8F9FB,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              headingRowColor: WidgetStateProperty.all(
+                                const Color(0xFFF8F9FB),
                               ),
-                            ),
-                            headingTextStyle:
-                                const TextStyle(
-                              fontSize: 11,
-                              fontWeight:
-                                  FontWeight
-                                      .w600,
-                              color: AppColors
-                                  .textGray,
-                            ),
-                            dataTextStyle:
-                                const TextStyle(
-                              fontSize: 11,
-                              color: AppColors
-                                  .textDark,
-                            ),
-                            columns: const [
-                              DataColumn(
-                                label:
-                                    Text('#'),
+                              headingTextStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textGray,
                               ),
-                              DataColumn(
-                                label: Text(
-                                  'Selected',
-                                ),
+                              dataTextStyle: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textDark,
                               ),
-                              DataColumn(
-                                label: Text(
-                                  'Correct',
-                                ),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Result',
-                                ),
-                              ),
-                            ],
-                            rows:
-                                answers.map(
-                              (answer) {
-                                final isCorrect =
-                                    answer[
-                                            'is_correct'] ==
-                                        true;
+                              columns: const [
+                                DataColumn(label: Text('#')),
+                                DataColumn(label: Text('Selected')),
+                                DataColumn(label: Text('Correct')),
+                                DataColumn(label: Text('Result')),
+                              ],
+                              rows: answers.map((answer) {
+                                final isCorrect = answer['is_correct'] == true;
 
                                 return DataRow(
                                   cells: [
                                     DataCell(
-                                      Text(
-                                        '${answer['question_order'] ?? ''}',
-                                      ),
+                                      Text('${answer['question_order'] ?? ''}'),
                                     ),
                                     DataCell(
                                       Text(
-                                        answer['selected_answer']
-                                                ?.toString() ??
+                                        answer['selected_answer']?.toString() ??
                                             'BLANK',
                                       ),
                                     ),
                                     DataCell(
                                       Text(
-                                        answer['correct_answer']
-                                                ?.toString() ??
+                                        answer['correct_answer']?.toString() ??
                                             '',
                                       ),
                                     ),
                                     DataCell(
                                       Icon(
                                         isCorrect
-                                            ? Icons
-                                                .check_circle_outline
-                                            : Icons
-                                                .cancel_outlined,
+                                            ? Icons.check_circle_outline
+                                            : Icons.cancel_outlined,
                                         size: 18,
                                         color: isCorrect
                                             ? AppColors.adminSuccess
@@ -934,11 +873,11 @@ class _ApplicantResultsScreenState
                                     ),
                                   ],
                                 );
-                              },
-                            ).toList(),
+                              }).toList(),
+                            ),
                           ),
                         ),
-                      ),
+                    ],
                   ],
                 ),
               ),
@@ -946,13 +885,9 @@ class _ApplicantResultsScreenState
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.pop(
-                    dialogContext,
-                  );
+                  Navigator.pop(dialogContext);
                 },
-                child: const Text(
-                  'Close',
-                ),
+                child: const Text('Close'),
               ),
             ],
           );
@@ -961,20 +896,13 @@ class _ApplicantResultsScreenState
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to load result details: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load result details: $e')),
       );
     }
   }
 
-  Future<void> _showItemAnalysis(
-    Map<String, dynamic> item,
-  ) async {
+  Future<void> _showItemAnalysis(Map<String, dynamic> item) async {
     final examId = item['exam'];
 
     if (examId == null) {
@@ -986,17 +914,13 @@ class _ApplicantResultsScreenState
       barrierDismissible: false,
       builder: (_) {
         return const Center(
-          child: CircularProgressIndicator(
-            color: AppColors.adminPrimary,
-          ),
+          child: CircularProgressIndicator(color: AppColors.adminPrimary),
         );
       },
     );
 
     try {
-      final data =
-          await AuthService
-              .getAdmissionItemAnalysis(
+      final data = await AuthService.getAdmissionItemAnalysis(
         widget.token,
         int.parse(examId.toString()),
       );
@@ -1007,64 +931,37 @@ class _ApplicantResultsScreenState
 
       Navigator.of(context).pop();
 
-      final analysis =
-          (data['analysis'] as List<dynamic>?) ??
-              [];
+      final analysis = (data['analysis'] as List<dynamic>?) ?? [];
 
       showDialog(
         context: context,
         builder: (context) {
           return AlertDialog(
             backgroundColor: AppColors.adminSurface,
-            surfaceTintColor:
-                Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(16),
             ),
-            titlePadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              22,
-              24,
-              0,
-            ),
-            contentPadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              18,
-              24,
-              10,
-            ),
-            actionsPadding:
-                const EdgeInsets.fromLTRB(
-              24,
-              8,
-              24,
-              18,
-            ),
+            titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+            contentPadding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+            actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
             title: Row(
               children: [
                 const Icon(
                   Icons.analytics_outlined,
                   size: 20,
-                  color:
-                      AppColors.adminPrimary,
+                  color: AppColors.adminPrimary,
                 ),
 
                 const SizedBox(width: 10),
 
                 Expanded(
                   child: Text(
-                    data['exam_title']
-                            ?.toString() ??
-                        'Item Analysis',
+                    data['exam_title']?.toString() ?? 'Item Analysis',
                     style: const TextStyle(
                       fontSize: 17,
-                      fontWeight:
-                          FontWeight.w600,
-                      color:
-                          AppColors.adminText,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.adminText,
                     ),
                   ),
                 ),
@@ -1083,190 +980,116 @@ class _ApplicantResultsScreenState
                         'No item analysis data available.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors
-                              .textGray,
+                          color: AppColors.textGray,
                         ),
                       ),
                     )
                   : Container(
-                      decoration:
-                          BoxDecoration(
-                        border: Border.all(
-                          color: const Color(
-                            0xFFE6E9EF,
-                          ),
-                        ),
-                        borderRadius:
-                            BorderRadius
-                                .circular(12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFFE6E9EF)),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child:
-                          SingleChildScrollView(
-                        scrollDirection:
-                            Axis.horizontal,
-                        child:
-                            SingleChildScrollView(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SingleChildScrollView(
                           child: DataTable(
-                            headingRowColor:
-                                WidgetStateProperty
-                                    .all(
-                              const Color(
-                                0xFFF8F9FB,
-                              ),
+                            headingRowColor: WidgetStateProperty.all(
+                              const Color(0xFFF8F9FB),
                             ),
-                            headingTextStyle:
-                                const TextStyle(
+                            headingTextStyle: const TextStyle(
                               fontSize: 11,
-                              fontWeight:
-                                  FontWeight
-                                      .w600,
-                              color: AppColors
-                                  .textGray,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textGray,
                             ),
-                            dataTextStyle:
-                                const TextStyle(
+                            dataTextStyle: const TextStyle(
                               fontSize: 11,
-                              color: AppColors
-                                  .textDark,
+                              color: AppColors.textDark,
                             ),
                             columns: const [
-                              DataColumn(
-                                label: Text(
-                                  'Item',
-                                ),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Question',
-                                ),
-                              ),
-                              DataColumn(
-                                label:
-                                    Text('A'),
-                              ),
-                              DataColumn(
-                                label:
-                                    Text('B'),
-                              ),
-                              DataColumn(
-                                label:
-                                    Text('C'),
-                              ),
-                              DataColumn(
-                                label:
-                                    Text('D'),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Correct',
-                                ),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Incorrect',
-                                ),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Blank',
-                                ),
-                              ),
-                              DataColumn(
-                                label: Text(
-                                  'Difficulty',
-                                ),
-                              ),
+                              DataColumn(label: Text('Item')),
+                              DataColumn(label: Text('Question')),
+                              DataColumn(label: Text('A')),
+                              DataColumn(label: Text('B')),
+                              DataColumn(label: Text('C')),
+                              DataColumn(label: Text('D')),
+                              DataColumn(label: Text('Correct')),
+                              DataColumn(label: Text('Incorrect')),
+                              DataColumn(label: Text('Blank')),
+                              DataColumn(label: Text('Difficulty')),
                             ],
-                            rows: analysis.map<
-                                DataRow>(
-                              (question) {
-                                return DataRow(
-                                  cells: [
-                                    DataCell(
-                                      Text(
-                                        question['question_order']
-                                                ?.toString() ??
+                            rows: analysis.map<DataRow>((question) {
+                              return DataRow(
+                                cells: [
+                                  DataCell(
+                                    Text(
+                                      question['question_order']?.toString() ??
+                                          '-',
+                                    ),
+                                  ),
+                                  DataCell(
+                                    SizedBox(
+                                      width: 250,
+                                      child: Text(
+                                        question['question_text']?.toString() ??
                                             '-',
                                       ),
                                     ),
-                                    DataCell(
-                                      SizedBox(
-                                        width: 250,
-                                        child:
-                                            Text(
-                                          question['question_text']
-                                                  ?.toString() ??
-                                              '-',
-                                        ),
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['answer_distribution']?['A']
+                                              ?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['answer_distribution']
-                                                        ?[
-                                                        'A']
-                                                    ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['answer_distribution']?['B']
+                                              ?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['answer_distribution']
-                                                        ?[
-                                                        'B']
-                                                    ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['answer_distribution']?['C']
+                                              ?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['answer_distribution']
-                                                        ?[
-                                                        'C']
-                                                    ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['answer_distribution']?['D']
+                                              ?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['answer_distribution']
-                                                        ?[
-                                                        'D']
-                                                    ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['correct_count']?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['correct_count']
-                                                ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['incorrect_count']?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['incorrect_count']
-                                                ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      question['blank_count']?.toString() ??
+                                          '0',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        question['blank_count']
-                                                ?.toString() ??
-                                            '0',
-                                      ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      '${question['difficulty_percentage'] ?? 0}% '
+                                      '(${question['difficulty_level'] ?? 'NO DATA'})',
                                     ),
-                                    DataCell(
-                                      Text(
-                                        '${question['difficulty_percentage'] ?? 0}% '
-                                        '(${question['difficulty_level'] ?? 'NO DATA'})',
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            ).toList(),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
                           ),
                         ),
                       ),
@@ -1275,12 +1098,9 @@ class _ApplicantResultsScreenState
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.of(context)
-                      .pop();
+                  Navigator.of(context).pop();
                 },
-                child: const Text(
-                  'Close',
-                ),
+                child: const Text('Close'),
               ),
             ],
           );
@@ -1293,24 +1113,15 @@ class _ApplicantResultsScreenState
 
       Navigator.of(context).pop();
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Unable to load item analysis.',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to load item analysis.')),
       );
     }
   }
 
-  Widget _detailRow(
-    String label,
-    String value,
-  ) {
+  Widget _detailRow(String label, String value) {
     return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
           width: 140,
@@ -1339,107 +1150,158 @@ class _ApplicantResultsScreenState
     );
   }
 
-  Widget _summaryCard(
-    String label,
-    String value,
-    IconData icon,
-  ) {
+  Widget _summaryCard(String label, String value, IconData icon) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-          border: Border.all(
-            color: AppColors.adminBorder,
-          ),
-          borderRadius:
-              BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadow.withValues(alpha: 0.025),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.adminPrimarySoft,
-                borderRadius:
-                    BorderRadius.circular(
-                  10,
+        border: Border.all(color: AppColors.adminBorder),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadow.withValues(alpha: 0.025),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.adminPrimarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColors.adminPrimary, size: 18),
+          ),
+
+          const SizedBox(width: 13),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.adminText,
                 ),
               ),
-              child: Icon(
-                icon,
-                color:
-                    AppColors.adminPrimary,
-                size: 18,
+
+              const SizedBox(height: 1),
+
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.adminTextMuted,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _savedSectionScores(Map<String, dynamic> result) {
+    final sections = ((result['section_scores'] as List?) ?? const [])
+        .whereType<Map>()
+        .toList();
+    if (sections.isEmpty) return const SizedBox.shrink();
+    final demo = result['qualification_status'] == 'DEMO';
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (demo) ...[
+            const Text(
+              'DEMO — Synthetic norms for testing; not an official admission decision.',
+              style: TextStyle(
+                color: Color(0xFF92400E),
+                fontWeight: FontWeight.w600,
               ),
             ),
-
-            const SizedBox(width: 13),
-
-            Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight:
-                        FontWeight.w700,
-                    color:
-                        AppColors.adminText,
+            const SizedBox(height: 12),
+          ],
+          Text(
+            '${demo ? "Demo " : ""}Overall Stanine: ${result['overall_stanine'] ?? "—"}'
+            ' • Average: ${result['stanine_average'] ?? "—"}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Section Scores',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          for (final row in sections)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row['section_title']?.toString() ?? 'Section',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                ),
-
-                const SizedBox(height: 1),
-
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color:
-                        AppColors.adminTextMuted,
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        'Raw: ${row['raw_score'] ?? 0}/${row['total_items'] ?? 0}',
+                      ),
+                      Text(
+                        '${demo ? "Demo " : ""}Percentile: ${row['percentile'] ?? "—"}',
+                      ),
+                      Text(
+                        '${demo ? "Demo " : ""}Stanine: ${row['stanine'] ?? "—"}',
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
         ],
       ),
     );
   }
 
-  Widget _statusBadge(
-    bool isQualified,
-  ) {
+  Widget _statusBadge(bool isQualified, {String? status}) {
+    final demo = status == 'DEMO';
     return Container(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: isQualified
+        color: demo
+            ? const Color(0xFFFFF7ED)
+            : isQualified
             ? AppColors.adminSuccessSoft
             : AppColors.adminDangerSoft,
-        borderRadius:
-            BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        isQualified
-            ? 'Qualified'
-            : 'Not Qualified',
+        demo
+            ? 'DEMO'
+            : (status ?? (isQualified ? 'QUALIFIED' : 'PENDING')).replaceAll(
+                '_',
+                ' ',
+              ),
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: isQualified
+          color: demo
+              ? const Color(0xFF92400E)
+              : isQualified
               ? AppColors.adminSuccess
               : AppColors.adminDanger,
         ),
@@ -1447,17 +1309,13 @@ class _ApplicantResultsScreenState
     );
   }
 
-  String _formatDate(
-    String? value,
-  ) {
-    if (value == null ||
-        value.isEmpty) {
+  String _formatDate(String? value) {
+    if (value == null || value.isEmpty) {
       return '-';
     }
 
     try {
-      final date =
-          DateTime.parse(value).toLocal();
+      final date = DateTime.parse(value).toLocal();
 
       return '${date.month}/'
           '${date.day}/'

@@ -111,13 +111,12 @@ from .answer_key_parser import (
 
 
 
-from .standardized_demo_norms import add_demo_norms, require_non_demo_final_result
+from .standardized_demo_norms import add_demo_norms, complete_standardized_metrics
 
 from .standardized_scoring import (
     StandardizedScoringError,
     score_standardized_pages,
     validate_standardized_scan_context,
-    attach_percentile_and_stanine,
     STANDARDIZED_SECTION_TITLES,
 )
 
@@ -2195,6 +2194,7 @@ class AdmissionStandardizedScorePreviewView(APIView):
                 }
                 for item in existing.section_scores
                 if item.get('section_title') in current_scores
+                and not item.get('is_simulated', False)
                 and item.get('raw_score') == current_scores[item['section_title']]['raw_score']
                 and item.get('total_items') == current_scores[item['section_title']]['total_items']
             ]
@@ -2266,7 +2266,6 @@ class AdmissionStandardizedResultSaveView(APIView):
             )
 
         try:
-            require_non_demo_final_result(exam)
             program, required_sections = _standardized_program_for_applicant(
                 exam,
                 booking.applicant,
@@ -2288,10 +2287,7 @@ class AdmissionStandardizedResultSaveView(APIView):
                 )
 
             completed_sections, stanine_average, overall_stanine = (
-                attach_percentile_and_stanine(
-                    scoring['section_scores'],
-                    metrics,
-                )
+                complete_standardized_metrics(exam, scoring, metrics)
             )
         except StandardizedScoringError as exc:
             return Response(
@@ -2318,7 +2314,9 @@ class AdmissionStandardizedResultSaveView(APIView):
         return Response(
             {
                 'message': (
-                    'Standardized admission result saved successfully.'
+                    'Demo result saved. It is available in Results and the applicant portal.'
+                    if result.qualification_status == 'DEMO'
+                    else 'Standardized admission result saved successfully.'
                     if created
                     else 'Standardized admission result updated successfully.'
                 ),
