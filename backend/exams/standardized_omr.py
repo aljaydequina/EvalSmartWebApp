@@ -1103,23 +1103,89 @@ def _registered_standardized_image(image, template):
 # OptiQ's disposable D410 demo sheet has four encoded alignment markers.
 # It is NOT the publisher's DAT sheet. Marker IDs identify page and layout;
 # the original unmarked DAT path below is preserved.
-DEMO_LAYOUT_VERSION = 'OPTIQ_D410_V3'
-DEMO_MARKER_IDS = {1: (610, 611, 612, 613), 2: (614, 615, 616, 617)}
+DEMO_LAYOUT_VERSION = 'OPTIQ_D410_V5'
+DEMO_MARKER_IDS = {1: (626, 627, 628, 629), 2: (630, 631, 632, 633)}
+DEMO_V4_MARKER_IDS = {1: (618, 619, 620, 621), 2: (622, 623, 624, 625)}
+DEMO_V3_MARKER_IDS = {1: (610, 611, 612, 613), 2: (614, 615, 616, 617)}
 DEMO_MARKER_ORIGINS = ((52, 32), (1072, 32), (1072, 1564), (52, 1564))
 DEMO_MARKER_SIZE = 56
 
 
-def _demo_sheet_template(template):
+def _legacy_demo_sheet_template(template, layout_version='OPTIQ_D410_V4'):
     from copy import deepcopy
     result = deepcopy(template)
+    if layout_version == 'OPTIQ_D410_V3':
+        for section in result['sections']:
+            if section['title'] == 'Perceptual Speed and Accuracy - Part 2':
+                for block in section['blocks']:
+                    block.update(y_start=807.0, y_step=48.2)
+        return result
+    if layout_version != 'OPTIQ_D410_V4':
+        raise StandardizedOMRScanError('Unsupported demo sheet version.',
+                                       code='DEMO_LAYOUT_UNSUPPORTED')
+    # Every numbered column in a section shares one horizontal baseline and
+    # one row spacing. Original item numbers/counts and choice labels stay put.
+    # title: (first bubble y, row spacing, first bubble x, column spacing)
+    grids = {
+        'Verbal Reasoning': (235, 22, 250, 158),
+        'Numerical Reasoning': (440, 22, 250, 158),
+        'Abstract Reasoning': (645, 22, 250, 158),
+        'Perceptual Speed and Accuracy - Part 2': (850, 46, 77, 160),
+        'Mechanical Reasoning': (315, 26, 250, 158),
+        'Space Relations': (640, 26, 250, 200),
+        'Spelling': (960, 26, 250, 200),
+        'Language Usage': (1228, 26, 250, 200),
+    }
     for section in result['sections']:
-        if section['title'] == 'Perceptual Speed and Accuracy - Part 2':
-            for block in section['blocks']:
-                block.update(y_start=807.0, y_step=48.2)
+        y_start, y_step, x_start, column_step = grids[section['title']]
+        for column, block in enumerate(section['blocks']):
+            block.update(
+                y_start=float(y_start), y_step=float(y_step),
+                xs=tuple(float(x_start + column*column_step + choice*23)
+                         for choice in range(len(block['xs']))),
+            )
+    return result
+
+def _demo_sheet_template(template, layout_version=DEMO_LAYOUT_VERSION):
+    if layout_version in ('OPTIQ_D410_V3', 'OPTIQ_D410_V4'):
+        return _legacy_demo_sheet_template(template, layout_version)
+    if layout_version != DEMO_LAYOUT_VERSION:
+        raise StandardizedOMRScanError('Unsupported demo sheet version.',
+                                       code='DEMO_LAYOUT_UNSUPPORTED')
+    from copy import deepcopy
+    result = deepcopy(template)
+    # Equal-height 5 x 8 grids for the first three 40-item sections. Their
+    # answer labels/item numbers are unchanged; only their printed positions
+    # move. Reserve clear title/separator space between the sections.
+    grids = {
+        'Verbal Reasoning': (235, 22, 250, 200),
+        'Numerical Reasoning': (485, 22, 250, 200),
+        'Abstract Reasoning': (735, 22, 250, 200),
+        'Perceptual Speed and Accuracy - Part 2': (975, 37, 77, 160),
+        'Mechanical Reasoning': (315, 26, 250, 158),
+        'Space Relations': (640, 26, 250, 200),
+        'Spelling': (960, 26, 250, 200),
+        'Language Usage': (1228, 26, 250, 200),
+    }
+    for section in result['sections']:
+        y_start, y_step, x_start, column_step = grids[section['title']]
+        if section['title'] in ('Verbal Reasoning', 'Numerical Reasoning', 'Abstract Reasoning'):
+            section['blocks'] = [
+                _grid_block(1+column*8, 8,
+                    tuple(x_start+column*column_step+choice*23 for choice in range(5)),
+                    y_start, y_step)
+                for column in range(5)
+            ]
+        else:
+            for column, block in enumerate(section['blocks']):
+                block.update(y_start=float(y_start), y_step=float(y_step),
+                    xs=tuple(float(x_start+column*column_step+choice*23)
+                             for choice in range(len(block['xs']))))
     return result
 
 
-def _registered_demo_image(image, template):
+
+def _registered_demo_image(image, template, *, include_layout=False):
     """Register the printed grid, independent of printer margins/page edges.
 
     Four IDs and all 16 corners must agree with a single homography. A partly
@@ -1133,8 +1199,10 @@ def _registered_demo_image(image, template):
     detector = cv2.aruco.ArucoDetector(dictionary, parameters)
     corners, ids, _ = detector.detectMarkers(image)
     if ids is None:
-        return None
-    expected_ids = {item for group in DEMO_MARKER_IDS.values() for item in group}
+        return (None, None) if include_layout else None
+    layouts = {DEMO_LAYOUT_VERSION: DEMO_MARKER_IDS,
+               'OPTIQ_D410_V4': DEMO_V4_MARKER_IDS, 'OPTIQ_D410_V3': DEMO_V3_MARKER_IDS}
+    expected_ids = {item for pages in layouts.values() for group in pages.values() for item in group}
     found = {}
     for points, marker_id in zip(corners, ids.flatten()):
         marker_id = int(marker_id)
@@ -1147,17 +1215,18 @@ def _registered_demo_image(image, template):
             )
         found[marker_id] = np.asarray(points[0], dtype=np.float32)
     if not found:
-        return None
-    page = next((p for p, group in DEMO_MARKER_IDS.items()
-                 if set(found) == set(group)), None)
-    if page is None:
+        return (None, None) if include_layout else None
+    identity = next(((version, p) for version, pages in layouts.items()
+                     for p, group in pages.items() if set(found) == set(group)), None)
+    if identity is None:
         raise StandardizedOMRScanError(
             'Keep all four square alignment marks visible on one demo page. '
             'Move back, flatten the paper and retake the photo.',
             code='DEMO_MARKERS_INCOMPLETE',
         )
+    layout_version, page = identity
     detected_points, target_points = [], []
-    for marker_id, (x, y) in zip(DEMO_MARKER_IDS[page], DEMO_MARKER_ORIGINS):
+    for marker_id, (x, y) in zip(layouts[layout_version][page], DEMO_MARKER_ORIGINS):
         detected_points.extend(found[marker_id])
         side = DEMO_MARKER_SIZE
         target_points.extend(((x, y), (x+side, y), (x+side, y+side), (x, y+side)))
@@ -1182,7 +1251,7 @@ def _registered_demo_image(image, template):
     )
     gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
     centres = _detect_bubble_centres(gray)
-    demo_template = _demo_sheet_template(template)
+    demo_template = _demo_sheet_template(template, layout_version)
     _, matches = _detect_standardized_page(centres, demo_template)
     # Page identity comes from four decoded IDs, not similarity to another grid.
     focus = _scan_focus_score(gray)
@@ -1196,7 +1265,8 @@ def _registered_demo_image(image, template):
     inverse = np.linalg.inv(matrix)
     quad = cv2.perspectiveTransform(bounds, inverse)[0]
     quad /= np.float32([image.shape[1],image.shape[0]])
-    return warped, gray, centres, page, matches, focus, quad
+    registration = (warped, gray, centres, page, matches, focus, quad)
+    return (registration, layout_version) if include_layout else registration
 
 
 def scan_standardized_omr_page(
@@ -1229,10 +1299,10 @@ def scan_standardized_omr_page(
             code='INVALID_IMAGE',
         )
 
-    registration = _registered_demo_image(image, template)
+    registration, demo_layout = _registered_demo_image(image, template, include_layout=True)
     is_demo_sheet = registration is not None
     if is_demo_sheet:
-        template = _demo_sheet_template(template)
+        template = _demo_sheet_template(template, demo_layout)
     else:
         registration = _registered_standardized_image(image, template)
     warped, gray, centres, detected_page, page_matches, focus_score, _ = registration
@@ -1364,7 +1434,7 @@ def scan_standardized_omr_page(
         'item_count_on_page': total_items,
         'template_match': round(snap_ratio, 3),
         'scan_quality': {
-            'alignment_method': DEMO_LAYOUT_VERSION if is_demo_sheet else 'paper_edges',
+            'alignment_method': demo_layout if is_demo_sheet else 'paper_edges',
             'status': 'GOOD' if not all_issues else 'REVIEW',
             'focus_score': round(focus_score, 1),
             'mark_threshold': round(
