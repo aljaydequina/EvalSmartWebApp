@@ -18,7 +18,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
   Future<void> _showCreateExamDialog() async {
     final titleController = TextEditingController();
     final descController = TextEditingController();
-    final scoreController = TextEditingController(text: '50');
 
     DateTime? startDate;
     DateTime? endDate;
@@ -86,14 +85,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                   controller: descController,
                   decoration: const InputDecoration(labelText: 'Description'),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: scoreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Qualifying Score',
-                  ),
-                  keyboardType: TextInputType.number,
-                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -155,7 +146,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     widget.token,
                     titleController.text.trim(),
                     descController.text.trim(),
-                    int.tryParse(scoreController.text) ?? 50,
                     intakeId: selectedIntakeId!,
                   );
 
@@ -200,13 +190,12 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
     return 0;
   }
 
-  Widget _buildAnswerKeyPanel(
-    dynamic exam, {
-    required bool isMobile,
-  }) {
+  Widget _buildAnswerKeyPanel(dynamic exam, {required bool isMobile}) {
     final hasKey = _answerKeyForExpanded['has_answer_key'] == true;
     final totalAnswers =
-        int.tryParse(_answerKeyForExpanded['total_answers']?.toString() ?? '') ??
+        int.tryParse(
+          _answerKeyForExpanded['total_answers']?.toString() ?? '',
+        ) ??
         0;
     final sourceName =
         _answerKeyForExpanded['source_name']?.toString().trim() ?? '';
@@ -227,13 +216,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
         label: Text(hasKey ? 'Replace Answer Key' : 'Upload Answer Key'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.adminPrimary,
-          side: BorderSide(
-            color: AppColors.adminPrimary.withOpacity(0.45),
-          ),
+          side: BorderSide(color: AppColors.adminPrimary.withOpacity(0.45)),
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(7),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
         ),
       ),
       if (hasKey)
@@ -491,7 +476,8 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                 const SizedBox(height: 14),
                 ...sections.map((section) {
                   if (section is! Map) return const SizedBox.shrink();
-                  final title = section['section_title']?.toString() ?? 'Section';
+                  final title =
+                      section['section_title']?.toString() ?? 'Section';
                   final count = section['answer_count'] ?? 0;
                   final expected = section['expected_count'];
                   final complete = section['complete'] == true;
@@ -511,7 +497,9 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                         Icon(
                           complete ? Icons.check_circle : Icons.info_outline,
                           size: 17,
-                          color: complete ? Colors.green : AppColors.adminTextMuted,
+                          color: complete
+                              ? Colors.green
+                              : AppColors.adminTextMuted,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -632,10 +620,13 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     final answers = section['answers'] is List
                         ? List<dynamic>.from(section['answers'])
                         : <dynamic>[];
-                    final answerText = answers.map((entry) {
-                      if (entry is! Map) return '';
-                      return '${entry['item']}:${entry['answer']}';
-                    }).where((value) => value.isNotEmpty).join('   ');
+                    final answerText = answers
+                        .map((entry) {
+                          if (entry is! Map) return '';
+                          return '${entry['item']}:${entry['answer']}';
+                        })
+                        .where((value) => value.isNotEmpty)
+                        .join('   ');
 
                     return ExpansionTile(
                       initiallyExpanded: index == 0,
@@ -649,10 +640,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                           alignment: Alignment.centerLeft,
                           child: SelectableText(
                             answerText,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              height: 1.6,
-                            ),
+                            style: const TextStyle(fontSize: 11, height: 1.6),
                           ),
                         ),
                       ],
@@ -704,14 +692,14 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
         _answerKeyForExpanded = {};
       });
       _loadExams();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Answer key cleared.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Answer key cleared.')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to clear answer key: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to clear answer key: $e')));
     }
   }
 
@@ -891,10 +879,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
 
     final descController = TextEditingController(text: exam['description']);
 
-    final scoreController = TextEditingController(
-      text: exam['qualifying_score'].toString(),
-    );
-
     List<dynamic> admissionIntakes = [];
 
     int? selectedIntakeId = exam['intake'] is int
@@ -967,14 +951,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                   controller: descController,
                   decoration: const InputDecoration(labelText: 'Description'),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: scoreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Qualifying Score',
-                  ),
-                  keyboardType: TextInputType.number,
-                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -1036,8 +1012,6 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                     'intake': selectedIntakeId,
                     'title': titleController.text.trim(),
                     'description': descController.text.trim(),
-                    'qualifying_score':
-                        int.tryParse(scoreController.text) ?? 50,
                     if (startDate != null)
                       'start_date': startDate!.toIso8601String(),
                     if (endDate != null) 'end_date': endDate!.toIso8601String(),
@@ -1205,7 +1179,11 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: const BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
+        ),
         border: Border(bottom: BorderSide(color: Color(0xFFEEF0F4))),
       ),
       child: Row(
@@ -1410,7 +1388,11 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
+              ),
               border: Border.all(color: const Color(0xFFE6E9EF)),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -1424,172 +1406,175 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
           LayoutBuilder(
             builder: (context, constraints) {
               final sectionTable = Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.surfaceHighlight, AppColors.surfaceTint]),
-              border: Border.all(color: const Color(0xFFE6E9EF)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.surfaceHighlight, AppColors.surfaceTint],
                   ),
-                  color: const Color(0xFFFAFAFC),
-                  child: const Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          'SECTION NAME',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Text(
-                          'DESCRIPTION',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 110,
-                        child: Text(
-                          'KEY ITEMS',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 120,
-                        child: Text(
-                          'ACTIONS',
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textGray,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  border: Border.all(color: const Color(0xFFE6E9EF)),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-
-                ...List.generate(sections.length, (index) {
-                  final section = sections[index];
-
-                  final title =
-                      section['title']?.toString() ?? 'Untitled Section';
-
-                  final instructions =
-                      section['instructions']?.toString() ?? '';
-
-                  final keyCount = _answerCountForSection(section['id']);
-
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 13,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      color: const Color(0xFFFAFAFC),
+                      child: const Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              'SECTION NAME',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 4,
+                            child: Text(
+                              'DESCRIPTION',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 110,
+                            child: Text(
+                              'KEY ITEMS',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: Text(
+                              'ACTIONS',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textGray,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      border: index == sections.length - 1
-                          ? null
-                          : const Border(
-                              bottom: BorderSide(color: Color(0xFFEEF0F4)),
-                            ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textDark,
-                            ),
-                          ),
+
+                    ...List.generate(sections.length, (index) {
+                      final section = sections[index];
+
+                      final title =
+                          section['title']?.toString() ?? 'Untitled Section';
+
+                      final instructions =
+                          section['instructions']?.toString() ?? '';
+
+                      final keyCount = _answerCountForSection(section['id']);
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
                         ),
-
-                        Expanded(
-                          flex: 4,
-                          child: Text(
-                            instructions.isEmpty ? '-' : instructions,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textGray,
-                            ),
-                          ),
+                        decoration: BoxDecoration(
+                          border: index == sections.length - 1
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: Color(0xFFEEF0F4)),
+                                ),
                         ),
-
-                        SizedBox(
-                          width: 110,
-                          child: Text(
-                            '$keyCount',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textGray,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                title,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
 
-                        SizedBox(
-                          width: 120,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-
-                              IconButton(
-                                tooltip: 'Edit Section',
-                                onPressed: () {
-                                  _showEditSectionDialog(exam, section);
-                                },
-                                icon: const Icon(
-                                  Icons.edit_outlined,
-                                  size: 18,
+                            Expanded(
+                              flex: 4,
+                              child: Text(
+                                instructions.isEmpty ? '-' : instructions,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
                                   color: AppColors.textGray,
                                 ),
                               ),
+                            ),
 
-                              IconButton(
-                                tooltip: 'Delete Section',
-                                onPressed: () {
-                                  _confirmDeleteSection(examId, section);
-                                },
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  size: 18,
-                                  color: AppColors.error,
+                            SizedBox(
+                              width: 110,
+                              child: Text(
+                                '$keyCount',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textGray,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+
+                            SizedBox(
+                              width: 120,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Edit Section',
+                                    onPressed: () {
+                                      _showEditSectionDialog(exam, section);
+                                    },
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                      color: AppColors.textGray,
+                                    ),
+                                  ),
+
+                                  IconButton(
+                                    tooltip: 'Delete Section',
+                                    onPressed: () {
+                                      _confirmDeleteSection(examId, section);
+                                    },
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 18,
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
-          );
+                      );
+                    }),
+                  ],
+                ),
+              );
 
               if (constraints.maxWidth < 700) {
                 return SingleChildScrollView(
@@ -1621,8 +1606,8 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
               title: const Text('Assign Questions'),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
-                      ? double.maxFinite
-                      : 420,
+                    ? double.maxFinite
+                    : 420,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1801,8 +1786,8 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
               title: const Text('Add Exam Section'),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
-                      ? double.maxFinite
-                      : 450,
+                    ? double.maxFinite
+                    : 450,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2008,8 +1993,8 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
               title: const Text('Edit Exam Section'),
               content: SizedBox(
                 width: MediaQuery.of(dialogContext).size.width < 700
-                      ? double.maxFinite
-                      : 450,
+                    ? double.maxFinite
+                    : 450,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2225,5 +2210,4 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
       ).showSnackBar(SnackBar(content: Text('Failed to delete section: $e')));
     }
   }
-
 }

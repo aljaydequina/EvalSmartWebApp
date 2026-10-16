@@ -1181,8 +1181,7 @@ class AuthService {
   static Future<Map<String, dynamic>> createAdmissionExam(
     String token,
     String title,
-    String description,
-    int qualifyingScore, {
+    String description, {
     required int intakeId,
   }) async {
     final response = await http.post(
@@ -1198,7 +1197,6 @@ class AuthService {
         'intake': intakeId,
         'title': title,
         'description': description,
-        'qualifying_score': qualifyingScore,
       }),
     );
 
