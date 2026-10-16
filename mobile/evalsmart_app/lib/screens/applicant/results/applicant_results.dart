@@ -129,7 +129,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                 ),
               ),
               Text(
-                demo ? 'DEMO RESULT' : status.replaceAll('_', ' '),
+                demo ? 'Recorded' : status.replaceAll('_', ' '),
                 style: TextStyle(color: color, fontWeight: FontWeight.w700),
               ),
             ],
@@ -157,16 +157,13 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
         children: [
           if (demo) ...[
             const Text(
-              'DEMO — Synthetic norms for testing; not an official admission decision.',
-              style: TextStyle(
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
+              'Synthetic test data',
+              style: TextStyle(fontSize: 11, color: AppColors.textGray),
             ),
             const SizedBox(height: 12),
           ],
           Text(
-            '${demo ? "Demo " : ""}Overall Stanine: ${result['overall_stanine'] ?? "—"}'
+            'Overall Stanine: ${result['overall_stanine'] ?? "—"}'
             ' • Average: ${result['stanine_average'] ?? "—"}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
@@ -193,12 +190,8 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                       Text(
                         'Raw: ${row['raw_score'] ?? 0}/${row['total_items'] ?? 0}',
                       ),
-                      Text(
-                        '${demo ? "Demo " : ""}Percentile: ${row['percentile'] ?? "—"}',
-                      ),
-                      Text(
-                        '${demo ? "Demo " : ""}Stanine: ${row['stanine'] ?? "—"}',
-                      ),
+                      Text('Percentile: ${row['percentile'] ?? "—"}'),
+                      Text('Stanine: ${row['stanine'] ?? "—"}'),
                     ],
                   ),
                 ],
@@ -243,14 +236,14 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
             _savedApplicantResultCard(result),
             const SizedBox(height: 12),
             Text(
-              reason != null && reason.isNotEmpty
+              status == 'DEMO'
+                  ? 'Qualification has not been determined.'
+                  : reason != null && reason.isNotEmpty
                   ? reason
                   : status == 'QUALIFIED'
                   ? 'You have met the admission requirements for this examination.'
                   : status == 'NOT_QUALIFIED'
                   ? 'You did not meet the admission requirements for this examination.'
-                  : status == 'DEMO'
-                  ? 'This is a saved demo result, not an official admission decision.'
                   : 'Your qualification is awaiting review.',
               style: const TextStyle(color: AppColors.textGray),
             ),

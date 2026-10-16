@@ -639,12 +639,12 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
 
     if (result != null) {
       nextTitle = qualification == 'DEMO'
-          ? 'Your demo result is available'
+          ? 'Your exam result is available'
           : finalDecision
           ? 'Your qualification result is available'
           : 'Your exam result is available';
       nextDescription = qualification == 'DEMO'
-          ? 'View your saved scores. Demo norms are for testing only.'
+          ? 'View your saved scores and section breakdown.'
           : finalDecision
           ? 'Open Qualification to review your admission outcome.'
           : 'View your processed score while awaiting qualification.';

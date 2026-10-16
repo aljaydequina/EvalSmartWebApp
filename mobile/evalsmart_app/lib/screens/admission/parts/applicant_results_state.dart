@@ -241,9 +241,12 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate((context, index) {
                   final item = Map<String, dynamic>.from(results[index]);
-                  final status = (item['qualification_status'] ?? 'Pending')
-                      .toString()
-                      .replaceAll('_', ' ');
+                  final status =
+                      (item['qualification_status'] == 'DEMO'
+                              ? 'Recorded'
+                              : item['qualification_status'] ?? 'Pending')
+                          .toString()
+                          .replaceAll('_', ' ');
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: OsasPanel(
@@ -268,9 +271,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                             "Score: ${item['score'] ?? 0}/${item['total_items'] ?? 0}",
                           ),
                           if (item['overall_stanine'] != null)
-                            Text(
-                              "${item['qualification_status'] == 'DEMO' ? 'Demo ' : ''}Stanine: ${item['overall_stanine']}",
-                            ),
+                            Text("Stanine: ${item['overall_stanine']}"),
                           const SizedBox(height: 6),
                           Text(
                             status,
@@ -392,7 +393,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
           style: const TextStyle(fontSize: 12, color: AppColors.adminText),
           items: const [
             DropdownMenuItem(value: 'ALL', child: Text('All Status')),
-            DropdownMenuItem(value: 'DEMO', child: Text('Demo')),
+            DropdownMenuItem(value: 'DEMO', child: Text('Recorded')),
             DropdownMenuItem(value: 'QUALIFIED', child: Text('Qualified')),
             DropdownMenuItem(
               value: 'NOT_QUALIFIED',
@@ -763,7 +764,9 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                           const SizedBox(height: 12),
                           _detailRow(
                             'Status',
-                            '${result['qualification_status'] ?? ''}',
+                            result['qualification_status'] == 'DEMO'
+                                ? 'Recorded'
+                                : '${result['qualification_status'] ?? ''}',
                           ),
                         ],
                       ),
@@ -1225,16 +1228,13 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
         children: [
           if (demo) ...[
             const Text(
-              'DEMO — Synthetic norms for testing; not an official admission decision.',
-              style: TextStyle(
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
+              'Synthetic test data',
+              style: TextStyle(fontSize: 11, color: AppColors.textGray),
             ),
             const SizedBox(height: 12),
           ],
           Text(
-            '${demo ? "Demo " : ""}Overall Stanine: ${result['overall_stanine'] ?? "—"}'
+            'Overall Stanine: ${result['overall_stanine'] ?? "—"}'
             ' • Average: ${result['stanine_average'] ?? "—"}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
@@ -1261,12 +1261,8 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                       Text(
                         'Raw: ${row['raw_score'] ?? 0}/${row['total_items'] ?? 0}',
                       ),
-                      Text(
-                        '${demo ? "Demo " : ""}Percentile: ${row['percentile'] ?? "—"}',
-                      ),
-                      Text(
-                        '${demo ? "Demo " : ""}Stanine: ${row['stanine'] ?? "—"}',
-                      ),
+                      Text('Percentile: ${row['percentile'] ?? "—"}'),
+                      Text('Stanine: ${row['stanine'] ?? "—"}'),
                     ],
                   ),
                 ],
@@ -1291,7 +1287,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
       ),
       child: Text(
         demo
-            ? 'DEMO'
+            ? 'Recorded'
             : (status ?? (isQualified ? 'QUALIFIED' : 'PENDING')).replaceAll(
                 '_',
                 ' ',

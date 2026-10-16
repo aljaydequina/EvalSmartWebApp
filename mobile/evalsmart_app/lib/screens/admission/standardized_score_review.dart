@@ -149,7 +149,7 @@ class _StandardizedScoreReviewScreenState
 
   Future<void> _saveResult() async {
     if (_isDemo && _preview?['can_save_final'] != true) {
-      _showMessage('Rescan before saving demo scores.', isError: true);
+      _showMessage('Rescan before saving scores.', isError: true);
       return;
     }
     final metrics = <Map<String, dynamic>>[];
@@ -204,7 +204,9 @@ class _StandardizedScoreReviewScreenState
       });
 
       _showMessage(
-        response['message']?.toString() ?? 'Admission result saved.',
+        _isDemo
+            ? 'Result saved. You can view it in Results.'
+            : response['message']?.toString() ?? 'Admission result saved.',
       );
     } catch (e) {
       if (!mounted) return;
@@ -268,13 +270,15 @@ class _StandardizedScoreReviewScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_preview?['is_test_key'] == true) ...[
+          if (_isDemo && _preview?['can_save_final'] != true) ...[
             MaterialBanner(
               content: Text(
-                _preview?['metrics_notice']?.toString() ??
-                    'DEMO ONLY: Update the backend to calculate simulated standard scores.',
+                (_toInt(_preview?['blank_count']) ?? 0) ==
+                        (_toInt(_preview?['total_items']) ?? 0)
+                    ? 'No filled answers were detected. Rescan the sheet before saving.'
+                    : 'A complete scan and score calculation are required before saving.',
               ),
-              leading: const Icon(Icons.science_outlined),
+              leading: const Icon(Icons.info_outline),
               actions: const [SizedBox.shrink()],
             ),
             const SizedBox(height: 12),
@@ -357,7 +361,7 @@ class _StandardizedScoreReviewScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _isDemo ? 'Demo Overall Stanine' : 'Overall Stanine',
+                  'Overall Stanine',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.textDark,
@@ -367,7 +371,7 @@ class _StandardizedScoreReviewScreenState
                 Text(
                   average == null
                       ? (_isDemo
-                            ? 'Waiting for a complete scan and demo conversion.'
+                            ? 'Waiting for a complete scan and score calculation.'
                             : 'Complete all ${_sections.length} required section stanines.')
                       : '${average.toStringAsFixed(2)} average → Stanine $overall',
                   style: TextStyle(
@@ -413,7 +417,7 @@ class _StandardizedScoreReviewScreenState
               label: Text(
                 _saving
                     ? 'Saving...'
-                    : (_isDemo ? 'Save Demo Result' : 'Save Final Result'),
+                    : (_isDemo ? 'Save Result' : 'Save Final Result'),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.adminPrimary,
@@ -474,7 +478,7 @@ class _StandardizedScoreReviewScreenState
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     labelText: _isDemo
-                        ? 'Demo Percentile (automatic)'
+                        ? 'Percentile Rank (automatic)'
                         : 'Percentile Rank (1-99)',
                     border: const OutlineInputBorder(),
                   ),
@@ -486,7 +490,7 @@ class _StandardizedScoreReviewScreenState
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     labelText: _isDemo
-                        ? 'Demo Stanine (automatic)'
+                        ? 'Stanine (automatic)'
                         : 'Stanine (1-9)',
                     border: const OutlineInputBorder(),
                   ),
@@ -543,7 +547,7 @@ class _StandardizedScoreReviewScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            status == 'DEMO' ? 'DEMO result saved' : 'Qualification: $status',
+            status == 'DEMO' ? 'Result saved' : 'Qualification: $status',
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               color: AppColors.textDark,
@@ -554,7 +558,13 @@ class _StandardizedScoreReviewScreenState
             'Overall Stanine: ${_savedResult?['overall_stanine'] ?? '-'}'
             '${required == null ? '' : ' • Required: $required'}',
           ),
-          if (details['reason'] != null) ...[
+          if (status == 'DEMO') ...[
+            const SizedBox(height: 4),
+            const Text(
+              'Synthetic test data',
+              style: TextStyle(fontSize: 11, color: AppColors.textGray),
+            ),
+          ] else if (details['reason'] != null) ...[
             const SizedBox(height: 4),
             Text(
               details['reason'].toString(),
