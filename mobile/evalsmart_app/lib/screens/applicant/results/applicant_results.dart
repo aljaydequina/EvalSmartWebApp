@@ -537,43 +537,344 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
     final result = _myResults.isEmpty
         ? null
         : Map<String, dynamic>.from(_myResults.first);
-    final status = result == null ? 'PENDING' : _resultStatus(result);
-    final details = result?['qualification_details'] is Map
-        ? Map<String, dynamic>.from(result!['qualification_details'] as Map)
-        : <String, dynamic>{};
-    final reason = details['reason']?.toString();
     return SingleChildScrollView(
       padding: MediaQuery.sizeOf(context).width < 700
           ? const EdgeInsets.fromLTRB(16, 18, 16, 24)
           : PortalHeader.pagePadding,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildApplicantPageHeader(
+                title: 'Qualification Status',
+                subtitle:
+                    'See how your result meets your selected program’s requirement.',
+              ),
+              const SizedBox(height: 20),
+              _qualificationDecision(result),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _qualificationDecision(Map<String, dynamic>? result) {
+    final details = result?['qualification_details'] is Map
+        ? Map<String, dynamic>.from(result!['qualification_details'] as Map)
+        : <String, dynamic>{};
+    final status = result == null ? 'PENDING' : _resultStatus(result);
+    final passed = status == 'QUALIFIED';
+    final failed = status == 'NOT_QUALIFIED';
+    final color = _resultColor(status);
+    final program = details['program_name']?.toString().trim() ?? '';
+    final programCode = details['program_code']?.toString().trim() ?? '';
+    final actual = num.tryParse('${result?['overall_stanine']}');
+    final required = num.tryParse('${details['required_stanine']}');
+    final difference = actual != null && required != null
+        ? actual - required
+        : null;
+    final reason = details['reason']?.toString().trim() ?? '';
+    final sections = details['required_sections'] is List
+        ? (details['required_sections'] as List)
+              .map((s) => s.toString())
+              .toList()
+        : <String>[];
+    String number(num value) => value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+    final summary = result == null
+        ? 'Your assessment will appear once OSAS processes your examination.'
+        : passed
+        ? 'You met the assessment requirement for your selected program.'
+        : failed
+        ? 'Your result is below the assessment requirement for your selected program.'
+        : 'Your assessment is waiting for complete scores or program criteria.';
+    final comparison = difference == null
+        ? 'Both the overall stanine and the program requirement are needed for this comparison.'
+        : difference == 0
+        ? 'Your stanine matches the required stanine.'
+        : difference > 0
+        ? 'Your stanine is ${number(difference)} above the requirement.'
+        : 'Your stanine is ${number(-difference)} below the requirement.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .07),
+            border: Border.all(color: color.withValues(alpha: .25)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    passed
+                        ? Icons.verified_outlined
+                        : failed
+                        ? Icons.info_outline
+                        : Icons.schedule,
+                    color: color,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      result == null ? 'Awaiting result' : _statusLabel(status),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                summary,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: AppColors.textDark,
+                ),
+              ),
+              if (result != null) ...[
+                const SizedBox(height: 18),
+                Text(
+                  result['exam_title']?.toString() ?? 'Admission examination',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textGray,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (result != null)
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'PROGRAM REQUIREMENT',
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textGray,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  program.isEmpty ? 'Program not available' : program,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                if (programCode.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      programCode,
+                      style: const TextStyle(color: AppColors.textGray),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                if (actual != null ||
+                    required != null ||
+                    sections.isNotEmpty) ...[
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final width = box.maxWidth < 260
+                          ? box.maxWidth
+                          : (box.maxWidth - 12) / 2;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          _qualificationNumber(
+                            'Your overall stanine',
+                            actual == null ? '—' : number(actual),
+                            width,
+                            AppColors.adminPrimary,
+                          ),
+                          _qualificationNumber(
+                            'Required stanine',
+                            required == null ? 'Not set' : number(required),
+                            width,
+                            AppColors.textDark,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    comparison,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      height: 1.5,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Passing rule: overall stanine must meet or exceed the required stanine.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: AppColors.textGray,
+                    ),
+                  ),
+                ],
+                if (sections.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  const Text(
+                    'Sections considered by this program',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: sections
+                        .map(
+                          (title) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F6FA),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+                if (!passed && !failed && reason.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      reason,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: AppColors.textGray,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (result != null) const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'What to do next',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                passed
+                    ? 'Contact OSAS for the next admission steps. This assessment does not confirm enrollment.'
+                    : failed
+                    ? 'Contact OSAS to discuss your assessment and available options.'
+                    : 'Check back after OSAS completes your assessment. Contact OSAS if you need help with missing details.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.6,
+                  color: AppColors.textGray,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (result != null && _isDemoResult(result))
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text(
+              'Synthetic test data',
+              style: TextStyle(fontSize: 11, color: AppColors.textGray),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _qualificationNumber(
+    String label,
+    String value,
+    double width,
+    Color color,
+  ) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F9FC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildApplicantPageHeader(
-            title: 'Qualification Status',
-            subtitle: 'View your current admission qualification status.',
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: AppColors.textGray),
           ),
-          const SizedBox(height: 16),
-          if (result == null)
-            const Text(
-              'Your qualification status will appear after your examination has been processed.',
-            )
-          else ...[
-            _savedApplicantResultCard(result),
-            const SizedBox(height: 12),
-            Text(
-              _isDemoResult(result)
-                  ? (reason ?? 'Assessment is awaiting program criteria.')
-                  : reason != null && reason.isNotEmpty
-                  ? reason
-                  : status == 'QUALIFIED'
-                  ? 'You have met the admission requirements for this examination.'
-                  : status == 'NOT_QUALIFIED'
-                  ? 'You did not meet the admission requirements for this examination.'
-                  : 'Your qualification is awaiting review.',
-              style: const TextStyle(color: AppColors.textGray),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
-          ],
+          ),
         ],
       ),
     );
