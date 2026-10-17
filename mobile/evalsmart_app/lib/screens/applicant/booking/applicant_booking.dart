@@ -603,16 +603,16 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                       final int examId = exam['id'];
                       final bool isExpanded = _expandedExamId == examId;
 
-                      return Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(isMobile ? 14 : 10),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Material(
+                          color: Colors.white,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(isMobile ? 14 : 10),
-                            border: Border.all(
-                              color: const Color(0xFFE3E7EF),
+                            side: const BorderSide(
+                              color: Color(0xFFE3E7EF),
                             ),
                           ),
                           child: Column(
