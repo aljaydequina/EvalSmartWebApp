@@ -673,6 +673,37 @@ class AdmissionResult(models.Model):
 
     @property
     def qualification_details(self):
+        details = self._program_qualification_details
+        simulated = any(
+            isinstance(row, dict) and row.get('is_simulated') is True
+            for row in self.section_scores or []
+        )
+        if not simulated:
+            return details
+
+        # Reuse the selected program's real threshold; retain synthetic provenance
+        # separately so a demonstration cannot become an official admission decision.
+        assessment_status = details['status']
+        required = details['required_stanine']
+        if assessment_status in ('QUALIFIED', 'NOT_QUALIFIED'):
+            outcome = 'Passed' if assessment_status == 'QUALIFIED' else 'Failed'
+            reason = (
+                f"Assessment for {details['program_name']}: overall stanine "
+                f"{self.overall_stanine}; required stanine {required}. {outcome}."
+            )
+        else:
+            reason = f"Assessment: {details['reason']}"
+        return {
+            **details,
+            'method': 'PROGRAM_STANINE_ASSESSMENT',
+            'status': 'ASSESSED',
+            'assessment_status': assessment_status,
+            'is_simulated': True,
+            'reason': reason,
+        }
+
+    @property
+    def _program_qualification_details(self):
         """
         Program-specific admission qualification method.
 
@@ -714,21 +745,6 @@ class AdmissionResult(models.Model):
             'unassigned_question_count': 0,
             'sections': [],
         }
-
-        # Stored provenance, not the current key filename, identifies demo scores.
-        if any(isinstance(row, dict) and row.get('is_simulated') is True
-               for row in self.section_scores or []):
-            base.update(
-                method='DEMO_SIMULATION',
-                status='DEMO',
-                reason=(
-                    'Saved demo scores use synthetic norms. They are for testing '
-                    'and do not determine official admission qualification.'
-                ),
-                sections=self.section_scores,
-                is_simulated=True,
-            )
-            return base
 
         if self.exam.intake is None:
             base['reason'] = (

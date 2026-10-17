@@ -155,7 +155,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
             ],
           ),
           const SizedBox(height: 16),
-          _resultStatusBadge(status),
+          _resultStatusBadge(status, demo: _isDemoResult(result)),
           const SizedBox(height: 18),
           _scoreOverview(result),
           _qualificationExplanation(result),
@@ -165,13 +165,21 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
     );
   }
 
-  String _resultStatus(Map result) {
+  bool _isDemoResult(Map result) {
     final sections = result['section_scores'];
-    if (sections is List &&
-        sections.whereType<Map>().any((s) => s['is_simulated'] == true)) {
-      return 'DEMO';
-    }
     final details = result['qualification_details'];
+    return result['qualification_status'] == 'DEMO' ||
+        (details is Map && details['is_simulated'] == true) ||
+        (sections is List &&
+            sections.whereType<Map>().any((s) => s['is_simulated'] == true));
+  }
+
+  String _resultStatus(Map result) {
+    final details = result['qualification_details'];
+    if (_isDemoResult(result)) {
+      final assessment = details is Map ? details['assessment_status'] : null;
+      return assessment?.toString().toUpperCase() ?? 'DEMO';
+    }
     final raw =
         result['qualification_status'] ??
         (details is Map ? details['status'] : null);
@@ -185,9 +193,9 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       case 'DEMO':
         return 'Recorded';
       case 'QUALIFIED':
-        return 'Qualified';
+        return 'Passed';
       case 'NOT_QUALIFIED':
-        return 'Not qualified';
+        return 'Failed';
       case 'PENDING_STANINE':
         return 'Awaiting stanine';
       case 'PENDING_CRITERIA':
@@ -211,7 +219,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       ? AppColors.adminPrimary
       : AppColors.adminWarning;
 
-  Widget _resultStatusBadge(String status) {
+  Widget _resultStatusBadge(String status, {bool demo = false}) {
     final color = _resultColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -469,7 +477,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                           ],
                         ),
                 ),
-              if (_resultStatus(result) == 'DEMO')
+              if (_isDemoResult(result))
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
@@ -504,7 +512,6 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
   );
 
   Widget _qualificationExplanation(Map<String, dynamic> result) {
-    if (_resultStatus(result) == 'DEMO') return const SizedBox.shrink();
     final details = result['qualification_details'];
     final reason = details is Map ? details['reason']?.toString().trim() : null;
     if (reason == null || reason.isEmpty) return const SizedBox.shrink();
@@ -555,8 +562,8 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
             _savedApplicantResultCard(result),
             const SizedBox(height: 12),
             Text(
-              status == 'DEMO'
-                  ? 'Qualification has not been determined.'
+              _isDemoResult(result)
+                  ? (reason ?? 'Assessment is awaiting program criteria.')
                   : reason != null && reason.isNotEmpty
                   ? reason
                   : status == 'QUALIFIED'

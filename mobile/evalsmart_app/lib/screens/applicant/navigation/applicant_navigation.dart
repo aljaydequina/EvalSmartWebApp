@@ -578,9 +578,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             examIds.contains(_myBooking!['exam_id'].toString())
         ? _myBooking
         : null;
-    final qualification = (result?['qualification_status'] ?? 'PENDING')
-        .toString()
-        .toUpperCase();
+    final qualification = result == null ? 'PENDING' : _resultStatus(result);
+    final demoAssessment = result != null && _isDemoResult(result);
     final finalDecision =
         qualification == 'QUALIFIED' || qualification == 'NOT_QUALIFIED';
     // The stepper reflects the real applicant flow:
@@ -638,13 +637,13 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     }
 
     if (result != null) {
-      nextTitle = qualification == 'DEMO'
+      nextTitle = demoAssessment
           ? 'Your exam result is available'
           : finalDecision
           ? 'Your qualification result is available'
           : 'Your exam result is available';
-      nextDescription = qualification == 'DEMO'
-          ? 'View your saved scores and section breakdown.'
+      nextDescription = demoAssessment
+          ? 'View your assessment against the selected program’s required stanine.'
           : finalDecision
           ? 'Open Qualification to review your admission outcome.'
           : 'View your processed score while awaiting qualification.';

@@ -121,12 +121,12 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                     AppColors.adminPrimary,
                   ),
                   _modernResultCount(
-                    'Qualified',
+                    'Passed',
                     unavailable ? '—' : '$_qualifiedCount',
                     AppColors.adminSuccess,
                   ),
                   _modernResultCount(
-                    'Not qualified',
+                    'Failed',
                     unavailable ? '—' : '$_notQualifiedCount',
                     AppColors.adminDanger,
                   ),
@@ -198,12 +198,12 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                         AppColors.adminPrimary,
                       ),
                       _modernResultCount(
-                        'Qualified',
+                        'Passed',
                         unavailable ? '—' : '$_qualifiedCount',
                         AppColors.adminSuccess,
                       ),
                       _modernResultCount(
-                        'Not qualified',
+                        'Failed',
                         unavailable ? '—' : '$_notQualifiedCount',
                         AppColors.adminDanger,
                       ),
@@ -263,7 +263,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                             style: const TextStyle(color: AppColors.textGray),
                           ),
                           const SizedBox(height: 14),
-                          _resultStatusBadge(status),
+                          _resultStatusBadge(status, demo: _isDemoResult(item)),
                           const SizedBox(height: 14),
                           _scoreOverview(item),
                           const SizedBox(height: 6),
@@ -287,14 +287,15 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                                 ),
                                 label: const Text('Details'),
                               ),
-                              TextButton.icon(
-                                onPressed: () => _showItemAnalysis(item),
-                                icon: const Icon(
-                                  Icons.analytics_outlined,
-                                  size: 18,
+                              if (_hasItemAnalysis(item))
+                                TextButton.icon(
+                                  onPressed: () => _showItemAnalysis(item),
+                                  icon: const Icon(
+                                    Icons.analytics_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Item analysis'),
                                 ),
-                                label: const Text('Item analysis'),
-                              ),
                             ],
                           ),
                         ],
@@ -399,11 +400,8 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
             DropdownMenuItem(value: 'ALL', child: Text('All Status')),
             DropdownMenuItem(value: 'DEMO', child: Text('Recorded')),
             DropdownMenuItem(value: 'PENDING', child: Text('Awaiting review')),
-            DropdownMenuItem(value: 'QUALIFIED', child: Text('Qualified')),
-            DropdownMenuItem(
-              value: 'NOT_QUALIFIED',
-              child: Text('Not Qualified'),
-            ),
+            DropdownMenuItem(value: 'QUALIFIED', child: Text('Passed')),
+            DropdownMenuItem(value: 'NOT_QUALIFIED', child: Text('Failed')),
           ],
           onChanged: (value) {
             if (value != null) {
@@ -625,7 +623,12 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
 
                         DataCell(Text('${item['overall_stanine'] ?? '—'}')),
 
-                        DataCell(_resultStatusBadge(resultStatus)),
+                        DataCell(
+                          _resultStatusBadge(
+                            resultStatus,
+                            demo: _isDemoResult(item),
+                          ),
+                        ),
 
                         DataCell(
                           Text(_formatDate(item['processed_at']?.toString())),
@@ -649,19 +652,20 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                                 ),
                               ),
 
-                              IconButton(
-                                tooltip: 'Item Analysis',
-                                onPressed: () {
-                                  _showItemAnalysis(
-                                    Map<String, dynamic>.from(item),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.analytics_outlined,
-                                  size: 18,
-                                  color: AppColors.textGray,
+                              if (_hasItemAnalysis(item))
+                                IconButton(
+                                  tooltip: 'Item Analysis',
+                                  onPressed: () {
+                                    _showItemAnalysis(
+                                      Map<String, dynamic>.from(item),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.analytics_outlined,
+                                    size: 18,
+                                    color: AppColors.textGray,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -753,7 +757,10 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                       style: const TextStyle(color: AppColors.textGray),
                     ),
                     const SizedBox(height: 12),
-                    _resultStatusBadge(_resultStatus(result)),
+                    _resultStatusBadge(
+                      _resultStatus(result),
+                      demo: _isDemoResult(result),
+                    ),
                     const SizedBox(height: 18),
                     _scoreOverview(result),
                     _qualificationExplanation(result),
@@ -890,7 +897,15 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
     }
   }
 
+  bool _hasItemAnalysis(Map item) {
+    final sections = item['section_scores'];
+    // Standardized results store section scores, not the custom Question rows
+    // consumed by the existing per-item analysis endpoint.
+    return sections is! List || sections.isEmpty;
+  }
+
   Future<void> _showItemAnalysis(Map<String, dynamic> item) async {
+    if (!_hasItemAnalysis(item)) return;
     final examId = item['exam'];
 
     if (examId == null) {
@@ -920,6 +935,12 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
       Navigator.of(context).pop();
 
       final analysis = (data['analysis'] as List<dynamic>?) ?? [];
+      if (analysis.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No item analysis data available yet.')),
+        );
+        return;
+      }
 
       showDialog(
         context: context,
@@ -1107,13 +1128,21 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
     }
   }
 
-  String _resultStatus(Map result) {
+  bool _isDemoResult(Map result) {
     final sections = result['section_scores'];
-    if (sections is List &&
-        sections.whereType<Map>().any((s) => s['is_simulated'] == true)) {
-      return 'DEMO';
-    }
     final details = result['qualification_details'];
+    return result['qualification_status'] == 'DEMO' ||
+        (details is Map && details['is_simulated'] == true) ||
+        (sections is List &&
+            sections.whereType<Map>().any((s) => s['is_simulated'] == true));
+  }
+
+  String _resultStatus(Map result) {
+    final details = result['qualification_details'];
+    if (_isDemoResult(result)) {
+      final assessment = details is Map ? details['assessment_status'] : null;
+      return assessment?.toString().toUpperCase() ?? 'DEMO';
+    }
     final raw =
         result['qualification_status'] ??
         (details is Map ? details['status'] : null);
@@ -1127,9 +1156,9 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
       case 'DEMO':
         return 'Recorded';
       case 'QUALIFIED':
-        return 'Qualified';
+        return 'Passed';
       case 'NOT_QUALIFIED':
-        return 'Not qualified';
+        return 'Failed';
       case 'PENDING_STANINE':
         return 'Awaiting stanine';
       case 'PENDING_CRITERIA':
@@ -1153,7 +1182,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
       ? AppColors.adminPrimary
       : AppColors.adminWarning;
 
-  Widget _resultStatusBadge(String status) {
+  Widget _resultStatusBadge(String status, {bool demo = false}) {
     final color = _resultColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -1411,7 +1440,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                           ],
                         ),
                 ),
-              if (_resultStatus(result) == 'DEMO')
+              if (_isDemoResult(result))
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
@@ -1446,7 +1475,6 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
   );
 
   Widget _qualificationExplanation(Map<String, dynamic> result) {
-    if (_resultStatus(result) == 'DEMO') return const SizedBox.shrink();
     final details = result['qualification_details'];
     final reason = details is Map ? details['reason']?.toString().trim() : null;
     if (reason == null || reason.isEmpty) return const SizedBox.shrink();
