@@ -4,16 +4,16 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
   Widget _buildExpandedSchedules(
     Map<String, dynamic> test,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AppColors.primaryStart;
+    const softBlue =
+        AppColors.primarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AppColors.textDark;
     const mutedText =
-        Color(0xFF667085);
+        AppColors.textGray;
     const border =
-        Color(0xFFE5E7EB);
+        AppColors.border;
 
     final testId =
         _toInt(test['id']);
@@ -32,7 +32,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
         18,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius:
             BorderRadius.circular(
           12,
@@ -52,7 +52,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                 height: 38,
                 decoration:
                     BoxDecoration(
-                  color: softMaroon,
+                  color: softBlue,
                   borderRadius:
                       BorderRadius.circular(
                     10,
@@ -62,7 +62,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                   Icons
                       .event_note_rounded,
                   color:
-                      primaryMaroon,
+                      primaryBlue,
                   size: 20,
                 ),
               ),
@@ -114,7 +114,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                     ElevatedButton.styleFrom(
                   elevation: 0,
                   backgroundColor:
-                      primaryMaroon,
+                      primaryBlue,
                   foregroundColor:
                       Colors.white,
                   padding:
@@ -151,9 +151,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
               decoration:
                   BoxDecoration(
                 color:
-                    const Color(
-                  0xFFFAFAFB,
-                ),
+                    AppColors.surfaceMuted,
                 borderRadius:
                     BorderRadius.circular(
                   10,
@@ -165,9 +163,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                     Icons
                         .event_busy_outlined,
                     color:
-                        Color(
-                      0xFF98A2B3,
-                    ),
+                        AppColors.textGray,
                     size: 30,
                   ),
                   SizedBox(
@@ -216,20 +212,20 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
     Map<String, dynamic> test,
     Map<String, dynamic> schedule,
   ) {
-    const primaryMaroon =
-        Color(0xFF7A0019);
-    const softMaroon =
-        Color(0xFFF8E8EC);
+    const primaryBlue =
+        AppColors.primaryStart;
+    const softBlue =
+        AppColors.primarySoft;
     const darkText =
-        Color(0xFF1F2937);
+        AppColors.textDark;
     const mutedText =
-        Color(0xFF667085);
+        AppColors.textGray;
     const border =
-        Color(0xFFE5E7EB);
+        AppColors.border;
     const success =
-        Color(0xFF15803D);
+        AppColors.success;
     const successSoft =
-        Color(0xFFECFDF3);
+        AppColors.adminSuccessSoft;
 
     final testId =
         _toInt(test['id']);
@@ -274,17 +270,13 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
         14,
       ),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFFFAFAFB,
-        ),
+        color: AppColors.surfaceMuted,
         borderRadius:
             BorderRadius.circular(
           10,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFEAECF0,
-          ),
+          color: AppColors.border,
         ),
       ),
       child: Row(
@@ -296,7 +288,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
             height: 40,
             decoration:
                 BoxDecoration(
-              color: softMaroon,
+              color: softBlue,
               borderRadius:
                   BorderRadius.circular(
                 10,
@@ -305,7 +297,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
             child: const Icon(
               Icons.groups_2_outlined,
               color:
-                  primaryMaroon,
+                  primaryBlue,
               size: 20,
             ),
           ),
@@ -345,9 +337,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                         color:
                             isActive
                                 ? successSoft
-                                : const Color(
-                                    0xFFF2F4F7,
-                                  ),
+                                : AppColors.surfaceTint,
                         borderRadius:
                             BorderRadius.circular(
                           20,
@@ -410,13 +400,11 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                         percentage,
                     minHeight: 5,
                     backgroundColor:
-                        const Color(
-                      0xFFEDEFF2,
-                    ),
+                        AppColors.border,
                     valueColor:
                         const AlwaysStoppedAnimation<
                             Color>(
-                      primaryMaroon,
+                      primaryBlue,
                     ),
                   ),
                 ),
@@ -434,7 +422,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
               tooltip:
                   'Batch Actions',
               color:
-                  Colors.white,
+                  AppColors.surface,
               onSelected:
                   (value) {
                 if (value ==
@@ -484,9 +472,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                             .delete_outline,
                         size: 18,
                         color:
-                            Color(
-                          0xFFDC2626,
-                        ),
+                            AppColors.error,
                       ),
                       SizedBox(
                         width: 10,
@@ -496,9 +482,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                         style:
                             TextStyle(
                           color:
-                              Color(
-                            0xFFDC2626,
-                          ),
+                              AppColors.error,
                         ),
                       ),
                     ],
@@ -523,15 +507,13 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
         vertical: 5,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius:
             BorderRadius.circular(
           20,
         ),
         border: Border.all(
-          color: const Color(
-            0xFFE5E7EB,
-          ),
+          color: AppColors.border,
         ),
       ),
       child: Row(
@@ -541,9 +523,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
           Icon(
             icon,
             size: 13,
-            color: const Color(
-              0xFF667085,
-            ),
+            color: AppColors.textGray,
           ),
           const SizedBox(
             width: 5,
@@ -551,9 +531,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
           Text(
             label,
             style: const TextStyle(
-              color: Color(
-                0xFF667085,
-              ),
+              color: AppColors.textGray,
               fontSize: 9,
               fontWeight:
                   FontWeight.w600,
