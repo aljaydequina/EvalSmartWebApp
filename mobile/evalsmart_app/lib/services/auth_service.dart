@@ -2982,6 +2982,34 @@ class AuthService {
     );
   }
 
+  static Future<Map<String, dynamic>> getDepartmentAdmissionReport(
+    String token,
+  ) async {
+    final response = await http.get(
+      Uri.parse(
+        '${baseUrl.replaceAll('/accounts', '')}'
+        '/exams/department/admission-reports/',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+    if (response.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception(
+      _extractError(data, 'Failed to load department admission reports.'),
+    );
+  }
+
   static Future<Map<String, dynamic>> updateDepartmentProgramRequiredStanine(
     String token, {
     required int programId,

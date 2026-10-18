@@ -435,11 +435,7 @@ extension _DepartmentNavigationActions
         return this._buildProgramStaninesPage();
 
       case 'Reports':
-        return _buildComingSoon(
-          'Reports',
-          'View department examination reports.',
-          Icons.bar_chart_outlined,
-        );
+        return DepartmentReportsPage(token: widget.token);
 
       case 'Settings':
         return _buildDepartmentSettingsPage();

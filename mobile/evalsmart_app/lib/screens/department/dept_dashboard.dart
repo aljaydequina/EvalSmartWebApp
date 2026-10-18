@@ -10,6 +10,7 @@ import 'package:evalsmart_app/widgets/account_profile_section.dart';
 import 'package:evalsmart_app/widgets/user_profile_avatar.dart';
 
 import 'package:evalsmart_app/screens/auth/login.dart';
+import 'package:evalsmart_app/screens/department/department_reports.dart';
 
 part 'parts/dept_dashboard_state.dart';
 part 'shared/department_shared.dart';

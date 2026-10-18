@@ -1,4 +1,5 @@
 from django.urls import path
+from .department_reports import DepartmentAdmissionReportView
 from .question_bank_import import AcademicQuestionBankImportView
 from .question_bank_bulk import AcademicQuestionBankBulkDeleteView
 
@@ -194,6 +195,12 @@ urlpatterns = [
         'department/program-stanines/',
         DepartmentProgramStanineListView.as_view(),
         name='department-program-stanine-list',
+    ),
+
+    path(
+        'department/admission-reports/',
+        DepartmentAdmissionReportView.as_view(),
+        name='department-admission-report',
     ),
 
     path(

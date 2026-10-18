@@ -6,6 +6,10 @@ extension _DepartmentSharedActions
     Widget content;
 
     switch (_selectedMenu) {
+      case 'Reports':
+        content = DepartmentReportsPage(token: widget.token);
+        break;
+
       case 'Instructors':
         content =
             _buildMobileInstructorsPage();
@@ -141,6 +145,15 @@ extension _DepartmentSharedActions
                 Icons.groups_rounded,
             title: 'Students',
             menu: 'Students',
+          ),
+
+          const SizedBox(height: 4),
+
+          _departmentMobileDrawerItem(
+            icon: Icons.bar_chart_outlined,
+            activeIcon: Icons.bar_chart_rounded,
+            title: 'Reports',
+            menu: 'Reports',
           ),
 
           const SizedBox(height: 4),
@@ -417,8 +430,12 @@ extension _DepartmentSharedActions
         currentIndex = 2;
         break;
 
-      case 'Settings':
+      case 'Reports':
         currentIndex = 3;
+        break;
+
+      case 'Settings':
+        currentIndex = 4;
         break;
 
       default:
@@ -432,7 +449,8 @@ extension _DepartmentSharedActions
                 switch (index) {
               1 => 'Instructors',
               2 => 'Students',
-              3 => 'Settings',
+              3 => 'Reports',
+              4 => 'Settings',
               _ => 'Dashboard',
             };
 
@@ -478,6 +496,11 @@ extension _DepartmentSharedActions
                 Icons.groups_rounded,
               ),
               label: 'Students',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.bar_chart_outlined),
+              activeIcon: Icon(Icons.bar_chart_rounded),
+              label: 'Reports',
             ),
             BottomNavigationBarItem(
               icon: Icon(
