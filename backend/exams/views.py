@@ -3139,6 +3139,7 @@ def _build_admission_questionnaire_pdf(
         current_section_id = object()
 
         for question in questions:
+            section_heading = []
             section = getattr(question, 'section', None)
             section_id = getattr(section, 'id', None)
 
@@ -3150,7 +3151,7 @@ def _build_admission_questionnaire_pdf(
                         getattr(section, 'title', '')
                         or 'Exam Section'
                     )
-                    story.append(
+                    section_heading.append(
                         Paragraph(
                             escape(str(section_title)),
                             section_style,
@@ -3163,7 +3164,7 @@ def _build_admission_questionnaire_pdf(
                     ).strip()
 
                     if section_instructions:
-                        story.append(
+                        section_heading.append(
                             Paragraph(
                                 escape(section_instructions),
                                 instruction_style,
@@ -3173,7 +3174,7 @@ def _build_admission_questionnaire_pdf(
             question_number = getattr(question, 'order', None) or ''
             question_text = getattr(question, 'question_text', '') or ''
 
-            question_block = [
+            question_block = section_heading + [
                 Paragraph(
                     f'{escape(str(question_number))}. '
                     f'{escape(str(question_text))}',
@@ -6157,6 +6158,52 @@ def _draw_academic_student_page(
 # =========================================================
 # SINGLE STUDENT ACADEMIC PAPER
 # =========================================================
+
+class GenerateAcademicQuestionnaireView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, test_id):
+        test = _get_instructor_test(request.user, test_id)
+        if test is None:
+            return Response({'error': 'Test not found.'}, status=404)
+
+        # Match the saved order and section boundaries used by the OMR papers.
+        questions = list(test.questions.select_related('section').order_by('order'))
+        if not questions:
+            return Response({'error': 'This test has no questions.'}, status=400)
+
+        if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE:
+            targets = list(AcademicBloomBlueprint.objects.filter(test=test))
+            if sum(row.target_count for row in targets) <= 0:
+                return Response({'error': 'Set the Bloom\'s Taxonomy blueprint before generating a board exam practice paper.'}, status=400)
+            counts = {}
+            for question in questions:
+                counts[question.bloom_level] = counts.get(question.bloom_level, 0) + 1
+            missing = [row.get_bloom_level_display() for row in targets
+                       if counts.get(row.bloom_level, 0) < row.target_count]
+            if missing:
+                return Response({'error': 'Board exam practice blueprint is incomplete for: ' + ', '.join(missing) + '.'}, status=400)
+
+        branding = _get_school_branding()
+        pdf_bytes = _build_admission_questionnaire_pdf(
+            exam=test,
+            questions=questions,
+            copies=1,
+            header=branding.school_name,
+            paper_title=('BOARD EXAM PRACTICE QUESTIONNAIRE'
+                         if test.exam_mode == AcademicTest.ExamMode.BOARD_PRACTICE
+                         else 'ACADEMIC EXAMINATION QUESTIONNAIRE'),
+            subtitle=f'{test.subject.code} - {test.subject.name}',
+            instructions='Choose the best answer for each item. Mark your answers on the separate answer sheet.',
+            accent_hex=branding.accent_color,
+            footer_text='OptiQ | Examination Questionnaire',
+        )
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = (
+            f'attachment; filename="academic_test_{test.id}_questionnaire.pdf"'
+        )
+        return response
+
 
 class GenerateAcademicPaperView(
     APIView

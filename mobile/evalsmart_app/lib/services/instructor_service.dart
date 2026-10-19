@@ -1435,6 +1435,20 @@ class InstructorService {
   // Returns PDF bytes.
   // =========================================================
 
+  static Future<Uint8List> generateTestQuestionnaire({
+    required String token,
+    required int testId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/exams/academic/tests/$testId/questionnaire/'),
+      headers: _headers(token),
+    );
+    if (response.statusCode == 200) return response.bodyBytes;
+    throw Exception(
+      _getErrorMessage(response, 'Failed to generate questionnaire.'),
+    );
+  }
+
   static Future<Uint8List> generateTestPaper({
     required String token,
     required int testId,

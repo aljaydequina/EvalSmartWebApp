@@ -694,6 +694,11 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _printQuestionnaire(testId),
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: const Text('Print Questionnaire'),
+                  ),
                   ElevatedButton.icon(
                     onPressed: () {
                       _showGenerateStudentPapersDialog(
@@ -747,7 +752,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                     ),
                     label:
                         const Text(
-                      'Print Directly',
+                      'Print Answer Sheets',
                     ),
                     style:
                         OutlinedButton.styleFrom(
@@ -1824,6 +1829,22 @@ extension _InstructorExamsActions on _InstructorDashboardState {
 
       _showMessage(
         'Generated ${studentIds.length} personalized student paper${studentIds.length == 1 ? '' : 's'}.',
+      );
+    } catch (e) {
+      _showMessage(_cleanError(e), isError: true);
+    }
+  }
+
+  Future<void> _printQuestionnaire(int testId) async {
+    try {
+      final pdfBytes = await InstructorService.generateTestQuestionnaire(
+        token: widget.token,
+        testId: testId,
+      );
+      if (!mounted) return;
+      await Printing.layoutPdf(
+        onLayout: (_) async => pdfBytes,
+        name: 'academic_test_${testId}_questionnaire.pdf',
       );
     } catch (e) {
       _showMessage(_cleanError(e), isError: true);

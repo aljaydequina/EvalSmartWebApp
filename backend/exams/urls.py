@@ -78,6 +78,7 @@ from .views import (
     AcademicBatchParticipantRemoveView,
 
     GenerateAcademicPaperView,
+    GenerateAcademicQuestionnaireView,
 
     AcademicResultListCreateView,
     AcademicResultDetailView,
@@ -546,6 +547,12 @@ urlpatterns = [
         'paper/',
         GenerateAcademicPaperView.as_view(),
         name='generate-academic-paper',
+    ),
+
+    path(
+        'academic/tests/<int:test_id>/questionnaire/',
+        GenerateAcademicQuestionnaireView.as_view(),
+        name='generate-academic-questionnaire',
     ),
 
     path(
