@@ -110,6 +110,8 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                 title: 'Applicant Results',
                 subtitle: 'Review scores and applicant qualification status.',
               ),
+              const SizedBox(height: 12),
+              ResultsExportButton(token: widget.token, enabled: !unavailable),
               const SizedBox(height: 22),
               Wrap(
                 spacing: 16,
@@ -186,6 +188,14 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
                   OsasPageHeading(
                     title: 'Applicant Results',
                     subtitle: 'Review scores and qualification status.',
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ResultsExportButton(
+                      token: widget.token,
+                      enabled: !unavailable,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Wrap(

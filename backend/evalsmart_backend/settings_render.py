@@ -59,4 +59,22 @@ if EMAIL_BACKEND == 'accounts.gmail_backend.EmailBackend':
     if not all((GMAIL_API_CLIENT_ID, GMAIL_API_CLIENT_SECRET, GMAIL_API_REFRESH_TOKEN, GMAIL_API_SENDER)):
         raise ImproperlyConfigured('Configure Gmail API credentials in Render Environment before deployment.')
     if DEFAULT_FROM_EMAIL.casefold() != GMAIL_API_SENDER.casefold():
-        raise ImproperlyConfigured('DEFAULT_FROM_EMAIL must match GMAIL_API_SENDER.')
+        raise ImproperlyConfigured('DEFAULT_FROM_EMAIL must match GMAIL_API_SENDER.')\
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console_errors": {
+            "class": "logging.StreamHandler",
+            "level": "ERROR",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console_errors"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}

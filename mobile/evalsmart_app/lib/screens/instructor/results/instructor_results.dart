@@ -92,10 +92,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   SizedBox(height: 3),
                   Text(
                     'Confirmed OMR results, class performance, Bloom performance, and item analysis.',
-                    style: TextStyle(
-                      color: mutedText,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: mutedText, fontSize: 12),
                   ),
                 ],
               ),
@@ -148,14 +145,16 @@ extension _InstructorResultsActions on _InstructorDashboardState {
           ),
           const SizedBox(height: 18),
         ],
-        SizedBox(height: 2, child: _isLoadingAcademicResults && _academicResults.isNotEmpty
-              ? const LinearProgressIndicator(minHeight: 2) : null),
+        SizedBox(
+          height: 2,
+          child: _isLoadingAcademicResults && _academicResults.isNotEmpty
+              ? const LinearProgressIndicator(minHeight: 2)
+              : null,
+        ),
         if (_isLoadingAcademicResults && _academicResults.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 42),
-            child: Center(
-              child: CircularProgressIndicator(color: primaryBlue),
-            ),
+            child: Center(child: CircularProgressIndicator(color: primaryBlue)),
           )
         else if (_academicResultsError != null)
           Container(
@@ -185,10 +184,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
         else if (_academicResults.isEmpty)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 38,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 38),
             decoration: BoxDecoration(
               color: AdminColors.adminSurface,
               borderRadius: BorderRadius.circular(12),
@@ -214,10 +210,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                 Text(
                   'Confirmed OMR scans will appear here automatically.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: mutedText,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: mutedText, fontSize: 11),
                 ),
               ],
             ),
@@ -281,10 +274,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                 const SizedBox(height: 2),
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: mutedText,
-                    fontSize: 10,
-                  ),
+                  style: const TextStyle(color: mutedText, fontSize: 10),
                 ),
               ],
             ),
@@ -306,7 +296,8 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     final first = results.first;
     final title = first['test_title']?.toString() ?? 'Academic Test';
     final passed = results.where((result) {
-      return (result['result_status'] ?? '').toString().toUpperCase() == 'PASSED';
+      return (result['result_status'] ?? '').toString().toUpperCase() ==
+          'PASSED';
     }).length;
 
     final percentages = results.map((result) {
@@ -366,8 +357,12 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                         runSpacing: 6,
                         children: [
                           _smallResultPill('${results.length} scanned'),
-                          _smallResultPill('Avg ${average.toStringAsFixed(1)}%'),
-                          _smallResultPill('Pass ${passRate.toStringAsFixed(1)}%'),
+                          _smallResultPill(
+                            'Avg ${average.toStringAsFixed(1)}%',
+                          ),
+                          _smallResultPill(
+                            'Pass ${passRate.toStringAsFixed(1)}%',
+                          ),
                         ],
                       ),
                     ],
@@ -375,10 +370,8 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                 ),
                 const SizedBox(width: 10),
                 OutlinedButton.icon(
-                  onPressed: () => _showAcademicAnalytics(
-                    testId: testId,
-                    testTitle: title,
-                  ),
+                  onPressed: () =>
+                      _showAcademicAnalytics(testId: testId, testTitle: title),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryBlue,
                     side: const BorderSide(color: border),
@@ -394,6 +387,16 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                   label: const Text('Analytics'),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ResultsExportButton(
+                token: widget.token,
+                academicTestId: testId,
+              ),
             ),
           ),
           const Divider(height: 1, color: border),
@@ -438,8 +441,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
     final passed = status.toUpperCase() == 'PASSED';
 
     final studentName = result['student_name']?.toString().trim();
-    final studentNo =
-        (result['student_number'] ?? '').toString().trim();
+    final studentNo = (result['student_number'] ?? '').toString().trim();
 
     return Column(
       children: [
@@ -793,7 +795,8 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     _analyticsSectionTitle(
                       icon: Icons.account_tree_outlined,
                       title: "Bloom's Taxonomy Performance",
-                      subtitle: 'Class accuracy grouped by the cognitive level of each item.',
+                      subtitle:
+                          'Class accuracy grouped by the cognitive level of each item.',
                     ),
                     const SizedBox(height: 10),
                     Container(
@@ -806,7 +809,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                       child: Column(
                         children: bloom.map((row) {
                           final percentage = _resultDouble(row['percentage']);
-                          final progress = (percentage / 100.0).clamp(0.0, 1.0).toDouble();
+                          final progress = (percentage / 100.0)
+                              .clamp(0.0, 1.0)
+                              .toDouble();
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Column(
@@ -842,9 +847,10 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                                     value: progress,
                                     minHeight: 7,
                                     backgroundColor: softBlue,
-                                    valueColor: const AlwaysStoppedAnimation<Color>(
-                                      primaryBlue,
-                                    ),
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          primaryBlue,
+                                        ),
                                   ),
                                 ),
                               ],
@@ -872,7 +878,11 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                         ),
                         child: Column(
                           children: [
-                            for (var index = 0; index < topics.length; index++) ...[
+                            for (
+                              var index = 0;
+                              index < topics.length;
+                              index++
+                            ) ...[
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -882,7 +892,8 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        topics[index]['topic']?.toString() ?? '-',
+                                        topics[index]['topic']?.toString() ??
+                                            '-',
                                         style: const TextStyle(
                                           color: darkText,
                                           fontSize: 11,
@@ -924,7 +935,8 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                     _analyticsSectionTitle(
                       icon: Icons.fact_check_outlined,
                       title: 'Item Analysis',
-                      subtitle: 'Correct, incorrect, blank, answer distribution, and difficulty per item.',
+                      subtitle:
+                          'Correct, incorrect, blank, answer distribution, and difficulty per item.',
                     ),
                     const SizedBox(height: 10),
                     Container(
@@ -959,14 +971,38 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                             return DataRow(
                               cells: [
                                 DataCell(Text('${_resultInt(row['order'])}')),
-                                DataCell(Text(row['bloom_level']?.toString() ?? '-')),
-                                DataCell(Text('${_resultInt(row['correct_count'])}')),
-                                DataCell(Text('${_resultInt(row['incorrect_count'])}')),
-                                DataCell(Text('${_resultInt(row['blank_count'])}')),
-                                DataCell(Text('${_resultInt(answerDistribution['A'])}')),
-                                DataCell(Text('${_resultInt(answerDistribution['B'])}')),
-                                DataCell(Text('${_resultInt(answerDistribution['C'])}')),
-                                DataCell(Text('${_resultInt(answerDistribution['D'])}')),
+                                DataCell(
+                                  Text(row['bloom_level']?.toString() ?? '-'),
+                                ),
+                                DataCell(
+                                  Text('${_resultInt(row['correct_count'])}'),
+                                ),
+                                DataCell(
+                                  Text('${_resultInt(row['incorrect_count'])}'),
+                                ),
+                                DataCell(
+                                  Text('${_resultInt(row['blank_count'])}'),
+                                ),
+                                DataCell(
+                                  Text(
+                                    '${_resultInt(answerDistribution['A'])}',
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    '${_resultInt(answerDistribution['B'])}',
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    '${_resultInt(answerDistribution['C'])}',
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    '${_resultInt(answerDistribution['D'])}',
+                                  ),
+                                ),
                                 DataCell(
                                   Text(
                                     '${row['difficulty_level'] ?? '-'} (${_resultDouble(row['difficulty_percentage']).toStringAsFixed(1)}%)',
@@ -1038,11 +1074,7 @@ extension _InstructorResultsActions on _InstructorDashboardState {
             color: AdminColors.adminPrimarySoft,
             borderRadius: BorderRadius.circular(9),
           ),
-          child: Icon(
-            icon,
-            color: AdminColors.adminPrimary,
-            size: 18,
-          ),
+          child: Icon(icon, color: AdminColors.adminPrimary, size: 18),
         ),
         const SizedBox(width: 10),
         Expanded(

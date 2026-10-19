@@ -2,6 +2,7 @@ from django.urls import path
 from .department_reports import DepartmentAdmissionReportView
 from .question_bank_import import AcademicQuestionBankImportView
 from .question_bank_bulk import AcademicQuestionBankBulkDeleteView
+from .result_exports import AcademicResultsExportView, AdmissionResultsExportView
 
 from .views import (
     # ADMISSION
@@ -105,6 +106,10 @@ from .scanner_views import (
 
 
 urlpatterns = [
+    path('academic/tests/<int:test_id>/export/', AcademicResultsExportView.as_view(),
+         name='academic-results-export'),
+    path('admission-results/export/', AdmissionResultsExportView.as_view(),
+         name='admission-results-export'),
     path(
         'academic/subjects/<int:subject_id>/question-bank/bulk-delete/',
         AcademicQuestionBankBulkDeleteView.as_view(),
