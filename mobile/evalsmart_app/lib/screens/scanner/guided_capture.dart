@@ -70,7 +70,8 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
     _camera = widget.camera ?? createScanCamera();
     _camera.addListener(_changed);
     _timer = Timer.periodic(
-      const Duration(milliseconds: 1200),
+      // Keep one request in flight; the gate still requires 900 ms of stability.
+      const Duration(milliseconds: 450),
       (_) => _check(),
     );
     _open();

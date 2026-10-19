@@ -1028,6 +1028,20 @@ def _find_registration_centers(image):
         255,
         cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU,
     )
+    try:
+        return _registration_centers_from_binary(binary)
+    except AcademicOMRScanError:
+        # Uneven illumination can merge a shadow with a black corner mark.
+        # Only detection uses this mask; warp/read the original image below.
+        block_size = max(51, int(min(gray.shape) * 0.12) | 1)
+        local = cv2.adaptiveThreshold(
+            blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY_INV, block_size, 7,
+        )
+        return _registration_centers_from_binary(local)
+
+
+def _registration_centers_from_binary(binary):
 
     contours, _ = cv2.findContours(
         binary,
@@ -1038,7 +1052,7 @@ def _find_registration_centers(image):
         cv2.CHAIN_APPROX_SIMPLE,
     )
 
-    height, width = gray.shape[:2]
+    height, width = binary.shape[:2]
     min_side = min(width, height)
 
     # A marker must be a solid quadrilateral, and the four selected squares
@@ -1230,9 +1244,9 @@ def _registered_academic_image(image):
     qr_error = None
     for turns in range(4):
         rotated = np.ascontiguousarray(np.rot90(image, turns))
-        views = [(rotated, 0, 0)]
         try:
-            _find_registration_centers(rotated)
+            source = _find_registration_centers(rotated)
+            views = [(rotated, 0, 0, source)]
         except AcademicOMRScanError as exc:
             marker_error = marker_error or exc
             # Search relative to an off-centre paper boundary. The four-square
@@ -1248,12 +1262,13 @@ def _registered_academic_image(image):
                 right = min(rotated.shape[1], x + w + margin)
                 bottom = min(rotated.shape[0], y + h + margin)
                 x, y = max(0, x - margin), max(0, y - margin)
-                views = [(rotated[y:bottom, x:right], x, y)]
+                views = [(rotated[y:bottom, x:right], x, y, None)]
             except Exception:
                 continue
-        for view, offset_x, offset_y in views:
+        for view, offset_x, offset_y, source in views:
             try:
-                source = _find_registration_centers(view)
+                if source is None:
+                    source = _find_registration_centers(view)
                 warped = _warp_to_canonical(view, source)
                 qr = _decode_qr(warped)
                 full_source = source + np.float32([offset_x, offset_y])

@@ -465,8 +465,9 @@ def _detect_page_quad(image):
         return _detect_page_quad_legacy(image)
 
 
-def _warp_document(image):
-    source = _detect_page_quad(image)
+def _warp_document(image, source=None):
+    if source is None:
+        source = _detect_page_quad(image)
     destination = np.float32([
         [0, 0],
         [CANONICAL_WIDTH - 1, 0],
@@ -1073,7 +1074,7 @@ def _registered_standardized_image(image, template):
         rotated = np.ascontiguousarray(np.rot90(image, turns))
         try:
             source = _detect_page_quad(rotated)
-            warped = _warp_document(rotated)
+            warped = _warp_document(rotated, source)
             gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
             focus = _scan_focus_score(gray)
             if focus < MIN_FOCUS_SCORE:
@@ -1185,6 +1186,41 @@ def _demo_sheet_template(template, layout_version=DEMO_LAYOUT_VERSION):
 
 
 
+def _find_demo_markers(image, expected_ids, valid_groups):
+    """Retry low-contrast markers without altering pixels used for answers."""
+    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_1000)
+    parameters = cv2.aruco.DetectorParameters()
+    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    detector = cv2.aruco.ArucoDetector(dictionary, parameters)
+
+    def detect(view):
+        corners, ids, _ = detector.detectMarkers(view)
+        found = {}
+        if ids is not None:
+            for points, marker_id in zip(corners, ids.flatten()):
+                marker_id = int(marker_id)
+                if marker_id not in expected_ids:
+                    continue
+                if marker_id in found:
+                    raise StandardizedOMRScanError(
+                        'More than one demo sheet is visible. Capture one page at a time.',
+                        code='DEMO_MARKERS_AMBIGUOUS',
+                    )
+                found[marker_id] = np.asarray(points[0], dtype=np.float32)
+        return found
+
+    found = detect(image)
+    if any(set(found) == set(group) for group in valid_groups):
+        return found
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    enhanced = cv2.createCLAHE(clipLimit=4.0, tileGridSize=(8, 8)).apply(gray)
+    # Retain original coordinates and all recognized IDs: never conceal a mixed
+    # page by replacing the first detection with a more convenient second one.
+    for marker_id, points in detect(enhanced).items():
+        found.setdefault(marker_id, points)
+    return found
+
+
 def _registered_demo_image(image, template, *, include_layout=False):
     """Register the printed grid, independent of printer margins/page edges.
 
@@ -1193,27 +1229,13 @@ def _registered_demo_image(image, template, *, include_layout=False):
     Returns None for an ordinary sheet with no recognized demo markers.
     No answer key is used in registration or bubble detection.
     """
-    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_1000)
-    parameters = cv2.aruco.DetectorParameters()
-    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
-    detector = cv2.aruco.ArucoDetector(dictionary, parameters)
-    corners, ids, _ = detector.detectMarkers(image)
-    if ids is None:
-        return (None, None) if include_layout else None
     layouts = {DEMO_LAYOUT_VERSION: DEMO_MARKER_IDS,
                'OPTIQ_D410_V4': DEMO_V4_MARKER_IDS, 'OPTIQ_D410_V3': DEMO_V3_MARKER_IDS}
     expected_ids = {item for pages in layouts.values() for group in pages.values() for item in group}
-    found = {}
-    for points, marker_id in zip(corners, ids.flatten()):
-        marker_id = int(marker_id)
-        if marker_id not in expected_ids:
-            continue
-        if marker_id in found:
-            raise StandardizedOMRScanError(
-                'More than one demo sheet is visible. Capture one page at a time.',
-                code='DEMO_MARKERS_AMBIGUOUS',
-            )
-        found[marker_id] = np.asarray(points[0], dtype=np.float32)
+    found = _find_demo_markers(
+        image, expected_ids,
+        [group for pages in layouts.values() for group in pages.values()],
+    )
     if not found:
         return (None, None) if include_layout else None
     identity = next(((version, p) for version, pages in layouts.items()
