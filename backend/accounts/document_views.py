@@ -21,6 +21,24 @@ DOCUMENT_LINK_MAX_AGE = 60
 DOCUMENT_SIGNING_SALT = 'applicant-requirement-download-v1'
 
 
+def _preview_content_type(handle):
+    # Only known document/image formats may render on the backend origin.
+    # Never trust an uploaded filename or serve HTML/SVG inline.
+    header = handle.read(16)
+    handle.seek(0)
+    if header.startswith(b'%PDF-'):
+        return 'application/pdf'
+    if header.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if header.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if header.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if header[:4] == b'RIFF' and header[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
 class DocumentLinkThrottle(UserRateThrottle):
     scope = 'requirement_document_link'
     rate = '30/min'
@@ -89,9 +107,10 @@ class RequirementDocumentDownloadView(APIView):
             handle = submission.file.open('rb')
         except (signing.BadSignature, KeyError, ValueError, TypeError, FileNotFoundError):
             raise Http404
-        response = FileResponse(handle, as_attachment=True,
+        content_type = _preview_content_type(handle)
+        response = FileResponse(handle, as_attachment=content_type is None,
                                 filename=Path(submission.file.name).name,
-                                content_type='application/octet-stream')
+                                content_type=content_type or 'application/octet-stream')
         response['Cache-Control'] = 'private, no-store'
         response['Referrer-Policy'] = 'no-referrer'
         response['X-Content-Type-Options'] = 'nosniff'
