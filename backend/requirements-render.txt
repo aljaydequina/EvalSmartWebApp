@@ -23,5 +23,6 @@ reportlab>=4.0
 
 cryptography>=50.0.2,<51
 
+openpyxl>=3.1.5,<4
 # HTTPS email delivery and local authorization helper
 -r requirements-gmail.txt
