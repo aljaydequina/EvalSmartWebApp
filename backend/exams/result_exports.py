@@ -47,8 +47,9 @@ def _sheet(book, name, columns, rows):
     sheet.row_dimensions[1].height = 32
     sheet.freeze_panes = 'A2'
     sheet.sheet_view.showGridLines = False
-    sheet.auto_filter.ref = sheet.dimensions
     if sheet.max_row > 1:
+        # Tables own their filter. A second worksheet filter on the same range
+        # creates overlapping filters that Excel may repair on opening.
         table = Table(displayName=f'ReportTable{len(book.worksheets)}', ref=sheet.dimensions)
         table.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
         sheet.add_table(table)

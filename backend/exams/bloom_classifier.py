@@ -9,7 +9,7 @@ No external service, credentials or additional dependencies are required.
 import re
 import unicodedata
 
-CLASSIFIER_VERSION = 'task-aware-2'
+CLASSIFIER_VERSION = 'task-aware-3'
 
 
 def _result(level, evidence, reason, confidence=65):
@@ -77,7 +77,9 @@ def classify_bloom_question(question_text):
         r'(?:which|what)\b.{0,150}\b(?:best|most appropriate|better|'
         r'recommend|should.{0,30}(?:choose|select)|prefer)\b'
     )
-    if evidence or (decision and criteria):
+    constrained_choice = (re.search(r'\b(?:must|needs? to|required|acceptable)\b', text)
+                          and asked(r'(?:which|what)\s+(?:approach|design|solution|choice|strategy)\b'))
+    if evidence or (decision and (criteria or constrained_choice)):
         return _result('EVALUATE', evidence or decision,
                        'Asks for a judgment, justification or choice against stated criteria.', 75)
 
@@ -92,8 +94,25 @@ def classify_bloom_question(question_text):
         r'(?:which|what)\s+(?:(?:type|kind)\s+of\s+)?'
         r'(?:tool|command|method|term|technique|process|concept|principle)\b'
     )
-    if evidence or (diagnosis and not definition_request):
-        return _result('ANALYZE', evidence or diagnosis.group(0),
+    # Symptom-based questions often ask "which explanation" or "check first"
+    # without using the literal words "root cause".
+    symptom = re.search(
+        r'\b(?:fails?|cannot|incorrect|intermittent|lower than expected|'
+        r'decreases? significantly|unexpected|not working|does not work)\b', text)
+    diagnostic_request = asked(
+        r'(?:which|what)\b.{0,130}\b(?:most likely explanation|'
+        r'explanation best fits|should be (?:checked|investigated) first)\b'
+    )
+    truth_table = re.search(r'\btruth table\b', text) and re.search(
+        r'\b[01]\s*,\s*[01]\s*(?:->|→)\s*[01]\b', text)
+    relationship_request = asked(
+        r'which\b.{0,80}\b(?:operation|gate|expression)\b.{0,50}\bmatches\b'
+    )
+    inferred_relationship = truth_table and relationship_request
+    if (evidence or (diagnosis and not definition_request)
+            or (symptom and diagnostic_request) or inferred_relationship):
+        return _result('ANALYZE', evidence or (diagnosis.group(0) if diagnosis else None)
+                       or diagnostic_request or relationship_request,
                        'Asks the learner to investigate a cause or break down a problem.', 75)
 
     evidence = asked(
@@ -112,8 +131,28 @@ def classify_bloom_question(question_text):
     numeric_scenario = re.search(r'\b(?:given|if)\b.*\d', text)
     numeric_task = re.search(r'\b(?:how many|how much|what (?:is|will be) the '
                              r'(?:value|total|address|subnet|size))\b', text)
-    if evidence or output_request or use_procedure or (numeric_scenario and numeric_task):
-        return _result('APPLY', evidence or output_request or use_procedure or numeric_task.group(0),
+    # A supplied engineering scenario need not begin with "Given" or "If".
+    # Require numeric inputs plus a quantitative request, not just any number.
+    measured_input = re.search(
+        r'\b\d+(?:\.\d+)?\s*[- ]?\s*(?:v|volts?|mv|a|ma|amps?|ohms?|'
+        r'kohms?|kω|ω|bits?|bytes?|khz|mhz|hz|clock cycles?|address lines?)\b', text)
+    quantity_request = asked(
+        r'(?:what\s+(?:current|voltage|power|resistance|frequency)\b|'
+        r'what (?:is|will be) (?:the |its )?(?:total )?'
+        r'(?:addressable capacity|capacity|width|current|voltage|power|resistance|frequency)\b|'
+        r'how (?:long|many|much)\b)'
+    )
+    conversion = asked(
+        r'what (?:is|will be) the (?:decimal|binary|hexadecimal|octal) equivalent\b'
+    ) if re.search(r'\d', text) else None
+    code_context = re.search(r'\b(?:loop|program|code|algorithm)\b', text)
+    final_value = asked(r'what (?:is|will be) the final value\b') if code_context else None
+    subnet_input = re.search(r'\bsubnet mask\b.{0,60}(?:\d+\.\d+\.\d+\.\d+|/\d+)', text)
+    scenario_calculation = quantity_request and (measured_input or subnet_input)
+    if (evidence or output_request or use_procedure or (numeric_scenario and numeric_task)
+            or scenario_calculation or conversion or final_value):
+        return _result('APPLY', evidence or output_request or use_procedure
+                       or quantity_request or conversion or final_value or numeric_task.group(0),
                        'Asks the learner to execute a procedure, calculation or code trace.', 75)
 
     evidence = asked(
