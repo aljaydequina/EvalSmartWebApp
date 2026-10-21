@@ -181,6 +181,24 @@ class MobileLoginView extends StatelessWidget {
                                   : const Text('Log in', style: TextStyle(
                                       fontSize: 16, fontWeight: FontWeight.w600)),
                             ),
+                            const SizedBox(height: 18),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const Text('New to OptiQ?',
+                                  style: TextStyle(color: _muted, fontSize: 14)),
+                                TextButton(
+                                  onPressed: isLoading ? null : onRegister,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: _blue,
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  child: const Text('Register Account',
+                                    style: TextStyle(fontSize: 14)),
+                                ),
+                              ],
+                            ),
                             const Divider(height: 24),
                             SupportContactLinks(enabled: !isLoading),
                           ],
