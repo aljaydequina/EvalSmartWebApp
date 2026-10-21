@@ -18,6 +18,7 @@ from .views import (
     ApplicantApplyAdmissionIntakeView,
 
     AdminUserListCreateView,
+    AdminNextStudentNumberView,
     AdminUserDetailView,
     AdminConvertApplicantToStudentView,
     AdminSendStudentAccountView,
@@ -105,6 +106,9 @@ urlpatterns = [
     # ==========================================
     # USERS
     # ==========================================
+
+    path('users/next-student-number/', AdminNextStudentNumberView.as_view(),
+         name='next-student-number'),
 
     path(
         'users/',

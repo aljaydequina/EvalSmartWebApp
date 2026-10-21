@@ -1,3 +1,8 @@
+from .student_numbers import (
+    normalize_student_number as _normalize_student_number,
+    student_number_error as _student_number_error,
+    next_student_number,
+)
 from rest_framework import (
     generics,
     permissions,
@@ -91,26 +96,6 @@ from .activity import (
 # =========================================================
 # STUDENT ACCOUNT HELPERS
 # =========================================================
-
-
-def _normalize_student_number(value):
-    return value.strip().upper() if isinstance(value, str) else ''
-
-
-def _student_number_error(student_number):
-    if not student_number:
-        return 'Enter the official student number issued by the school.'
-    # The school assigns the numeric suffix. Preserve its leading zeros and
-    # length; the existing database field supports up to 20 characters total.
-    if len(student_number) > 20 or not re.fullmatch(
-        r'[ABCT][0-9]{2}-[0-9]+', student_number,
-    ):
-        return (
-            'Use A, B, C, or T, followed by the two-digit entry year, '
-            'a hyphen, and the school-assigned numeric ID '
-            '(example: A26-00001; maximum 20 characters).'
-        )
-    return None
 
 
 def _student_school_email(student_number):
@@ -521,6 +506,18 @@ class _AdminDirectoryPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(user and user.is_authenticated and user.role == User.Role.ADMIN)
+
+
+class AdminNextStudentNumberView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != User.Role.ADMIN:
+            raise PermissionDenied('Only ICTD Administrators can manage user accounts.')
+        numbers = User.objects.exclude(student_number__isnull=True).exclude(
+            student_number=''
+        ).order_by('-id').values_list('student_number', flat=True)
+        return Response({'student_number': next_student_number(numbers)})
 
 
 class AdminUserListCreateView(

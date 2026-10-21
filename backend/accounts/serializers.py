@@ -1,3 +1,5 @@
+from django.db import IntegrityError, transaction
+from .student_numbers import normalize_student_number, student_number_error
 from django.urls import reverse
 
 from rest_framework import serializers
@@ -569,6 +571,7 @@ class AdminUserCreateSerializer(
             'password',
             'role',
             'department',
+            'student_number',
             'is_active',
         ]
 
@@ -607,7 +610,7 @@ class AdminUserCreateSerializer(
     ):
         attrs = super().validate(attrs)
         role = attrs.get(
-            'role'
+            'role', User.Role.STUDENT
         )
 
         department = attrs.get(
@@ -629,6 +632,19 @@ class AdminUserCreateSerializer(
                     'A department is required '
                     'for this role.'
             })
+
+        number = normalize_student_number(attrs.get('student_number'))
+        if role == User.Role.STUDENT:
+            error = student_number_error(number)
+            if error:
+                raise serializers.ValidationError({'student_number': error})
+            if User.objects.filter(student_number__iexact=number).exists():
+                raise serializers.ValidationError({
+                    'student_number': 'This student number is already assigned. Refresh the suggestion or enter the official number.'
+                })
+            attrs['student_number'] = number
+        else:
+            attrs.pop('student_number', None)
 
         return attrs
 
@@ -653,10 +669,19 @@ class AdminUserCreateSerializer(
             'password'
         )
 
-        user = User.objects.create_user(
-            password=password,
-            **validated_data
-        )
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    password=password,
+                    **validated_data
+                )
+        except IntegrityError:
+            number = validated_data.get('student_number')
+            if number and User.objects.filter(student_number__iexact=number).exists():
+                raise serializers.ValidationError({
+                    'student_number': 'This student number was just assigned. Refresh the suggestion or enter the official number.'
+                })
+            raise
 
         return user
 

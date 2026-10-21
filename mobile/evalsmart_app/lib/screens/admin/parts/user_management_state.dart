@@ -185,7 +185,7 @@ class _UserManagementState extends State<UserManagement> {
   // ADD USER
   // =========================================================
 
-  void showAddUserDialog() {
+  Future<void> showAddUserDialog() async {
     final firstNameController = TextEditingController();
 
     final lastNameController = TextEditingController();
@@ -193,6 +193,15 @@ class _UserManagementState extends State<UserManagement> {
     final emailController = TextEditingController();
 
     final passwordController = TextEditingController();
+
+    final studentNumberController = TextEditingController();
+    String? studentNumberMessage;
+    try {
+      studentNumberController.text = await UserService.nextStudentNumber(widget.token);
+    } catch (_) {
+      studentNumberMessage = 'Suggestion unavailable. Enter the official student number.';
+    }
+    if (!mounted) return;
 
     String selectedRole = 'STUDENT';
 
@@ -360,6 +369,43 @@ class _UserManagementState extends State<UserManagement> {
 
                       const SizedBox(height: 16),
 
+                      if (selectedRole == 'STUDENT') ...[
+                        TextField(
+                          controller: studentNumberController,
+                          enabled: !isCreating,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: _inputDecoration(
+                            label: 'Student Number',
+                            icon: Icons.badge_outlined,
+                            suffix: IconButton(
+                              tooltip: 'Refresh next number',
+                              icon: const Icon(Icons.refresh),
+                              onPressed: isCreating ? null : () async {
+                                try {
+                                  final number = await UserService.nextStudentNumber(widget.token);
+                                  if (!context.mounted) return;
+                                  setDialogState(() {
+                                    studentNumberController.text = number;
+                                    studentNumberMessage = null;
+                                  });
+                                } catch (_) {
+                                  if (!context.mounted) return;
+                                  setDialogState(() {
+                                    studentNumberMessage = 'Suggestion unavailable. Enter the official student number.';
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          studentNumberMessage ?? 'Suggested from the latest saved series. Confirm or replace with the official school-issued number. If blank, enter the first number.',
+                          style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
                       if (selectedRole == 'DEPT_HEAD' ||
                           selectedRole == 'INSTRUCTOR' ||
                           selectedRole == 'STUDENT') ...[
@@ -477,6 +523,13 @@ class _UserManagementState extends State<UserManagement> {
                                   );
                                   return;
                                 }
+                                if (selectedRole == 'STUDENT') {
+                                  final error = _studentNumberError(studentNumberController.text);
+                                  if (error != null) {
+                                    setDialogState(() { studentNumberMessage = error; });
+                                    return;
+                                  }
+                                }
                                 final needsDepartment =
                                     selectedRole == 'DEPT_HEAD' ||
                                     selectedRole == 'INSTRUCTOR' ||
@@ -507,6 +560,9 @@ class _UserManagementState extends State<UserManagement> {
                                     email: email,
                                     password: password,
                                     role: selectedRole,
+                                    studentNumber: selectedRole == 'STUDENT'
+                                        ? studentNumberController.text.trim().toUpperCase()
+                                        : null,
                                     departmentId: selectedDepartmentId,
                                     isActive: isActive,
                                   );

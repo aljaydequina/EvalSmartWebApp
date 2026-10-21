@@ -50,6 +50,17 @@ class UserService {
   // CREATE USER
   // =========================
 
+  static Future<String> nextStudentNumber(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/users/next-student-number/'),
+      headers: _authHeaders(token),
+    ).timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw Exception('Could not load the next student number.');
+    }
+    return (jsonDecode(response.body)['student_number'] ?? '').toString();
+  }
+
   static Future<Map<String, dynamic>> createUser({
     required String token,
     required String firstName,
@@ -59,6 +70,7 @@ class UserService {
     required String role,
     required bool isActive,
     int? departmentId,
+    String? studentNumber,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/users/'),
@@ -70,6 +82,7 @@ class UserService {
         'password': password,
         'role': role,
         'department': departmentId,
+        if (role == 'STUDENT') 'student_number': studentNumber,
         'is_active': isActive,
       }),
     );
