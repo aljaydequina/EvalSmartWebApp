@@ -213,8 +213,7 @@ class PlatformScanCamera extends ScanCameraController {
   }
 
   @override
-  // 90% JPEG is about half the upload of 97% and read the same in testing.
-  Future<Uint8List> capture() => _jpeg(maxEdge: 2048, quality: 0.90);
+  Future<Uint8List> capture() => _jpeg(maxEdge: 3000, quality: 0.97);
 
   @override
   Widget preview() => HtmlElementView(viewType: _viewType);
