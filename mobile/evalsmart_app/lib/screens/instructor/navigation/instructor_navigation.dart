@@ -12,7 +12,9 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
 
     switch (_selectedMenu) {
       case 'OMR Scanner':
-        content = InstructorAcademicScannerScreen(token: widget.token);
+        content = _useLimitedMobile
+            ? InstructorAcademicScannerScreen(token: widget.token)
+            : _buildMobileDashboard();
         break;
       case 'Results':
         content = _buildMobileResults();
@@ -108,11 +110,12 @@ extension _InstructorNavigationActions on _InstructorDashboardState {
             label: 'Dashboard',
             menu: 'Dashboard',
           ),
-          _mobileDrawerItem(
-            icon: Icons.document_scanner_outlined,
-            label: 'OMR Scanner',
-            menu: 'OMR Scanner',
-          ),
+          if (_useLimitedMobile)
+            _mobileDrawerItem(
+              icon: Icons.document_scanner_outlined,
+              label: 'OMR Scanner',
+              menu: 'OMR Scanner',
+            ),
           _mobileDrawerItem(
             icon: Icons.fact_check_outlined,
             label: 'Results',
@@ -307,8 +310,10 @@ _mobileStatCard(
                   ),
 ]),
             const SizedBox(height: 14),
-            _buildMobileScanAction(),
-            const SizedBox(height: 14),
+            if (_useLimitedMobile) ...[
+              _buildMobileScanAction(),
+              const SizedBox(height: 14),
+            ],
             _buildMobileQuickTools(),
             const SizedBox(height: 18),
             Row(
@@ -727,7 +732,7 @@ _mobileToolCard(
   }
 
   Widget _buildMobileBottomNavigation() {
-    const menus = ['Dashboard', 'OMR Scanner', 'Results'];
+    final menus = ['Dashboard', if (_useLimitedMobile) 'OMR Scanner', 'Results'];
     final index = menus.indexOf(_selectedMenu);
     // Settings remains available in the drawer; do not mark Home as selected.
     if (index < 0) return _buildUnselectedMobileBottomNavigation();
@@ -746,10 +751,11 @@ _mobileToolCard(
           }
         
       },
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
-        BottomNavigationBarItem(icon: Icon(Icons.document_scanner_outlined), activeIcon: Icon(Icons.document_scanner_rounded), label: 'Scan'),
-        BottomNavigationBarItem(icon: Icon(Icons.fact_check_outlined), activeIcon: Icon(Icons.fact_check_rounded), label: 'Results'),
+      items: [
+        const BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+        if (_useLimitedMobile)
+          const BottomNavigationBarItem(icon: Icon(Icons.document_scanner_outlined), activeIcon: Icon(Icons.document_scanner_rounded), label: 'Scan'),
+        const BottomNavigationBarItem(icon: Icon(Icons.fact_check_outlined), activeIcon: Icon(Icons.fact_check_rounded), label: 'Results'),
       ],
     );
   }
@@ -781,13 +787,14 @@ _mobileToolCard(
                 menu: 'Dashboard',
               ),
             ),
-            Expanded(
-              child: _mobileBottomNavItem(
-                icon: Icons.document_scanner_rounded,
-                label: 'Scan',
-                menu: 'OMR Scanner',
+            if (_useLimitedMobile)
+              Expanded(
+                child: _mobileBottomNavItem(
+                  icon: Icons.document_scanner_rounded,
+                  label: 'Scan',
+                  menu: 'OMR Scanner',
+                ),
               ),
-            ),
             Expanded(
               child: _mobileBottomNavItem(
                 icon: Icons.fact_check_rounded,
@@ -889,11 +896,6 @@ _mobileToolCard(
         case 'My Subjects':
           page = _buildMySubjects();
           pageKey = 'my-subjects';
-          break;
-
-        case 'OMR Scanner':
-          page = InstructorAcademicScannerScreen(token: widget.token);
-          pageKey = 'omr-scanner';
           break;
 
         case 'Settings':
@@ -1049,11 +1051,6 @@ _mobileToolCard(
             _sidebarItem(
               Icons.menu_book_rounded,
               'My Subjects',
-            ),
-
-            _sidebarItem(
-              Icons.document_scanner_rounded,
-              'OMR Scanner',
             ),
 
             _sidebarItem(

@@ -9,7 +9,7 @@ extension _OsasModernDashboard on _OsasDashboardState {
   String _modernCount(int value) => (_isLoadingStats && _recentApplicants.isEmpty) || _statsError != null ? '—' : '$value';
 
   Widget _buildModernDashboard() => LayoutBuilder(builder: (context, box) {
-    final canScan = kIsWeb || _isMobilePlatform;
+    final canScan = _isMobilePlatform;
     return RefreshIndicator(onRefresh: _loadDashboardStats,
       child: SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.all(box.maxWidth < 600 ? 18 : 28),

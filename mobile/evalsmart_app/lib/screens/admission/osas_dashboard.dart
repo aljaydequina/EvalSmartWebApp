@@ -305,6 +305,8 @@ class _OsasDashboardState extends State<OsasDashboard> {
         );
 
       case 'OMR Scanner':
+        if (!_isMobilePlatform) return _buildDashboardHome();
+
         if (kIsWeb) {
           return StandardizedWebcamScannerScreen(
             token: widget.token,
@@ -445,11 +447,6 @@ class _OsasDashboardState extends State<OsasDashboard> {
               Icons.fact_check_outlined,
               'Applicant Results',
             ),
-            if (kIsWeb)
-              _sidebarItem(
-                Icons.document_scanner_outlined,
-                'OMR Scanner',
-              ),
           ],
           _sidebarItem(
             Icons.settings_outlined,
@@ -735,8 +732,10 @@ class _OsasDashboardState extends State<OsasDashboard> {
               },
             ),
             const SizedBox(height: 14),
-            _buildMobileScanAction(),
-            const SizedBox(height: 14),
+            if (_isMobilePlatform) ...[
+              _buildMobileScanAction(),
+              const SizedBox(height: 14),
+            ],
             _buildMobileQuickTools(),
             const SizedBox(height: 16),
             _buildMobileRecentApplicants(),
@@ -1267,7 +1266,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
 
   Widget _buildMobileBottomNavigation() {
     final destinations = <String>['Dashboard', 'Applicant Verification',
-      if (kIsWeb || _isMobilePlatform) 'OMR Scanner', 'Applicant Results', 'Settings'];
+      if (_isMobilePlatform) 'OMR Scanner', 'Applicant Results', 'Settings'];
     final index = destinations.indexOf(_selectedMenu);
     // A browser can also open management pages from the drawer. Avoid marking
     // another destination active when those pages are shown.
@@ -1278,7 +1277,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
       destinations: [
         const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
         const NavigationDestination(icon: Icon(Icons.how_to_reg_outlined), label: 'Verify'),
-        if (kIsWeb || _isMobilePlatform)
+        if (_isMobilePlatform)
           const NavigationDestination(icon: Icon(Icons.document_scanner_outlined), label: 'Scan'),
         const NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'Results'),
         const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
