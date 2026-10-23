@@ -58,6 +58,7 @@ def _omr_timer(label, timing, *, log=True):
     """
     Measure only the server-side OMR call. Upload and network time are not
     included, so compare this value with the time measured on the device.
+    Reusing the same `timing` dict adds the new time to the earlier one.
     """
     started = time.perf_counter()
     outcome = 'failed'
@@ -65,7 +66,9 @@ def _omr_timer(label, timing, *, log=True):
         yield timing
         outcome = 'ok'
     finally:
-        timing['processing_ms'] = round((time.perf_counter() - started) * 1000)
+        timing['processing_ms'] = timing.get('processing_ms', 0) + round(
+            (time.perf_counter() - started) * 1000
+        )
         if log:
             scan_timing_logger.info(
                 '%s scan %s processing_ms=%d',
@@ -508,7 +511,7 @@ from subjects.models import Enrollment
 
 from .academic_omr import (
     AcademicOMRScanError,
-    decode_academic_paper_qr,
+    register_academic_paper,
     scan_academic_omr_page,
 )
 from .models import (
@@ -592,8 +595,12 @@ class AcademicOMRScanView(APIView):
 
         image_bytes = image_file.read()
 
+        timing = {}
         try:
-            qr = decode_academic_paper_qr(image_bytes)
+            # Register once; the answer reading below reuses this result.
+            with _omr_timer('academic', timing, log=False):
+                registered = register_academic_paper(image_bytes)
+            qr = registered[1]
         except AcademicOMRScanError as exc:
             return Response(
                 {'error': exc.message, 'code': exc.code},
@@ -679,12 +686,12 @@ class AcademicOMRScanView(APIView):
             .order_by('order')
         )
 
-        timing = {}
         try:
             with _omr_timer('academic', timing):
                 scan = scan_academic_omr_page(
                     image_bytes,
                     questions=questions,
+                    registered=registered,
                 )
         except AcademicOMRScanError as exc:
             return Response(

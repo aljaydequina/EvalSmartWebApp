@@ -724,6 +724,13 @@ class _StandardizedWebcamScannerScreenState
               );
             }).toList(),
           ),
+          if (_scannedPages.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'To retake a page, select it above, then tap Retake.',
+              style: TextStyle(fontSize: 11, color: AppColors.adminTextMuted),
+            ),
+          ],
           const SizedBox(height: 18),
           Container(
             width: double.infinity,
@@ -771,7 +778,11 @@ class _StandardizedWebcamScannerScreenState
                     )
                   : const Icon(Icons.document_scanner_outlined),
               label: Text(
-                _scanning ? 'Processing...' : 'Capture & Process Page $_selectedPage',
+                _scanning
+                    ? 'Processing...'
+                    : _scannedPages.containsKey(_selectedPage)
+                        ? 'Retake Page $_selectedPage'
+                        : 'Capture & Process Page $_selectedPage',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),

@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 import cv2
 import numpy as np
 
@@ -523,6 +525,32 @@ def _snap_bubble_centre(x, y, centres):
     return float(x), float(y), False
 
 
+# Every bubble of the same size uses the same masks, so build each one once
+# instead of thousands of times per page. Callers must not modify them.
+@lru_cache(maxsize=64)
+def _annulus_mask(shape, radius, background_radius):
+    yy_bg, xx_bg = np.ogrid[:shape[0], :shape[1]]
+    bg_cx = (shape[1] - 1) / 2.0
+    bg_cy = (shape[0] - 1) / 2.0
+    bg_distance_sq = (xx_bg - bg_cx) ** 2 + (yy_bg - bg_cy) ** 2
+    mask = (
+        (bg_distance_sq >= (radius * 1.25) ** 2)
+        & (bg_distance_sq <= (background_radius * 0.95) ** 2)
+    )
+    mask.flags.writeable = False
+    return mask
+
+
+@lru_cache(maxsize=64)
+def _core_mask(shape, radius):
+    yy, xx = np.ogrid[:shape[0], :shape[1]]
+    cx = (shape[1] - 1) / 2.0
+    cy = (shape[0] - 1) / 2.0
+    mask = (xx - cx) ** 2 + (yy - cy) ** 2 <= (radius * 0.70) ** 2
+    mask.flags.writeable = False
+    return mask
+
+
 def _bubble_metrics(gray, x, y, *, radius=9):
     """
     Measure one standardized bubble while ignoring the printed option letter
@@ -559,18 +587,8 @@ def _bubble_metrics(gray, x, y, *, radius=9):
     if background_roi.size == 0:
         return empty
 
-    yy_bg, xx_bg = np.ogrid[
-        :background_roi.shape[0],
-        :background_roi.shape[1],
-    ]
-    bg_cx = (background_roi.shape[1] - 1) / 2.0
-    bg_cy = (background_roi.shape[0] - 1) / 2.0
-    bg_distance_sq = (
-        (xx_bg - bg_cx) ** 2 + (yy_bg - bg_cy) ** 2
-    )
     annulus = background_roi[
-        (bg_distance_sq >= (radius * 1.25) ** 2)
-        & (bg_distance_sq <= (background_radius * 0.95) ** 2)
+        _annulus_mask(background_roi.shape, radius, background_radius)
     ]
     if annulus.size < 20:
         annulus = background_roi.reshape(-1)
@@ -585,16 +603,9 @@ def _bubble_metrics(gray, x, y, *, radius=9):
     if roi.size == 0:
         return empty
 
-    yy, xx = np.ogrid[:roi.shape[0], :roi.shape[1]]
-    cx = (roi.shape[1] - 1) / 2.0
-    cy = (roi.shape[0] - 1) / 2.0
-
     # Ignore most of the printed circle outline. The option letter remains
     # inside this region, so morphology and median contrast are both used.
-    core = (
-        (xx - cx) ** 2 + (yy - cy) ** 2
-        <= (radius * 0.70) ** 2
-    )
+    core = _core_mask(roi.shape, radius)
     core_pixels = roi[core].astype(np.float32)
     if core_pixels.size == 0:
         return empty
@@ -839,17 +850,9 @@ def _metric_is_weak_mark(metric):
     )
 
 
-def _page_choice_thresholds(gray, centres, template, page_number):
-    """
-    Estimate the blank/noise ceiling from this exact captured page.
-
-    A multiple-choice item can contain at most one intended answer, therefore
-    most printed bubbles on a page are blank. The 70th percentile is a robust
-    estimate of the page's blank/noise level and adapts to phone exposure,
-    shadows, paper tone, and print darkness.
-    """
-    scores = []
-
+def _measure_page_rows(gray, centres, template, page_number):
+    """Measure every answer row on the page once, keyed by (block, offset)."""
+    measured = {}
     for section in template['sections']:
         if section['page_number'] != page_number:
             continue
@@ -858,14 +861,34 @@ def _page_choice_thresholds(gray, centres, template, page_number):
             centre_offset = _block_offset(centres, block)
             for offset in range(block['count']):
                 y = block['y_start'] + (offset * block['y_step'])
-                metrics, _ = _choice_metrics(
+                measured[(id(block), offset)] = _choice_metrics(
                     gray,
                     centres,
                     block['xs'],
                     y,
                     centre_offset,
                 )
-                scores.extend(metric['score'] for metric in metrics)
+    return measured
+
+
+def _page_choice_thresholds(gray, centres, template, page_number, *, measured=None):
+    """
+    Estimate the blank/noise ceiling from this exact captured page.
+
+    A multiple-choice item can contain at most one intended answer, therefore
+    most printed bubbles on a page are blank. The 70th percentile is a robust
+    estimate of the page's blank/noise level and adapts to phone exposure,
+    shadows, paper tone, and print darkness.
+
+    `measured` holds the rows from _measure_page_rows(), so the page is not
+    measured a second time.
+    """
+    if measured is None:
+        measured = _measure_page_rows(gray, centres, template, page_number)
+
+    scores = []
+    for metrics, _ in measured.values():
+        scores.extend(metric['score'] for metric in metrics)
 
     if not scores:
         return {
@@ -903,13 +926,14 @@ def _read_choice(
     *,
     thresholds=None,
     centre_offset=None,
+    measured=None,
 ):
     if label_mode == 'position':
         labels = tuple(str(i + 1) for i in range(len(xs)))
     else:
         labels = _regular_labels(item_number, len(xs))
 
-    metrics, snapped_count = _choice_metrics(
+    metrics, snapped_count = measured or _choice_metrics(
         gray,
         centres,
         xs,
@@ -1374,11 +1398,13 @@ def scan_standardized_omr_page(
             code='LOW_TEMPLATE_MATCH',
         )
 
+    measured = _measure_page_rows(gray, centres, template, page_number)
     thresholds = _page_choice_thresholds(
         gray,
         centres,
         template,
         page_number,
+        measured=measured,
     )
 
     section_results = []
@@ -1393,7 +1419,6 @@ def scan_standardized_omr_page(
 
         answers = []
         for block in section['blocks']:
-            centre_offset = _block_offset(centres, block)
             for offset in range(block['count']):
                 item_number = block['start_item'] + offset
                 y = block['y_start'] + (offset * block['y_step'])
@@ -1406,7 +1431,7 @@ def scan_standardized_omr_page(
                     y,
                     block['label_mode'],
                     thresholds=thresholds,
-                    centre_offset=centre_offset,
+                    measured=measured[(id(block), offset)],
                 )
                 answers.append(answer)
 

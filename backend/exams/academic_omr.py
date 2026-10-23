@@ -383,17 +383,22 @@ def _academic_page_thresholds(
     *,
     layout_fn=_academic_answer_page_layout,
     bubble_centers=None,
+    metrics_rows=None,
 ):
     """Estimate a blank/noise ceiling from this exact camera image."""
     all_scores = []
 
     for local_index in range(page_question_count):
-        metrics = _academic_answer_metrics(
-            gray,
-            local_index,
-            page_question_count,
-            layout_fn=layout_fn,
-            bubble_centers=bubble_centers,
+        metrics = (
+            metrics_rows[local_index]
+            if metrics_rows is not None
+            else _academic_answer_metrics(
+                gray,
+                local_index,
+                page_question_count,
+                layout_fn=layout_fn,
+                bubble_centers=bubble_centers,
+            )
         )
         all_scores.extend(item['score'] for item in metrics)
 
@@ -444,14 +449,16 @@ def _read_academic_answer(
     thresholds=None,
     layout_fn=_academic_answer_page_layout,
     bubble_centers=None,
+    metrics=None,
 ):
-    metrics = _academic_answer_metrics(
-        gray,
-        local_index,
-        page_question_count,
-        layout_fn=layout_fn,
-        bubble_centers=bubble_centers,
-    )
+    if metrics is None:
+        metrics = _academic_answer_metrics(
+            gray,
+            local_index,
+            page_question_count,
+            layout_fn=layout_fn,
+            bubble_centers=bubble_centers,
+        )
     scores = [item['score'] for item in metrics]
 
     thresholds = thresholds or {
@@ -554,11 +561,24 @@ def _scan_academic_layout_candidate(
 ):
     """Classify answers after the printed circles have identified the grid."""
     page_question_count = len(page_questions)
+    # Measure each bubble once. The page threshold and the answer reading use
+    # the same measurements, which previously were computed twice per bubble.
+    metrics_rows = [
+        _academic_answer_metrics(
+            gray,
+            local_index,
+            page_question_count,
+            layout_fn=layout_fn,
+            bubble_centers=bubble_centers,
+        )
+        for local_index in range(page_question_count)
+    ]
     thresholds = _academic_page_thresholds(
         gray,
         page_question_count,
         layout_fn=layout_fn,
         bubble_centers=bubble_centers,
+        metrics_rows=metrics_rows,
     )
 
     detected_rows = []
@@ -574,6 +594,7 @@ def _scan_academic_layout_candidate(
             thresholds=thresholds,
             layout_fn=layout_fn,
             bubble_centers=bubble_centers,
+            metrics=metrics_rows[local_index],
         )
         detected_rows.append(detected)
 
@@ -1294,7 +1315,9 @@ def _academic_focus_score(warped):
     return float(cv2.Laplacian(roi, cv2.CV_64F).var())
 
 
-def scan_academic_omr_page(image_bytes, *, questions):
+def scan_academic_omr_page(image_bytes, *, questions, registered=None):
+    """Read one page. Pass `registered` from register_academic_paper() to
+    reuse the page registration instead of decoding the photo again."""
     questions = list(questions)
     expected_total_pages = total_omr_pages(len(questions))
 
@@ -1304,15 +1327,7 @@ def scan_academic_omr_page(image_bytes, *, questions):
             code='NO_QUESTIONS',
         )
 
-    image_array = np.frombuffer(image_bytes, dtype=np.uint8)
-    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
-    if image is None:
-        raise AcademicOMRScanError(
-            'The camera image could not be opened.',
-            code='INVALID_IMAGE',
-        )
-
-    warped, qr, _ = _registered_academic_image(image)
+    warped, qr = registered or register_academic_paper(image_bytes)
     if _academic_focus_score(warped) < 28.0:
         raise AcademicOMRScanError(
             'The answer area is too blurry. Hold steady and focus on the paper.',
@@ -1405,7 +1420,8 @@ def scan_academic_omr_page(image_bytes, *, questions):
     }
 
 
-def decode_academic_paper_qr(image_bytes):
+def register_academic_paper(image_bytes):
+    """Decode the photo and find its marks and QR once; returns (warped, qr)."""
     image_array = np.frombuffer(image_bytes, dtype=np.uint8)
     image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
     if image is None:
@@ -1414,5 +1430,9 @@ def decode_academic_paper_qr(image_bytes):
             code='INVALID_IMAGE',
         )
 
-    _, qr, _ = _registered_academic_image(image)
-    return qr
+    warped, qr, _ = _registered_academic_image(image)
+    return warped, qr
+
+
+def decode_academic_paper_qr(image_bytes):
+    return register_academic_paper(image_bytes)[1]

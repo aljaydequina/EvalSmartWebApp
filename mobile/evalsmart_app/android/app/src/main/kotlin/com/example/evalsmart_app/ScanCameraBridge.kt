@@ -149,7 +149,9 @@ class ScanCameraBridge(private val activity: Activity, engine: FlutterEngine) {
                 map.getOutputSizes(android.graphics.SurfaceTexture::class.java).any { it == yuv }
             }.toTypedArray()
             val jpegSizes = map.getOutputSizes(ImageFormat.JPEG)
-            val photoSize = jpegSizes.filter { it.width * it.height <= 5_000_000 }
+            // About 3 MP (e.g. 2048x1536) is above the 1240x1754 page the
+            // backend reads, and uploads much faster than 5 MP on mobile data.
+            val photoSize = jpegSizes.filter { it.width * it.height <= 3_200_000 }
                 .maxByOrNull { it.width * it.height } ?: jpegSizes.minByOrNull { it.width * it.height }!!
             val size = previewSize(if (common.isNotEmpty()) common
                 else map.getOutputSizes(ImageFormat.YUV_420_888), photoSize)
@@ -357,7 +359,7 @@ class ScanCameraBridge(private val activity: Activity, engine: FlutterEngine) {
                     if (supportsTorch) set(CaptureRequest.FLASH_MODE,
                         if (torchEnabled) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF)
                     set(CaptureRequest.JPEG_ORIENTATION, (orientation + extraRotation) % 360)
-                    set(CaptureRequest.JPEG_QUALITY, 97.toByte())
+                    set(CaptureRequest.JPEG_QUALITY, 90.toByte())
                 }
                 active.capture(request.build(), object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureFailed(session: CameraCaptureSession, request: CaptureRequest, failure: CaptureFailure) {
