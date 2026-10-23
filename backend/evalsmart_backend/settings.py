@@ -223,3 +223,20 @@ GMAIL_API_CLIENT_ID = config('GMAIL_API_CLIENT_ID', default='').strip()
 GMAIL_API_CLIENT_SECRET = config('GMAIL_API_CLIENT_SECRET', default='').strip()
 GMAIL_API_REFRESH_TOKEN = config('GMAIL_API_REFRESH_TOKEN', default='').strip()
 GMAIL_API_SENDER = config('GMAIL_API_SENDER', default='optiq.helpdesk@gmail.com').strip()
+
+# Print one scan timing line per final scan during local testing.
+# settings_render.py defines its own LOGGING for deployment.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'loggers': {
+        'optiq.scan_timing': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

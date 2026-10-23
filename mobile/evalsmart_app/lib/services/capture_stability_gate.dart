@@ -8,6 +8,10 @@ class CaptureStabilityGate {
   DateTime? _firstReady;
   int _streak = 0;
 
+  /// True from the first ready frame until the next reset. It only drives the
+  /// guide glow; capture still requires [observe] to return true.
+  bool get tracking => _streak > 0;
+
   void reset() {
     _key = null;
     _corners = null;

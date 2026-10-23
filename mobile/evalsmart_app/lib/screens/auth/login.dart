@@ -7,6 +7,7 @@ import 'mobile_login_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
+import 'package:evalsmart_app/services/session_store.dart';
 import 'package:evalsmart_app/screens/auth/register.dart';
 import 'package:evalsmart_app/screens/auth/forgot_password.dart';
 import 'package:evalsmart_app/screens/admin/admin_dashboard.dart';
@@ -15,6 +16,42 @@ import 'package:evalsmart_app/screens/department/dept_dashboard.dart';
 import 'package:evalsmart_app/screens/student/student_dashboard.dart';
 import 'package:evalsmart_app/screens/instructor/instructor_dashboard.dart';
 import 'package:evalsmart_app/screens/applicant/applicant_dashboard.dart';
+
+/// The portal for a login response or a restored browser session; null when
+/// the token is missing or the role has no dashboard.
+Widget? dashboardForSession(
+  Map<String, dynamic> result, {
+  String fallbackUsername = '',
+}) {
+  final role = result['role']?.toString().trim().toUpperCase();
+  final resultUsername = result['username']?.toString() ?? fallbackUsername;
+  final displayName = result['display_name']?.toString().trim() ?? '';
+  final studentNumber = result['student_number']?.toString().trim() ?? '';
+  final schoolEmail = result['school_email']?.toString().trim() ?? '';
+  final accessToken = result['access']?.toString() ?? '';
+
+  if (accessToken.isEmpty) return null;
+
+  if (role == 'ADMIN') {
+    return AdminDashboard(username: resultUsername, token: accessToken);
+  } else if (role == 'OSAS') {
+    return OsasDashboard(username: resultUsername, token: accessToken);
+  } else if (role == 'DEPT_HEAD') {
+    return DeptDashboard(username: resultUsername, token: accessToken);
+  } else if (role == 'INSTRUCTOR') {
+    return InstructorDashboard(username: resultUsername, token: accessToken);
+  } else if (role == 'STUDENT') {
+    return StudentDashboard(
+      username: displayName.isNotEmpty ? displayName : resultUsername,
+      token: accessToken,
+      studentNumber: studentNumber,
+      schoolEmail: schoolEmail,
+    );
+  } else if (role == 'APPLICANT') {
+    return ApplicantDashboard(username: resultUsername, token: accessToken);
+  }
+  return null;
+}
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,6 +75,30 @@ class _LoginScreenState extends State<LoginScreen> {
   _LoginSide _side = _LoginSide.overview;
   bool _photosPaused = false;
   String? _errorMessage;
+
+  bool _restoring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // After a browser refresh, reopen the portal this tab was signed in to.
+    final session = SessionStore.restoreOnStartup();
+    final portal = session == null ? null : dashboardForSession(session);
+    if (portal != null) {
+      _restoring = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => portal),
+        );
+      });
+      return;
+    }
+    // Every logout and password change returns here, so the stored browser
+    // session ends with it.
+    SessionStore.clear();
+  }
 
   @override
   void dispose() {
@@ -69,12 +130,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      final role = result['role']?.toString().trim().toUpperCase();
-      final resultUsername = result['username']?.toString() ?? username;
-      final displayName = result['display_name']?.toString().trim() ?? '';
-      final studentNumber =
-          result['student_number']?.toString().trim() ?? '';
-      final schoolEmail = result['school_email']?.toString().trim() ?? '';
       final accessToken = result['access']?.toString() ?? '';
 
       if (accessToken.isEmpty) {
@@ -85,43 +140,12 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      Widget destination;
+      final destination = dashboardForSession(
+        result,
+        fallbackUsername: username,
+      );
 
-      if (role == 'ADMIN') {
-        destination = AdminDashboard(
-          username: resultUsername,
-          token: accessToken,
-        );
-      } else if (role == 'OSAS') {
-        destination = OsasDashboard(
-          username: resultUsername,
-          token: accessToken,
-        );
-      } else if (role == 'DEPT_HEAD') {
-        destination = DeptDashboard(
-          username: resultUsername,
-          token: accessToken,
-        );
-      } else if (role == 'INSTRUCTOR') {
-        destination = InstructorDashboard(
-          username: resultUsername,
-          token: accessToken,
-        );
-      } else if (role == 'STUDENT') {
-        destination = StudentDashboard(
-          username: displayName.isNotEmpty
-              ? displayName
-              : resultUsername,
-          token: accessToken,
-          studentNumber: studentNumber,
-          schoolEmail: schoolEmail,
-        );
-      } else if (role == 'APPLICANT') {
-        destination = ApplicantDashboard(
-          username: resultUsername,
-          token: accessToken,
-        );
-      } else {
+      if (destination == null) {
         setState(() {
           _errorMessage =
               'This account does not have an available dashboard yet.';
@@ -131,6 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
+      SessionStore.save(result);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => destination),
@@ -187,6 +212,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_restoring) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     // Phones and tablets share the mobile sign-in view in apps and browsers.
     if (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS) {

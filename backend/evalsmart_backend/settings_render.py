@@ -59,7 +59,7 @@ if EMAIL_BACKEND == 'accounts.gmail_backend.EmailBackend':
     if not all((GMAIL_API_CLIENT_ID, GMAIL_API_CLIENT_SECRET, GMAIL_API_REFRESH_TOKEN, GMAIL_API_SENDER)):
         raise ImproperlyConfigured('Configure Gmail API credentials in Render Environment before deployment.')
     if DEFAULT_FROM_EMAIL.casefold() != GMAIL_API_SENDER.casefold():
-        raise ImproperlyConfigured('DEFAULT_FROM_EMAIL must match GMAIL_API_SENDER.')\
+        raise ImproperlyConfigured('DEFAULT_FROM_EMAIL must match GMAIL_API_SENDER.')
 
 LOGGING = {
     "version": 1,
@@ -69,11 +69,21 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "level": "ERROR",
         },
+        "console_info": {
+            "class": "logging.StreamHandler",
+            "level": "INFO",
+        },
     },
     "loggers": {
         "django.request": {
             "handlers": ["console_errors"],
             "level": "ERROR",
+            "propagate": False,
+        },
+        # One line per final scan, e.g. "academic scan ok processing_ms=840".
+        "optiq.scan_timing": {
+            "handlers": ["console_info"],
+            "level": "INFO",
             "propagate": False,
         },
     },

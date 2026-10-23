@@ -1,1 +1,1 @@
-web: gunicorn evalsmart_backend.wsgi:application
+web: gunicorn evalsmart_backend.wsgi:application --threads 4 --timeout 60

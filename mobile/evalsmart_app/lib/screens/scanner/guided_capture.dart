@@ -52,6 +52,7 @@ class GuidedCaptureScreen extends StatefulWidget {
 
 class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
     with WidgetsBindingObserver {
+  static const _alignedGlow = Color(0xFFFFD600);
   late final ScanCameraController _camera;
   final CaptureStabilityGate _gate = CaptureStabilityGate();
   Timer? _timer;
@@ -62,6 +63,8 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
   int? _lastSequence;
   int _stale = 0;
   int _session = 0;
+
+  bool get _aligned => _gate.tracking && _camera.ready;
 
   @override
   void initState() {
@@ -146,12 +149,13 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
       _stale = frame.sequence == _lastSequence ? _stale + 1 : 0;
       _lastSequence = frame.sequence;
       if (_stale > 0) {
-        _gate.reset();
-        setState(
-          () => _message = _stale >= 4
-              ? 'Camera preview paused. Tap Reconnect.'
-              : 'Waiting for a new camera frame...',
-        );
+        // Android produces a new preview about every 950 ms, so a 450 ms poll
+        // often sees the previous frame. Skip it without losing stability
+        // progress; only a long run of repeats means the preview stopped.
+        if (_stale >= 4) {
+          _gate.reset();
+          setState(() => _message = 'Camera preview paused. Tap Reconnect.');
+        }
         return;
       }
       final data =
@@ -465,44 +469,33 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
                                       ),
                               ),
                       ),
-                    const IgnorePointer(
+                    IgnorePointer(
                       child: Padding(
-                        padding: EdgeInsets.all(8),
-                        child: DecoratedBox(
-                          key: ValueKey('camera-guide'),
+                        padding: const EdgeInsets.all(8),
+                        // Yellow glow: the server found the page and its marks
+                        // at a usable angle. Auto-capture follows once steady.
+                        child: AnimatedContainer(
+                          key: const ValueKey('camera-guide'),
+                          duration: const Duration(milliseconds: 200),
                           decoration: BoxDecoration(
-                            border: Border.fromBorderSide(
-                              BorderSide(color: Colors.white, width: 2),
+                            border: Border.all(
+                              color: _aligned ? _alignedGlow : Colors.white,
+                              width: _aligned ? 4 : 2,
                             ),
+                            boxShadow: _aligned
+                                ? [
+                                    BoxShadow(
+                                      color: _alignedGlow.withValues(alpha: 0.75),
+                                      blurRadius: 16,
+                                      spreadRadius: 2,
+                                      blurStyle: BlurStyle.outer,
+                                    ),
+                                  ]
+                                : const [],
                           ),
                         ),
                       ),
                     ),
-                      Positioned(
-                        top: 14,
-                        left: 14,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.adminPrimary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _camera.ready &&
-                                    _camera.previewAspectRatio > 1
-                                ? (kIsWeb ? 'LANDSCAPE' : 'LANDSCAPE - FULL FRAME')
-                                : (kIsWeb ? 'PORTRAIT' : 'PORTRAIT - FULL FRAME'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),

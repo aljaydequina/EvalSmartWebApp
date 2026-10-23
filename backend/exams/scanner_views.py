@@ -1,3 +1,7 @@
+import logging
+import time
+from contextlib import contextmanager
+
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -46,9 +50,34 @@ def _uploaded_scan_is_image(image_file):
     return False
 
 
+scan_timing_logger = logging.getLogger('optiq.scan_timing')
+
+
+@contextmanager
+def _omr_timer(label, timing, *, log=True):
+    """
+    Measure only the server-side OMR call. Upload and network time are not
+    included, so compare this value with the time measured on the device.
+    """
+    started = time.perf_counter()
+    outcome = 'failed'
+    try:
+        yield timing
+        outcome = 'ok'
+    finally:
+        timing['processing_ms'] = round((time.perf_counter() - started) * 1000)
+        if log:
+            scan_timing_logger.info(
+                '%s scan %s processing_ms=%d',
+                label, outcome, timing['processing_ms'],
+            )
+
+
 class CaptureCheckThrottle(UserRateThrottle):
     scope = 'camera_capture'
-    rate = '90/min'
+    # The camera polls every 450 ms with one request in flight, which can
+    # reach about 130 checks per minute on a fast connection.
+    rate = '180/min'
 
 
 class CameraCaptureCheckView(APIView):
@@ -69,12 +98,17 @@ class CameraCaptureCheckView(APIView):
         if image.size > 3 * 1024 * 1024:
             return Response({'error': 'The preview must be 3 MB or smaller.'}, status=400)
         from .capture_readiness import check_capture
+        timing = {}
         try:
-            data = check_capture(
-                image.read(), mode=mode,
-                page_number=request.data.get('page_number', 1),
-                template_code=request.data.get('template_code', 'DAT_L2_FORM_C'),
-            )
+            # Previews arrive several times per second; return the time
+            # without writing a log line for each one.
+            with _omr_timer('preview', timing, log=False):
+                data = check_capture(
+                    image.read(), mode=mode,
+                    page_number=request.data.get('page_number', 1),
+                    template_code=request.data.get('template_code', 'DAT_L2_FORM_C'),
+                )
+            data['processing_ms'] = timing['processing_ms']
             return Response(data)
         except (ValueError, TypeError) as exc:
             return Response({'error': str(exc)}, status=400)
@@ -249,13 +283,15 @@ class AdmissionOMRScanView(APIView):
             .order_by('order')
         )
 
+        timing = {}
         try:
-            scan = scan_admission_omr_page(
-                image_file.read(),
-                exam_id=exam_id,
-                schedule_id=schedule_id,
-                questions=questions,
-            )
+            with _omr_timer('admission', timing):
+                scan = scan_admission_omr_page(
+                    image_file.read(),
+                    exam_id=exam_id,
+                    schedule_id=schedule_id,
+                    questions=questions,
+                )
         except OMRScanError as exc:
             return Response(
                 {
@@ -310,6 +346,7 @@ class AdmissionOMRScanView(APIView):
         }
         scan['exam_title'] = schedule.exam.title
         scan['can_accept_page'] = True
+        scan['processing_ms'] = timing['processing_ms']
 
         return Response(scan, status=status.HTTP_200_OK)
 
@@ -402,12 +439,14 @@ class AdmissionStandardizedOMRScanView(APIView):
             or DAT_LEVEL_2_FORM_C['code']
         )
 
+        timing = {}
         try:
-            scan = scan_standardized_omr_page(
-                image_file.read(),
-                template_code=template_code,
-                page_number=page_number,
-            )
+            with _omr_timer('standardized', timing):
+                scan = scan_standardized_omr_page(
+                    image_file.read(),
+                    template_code=template_code,
+                    page_number=page_number,
+                )
         except StandardizedOMRScanError as exc:
             return Response(
                 {
@@ -452,6 +491,7 @@ class AdmissionStandardizedOMRScanView(APIView):
             'end_time': schedule.end_time,
         }
         scan['can_accept_page'] = True
+        scan['processing_ms'] = timing['processing_ms']
 
         return Response(scan, status=status.HTTP_200_OK)
 
@@ -639,11 +679,13 @@ class AcademicOMRScanView(APIView):
             .order_by('order')
         )
 
+        timing = {}
         try:
-            scan = scan_academic_omr_page(
-                image_bytes,
-                questions=questions,
-            )
+            with _omr_timer('academic', timing):
+                scan = scan_academic_omr_page(
+                    image_bytes,
+                    questions=questions,
+                )
         except AcademicOMRScanError as exc:
             return Response(
                 {'error': exc.message, 'code': exc.code},
@@ -723,6 +765,7 @@ class AcademicOMRScanView(APIView):
                 if existing_result is not None
                 else None
             ),
+            'processing_ms': timing['processing_ms'],
         })
 
         return Response(scan, status=status.HTTP_200_OK)
