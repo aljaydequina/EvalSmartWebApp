@@ -63,12 +63,6 @@ ACADEMIC_MIN_MEDIAN_DROP = 28.0
 ACADEMIC_MIN_MEAN_DROP = 22.0
 ACADEMIC_MIN_DARK_RATIO = 0.16
 
-# Compared with the student's usual shading on the same page: a mark weaker
-# than this share is treated as erasure residue, and a lighter second mark
-# this far below the first is not counted as a second answer.
-ACADEMIC_RELATIVE_MARK_RATIO = 0.50
-ACADEMIC_ERASURE_GAP = 0.25
-
 # Keep academic answer sheets on a stable grid instead of changing the bubble
 # geometry aggressively when the number of questions changes. The previous
 # 50-item sheet used 13 rows per column and was reliable in camera testing.
@@ -236,13 +230,8 @@ def _academic_bubble_metrics(gray, x_pt, y_pt, radius_pt):
 
     median_value = float(np.median(pixels))
     mean_value = float(np.mean(pixels))
-    # Shadows and dim photos darken the paper and the pencil together. Scale
-    # the contrast to normally lit paper (about 230) so a light mark in a
-    # shadow measures like the same mark in good light. Bright paper is
-    # never scaled down.
-    exposure_gain = min(2.0, max(1.0, 230.0 / max(local_background, 1.0)))
-    median_drop = max(0.0, local_background - median_value) * exposure_gain
-    mean_drop = max(0.0, local_background - mean_value) * exposure_gain
+    median_drop = max(0.0, local_background - median_value)
+    mean_drop = max(0.0, local_background - mean_value)
 
     dark_cutoff = max(55.0, min(205.0, local_background - 48.0))
     dark_ratio = float(np.mean(pixels < dark_cutoff))
@@ -398,7 +387,6 @@ def _academic_page_thresholds(
 ):
     """Estimate a blank/noise ceiling from this exact camera image."""
     all_scores = []
-    page_rows = []
 
     for local_index in range(page_question_count):
         metrics = (
@@ -412,7 +400,6 @@ def _academic_page_thresholds(
                 bubble_centers=bubble_centers,
             )
         )
-        page_rows.append(metrics)
         all_scores.extend(item['score'] for item in metrics)
 
     if not all_scores:
@@ -435,19 +422,10 @@ def _academic_page_thresholds(
         min(mark_threshold - 0.07, blank_ceiling + 0.06),
     )
 
-    # How dark this student usually shades: the median of the strongest
-    # bubble in each answered row. Erasure residue is much lighter than that.
-    answered = [
-        max(item['score'] for item in metrics)
-        for metrics in page_rows
-        if any(_metric_is_real_mark(item, mark_threshold) for item in metrics)
-    ]
-
     return {
         'mark_threshold': mark_threshold,
         'unclear_threshold': unclear_threshold,
         'margin': ACADEMIC_MIN_MARK_MARGIN,
-        'typical_mark': float(np.median(answered)) if answered else None,
     }
 
 
@@ -507,26 +485,6 @@ def _read_academic_answer(
         if _metric_is_real_mark(metric, mark_threshold)
     ]
 
-    typical_mark = thresholds.get('typical_mark')
-    relative_floor = (
-        typical_mark * ACADEMIC_RELATIVE_MARK_RATIO
-        if typical_mark
-        else None
-    )
-
-    if len(marked) > 1 and relative_floor is not None:
-        # A changed answer leaves lighter residue in the first choice. Keep
-        # only the mark at the student's usual darkness when the others are
-        # clearly lighter; two equally dark marks stay MULTIPLE.
-        ranked = sorted(marked, key=lambda index: scores[index], reverse=True)
-        strongest, runner_up = scores[ranked[0]], scores[ranked[1]]
-        if (
-            strongest >= relative_floor
-            and runner_up < relative_floor
-            and strongest - runner_up >= ACADEMIC_ERASURE_GAP
-        ):
-            marked = [ranked[0]]
-
     if len(marked) == 1:
         selected_index = marked[0]
         selected_score = scores[selected_index]
@@ -539,12 +497,7 @@ def _read_academic_answer(
             default=0.0,
         )
 
-        if (selected_score - competing) >= min_margin and (
-            # Much lighter than the student's other answers: likely an
-            # erased choice, so ask the instructor instead of guessing.
-            relative_floor is None
-            or selected_score >= relative_floor
-        ):
+        if (selected_score - competing) >= min_margin:
             selected = ANSWER_LABELS[selected_index]
             status = 'OK'
             confidence = min(
@@ -1306,11 +1259,15 @@ def _decode_qr(image):
     }
 
 
-def _registered_academic_image(image):
-    """Find all four real markers and an upright QR, never guess alignment."""
+def _registered_academic_image(image, rotations=(0, 1, 2, 3)):
+    """Find all four real markers and an upright QR, never guess alignment.
+
+    `rotations` are quarter turns to try; the camera preview check limits
+    them, while a final scan always tries all four.
+    """
     marker_error = None
     qr_error = None
-    for turns in range(4):
+    for turns in rotations:
         rotated = np.ascontiguousarray(np.rot90(image, turns))
         try:
             source = _find_registration_centers(rotated)

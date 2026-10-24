@@ -1087,14 +1087,18 @@ def _scan_focus_score(gray):
     return float(cv2.Laplacian(resized, cv2.CV_64F).var())
 
 
-def _registered_standardized_image(image, template):
-    """Try physical rotation without weakening the existing template guards."""
+def _registered_standardized_image(image, template, rotations=(0, 1, 2, 3)):
+    """Try physical rotation without weakening the existing template guards.
+
+    `rotations` are quarter turns to try; the camera preview check limits
+    them, while a final scan always tries all four.
+    """
     demo = _registered_demo_image(image, template)
     if demo is not None:
         return demo
     best = None
     last_error = None
-    for turns in range(4):
+    for turns in rotations:
         rotated = np.ascontiguousarray(np.rot90(image, turns))
         try:
             source = _detect_page_quad(rotated)

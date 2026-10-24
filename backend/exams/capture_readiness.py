@@ -12,6 +12,13 @@ from .standardized_omr import (
     _registered_standardized_image, MIN_TEMPLATE_MATCH, MIN_PAGE_MATCH_MARGIN,
 )
 
+# The camera guide is portrait, so previews need only upright and upside-down
+# pages. Each extra turn costs a full search on frames that are not ready yet,
+# which slowed detection while the paper was being positioned. The final
+# scan still tries all four turns.
+PREVIEW_ROTATIONS = (0, 2)
+
+
 def check_capture(image_bytes, *, mode, page_number=1, template_code='DAT_L2_FORM_C'):
     try:
         with Image.open(BytesIO(image_bytes)) as header:
@@ -31,7 +38,9 @@ def check_capture(image_bytes, *, mode, page_number=1, template_code='DAT_L2_FOR
         image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     try:
         if mode == 'academic':
-            warped, qr, corners = _registered_academic_image(image)
+            warped, qr, corners = _registered_academic_image(
+                image, rotations=PREVIEW_ROTATIONS,
+            )
             focus = _academic_focus_score(warped)
             if focus < 28:
                 return {'ready': False, 'message': 'Hold steady; the answer area is blurry.',
@@ -44,7 +53,9 @@ def check_capture(image_bytes, *, mode, page_number=1, template_code='DAT_L2_FOR
             if not 1 <= page_number <= template['page_count']:
                 raise ValueError('Invalid standardized page.')
             _, _, _, detected, matches, focus, corners = (
-                _registered_standardized_image(image, template)
+                _registered_standardized_image(
+                    image, template, rotations=PREVIEW_ROTATIONS,
+                )
             )
             if matches[detected] < MIN_TEMPLATE_MATCH:
                 return {'ready': False, 'message': 'Show the complete standardized page.',

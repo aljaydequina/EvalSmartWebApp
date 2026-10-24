@@ -172,7 +172,9 @@ class ScanCameraBridge(private val activity: Activity, engine: FlutterEngine) {
                 if (image != null) {
                     try {
                         val now = android.os.SystemClock.elapsedRealtime()
-                        if (ticket == generation && now - lastPreviewTime >= 950) {
+                        // Match the app's 450 ms readiness poll: two frames span
+                        // the 900 ms stability rule. Preview frames only.
+                        if (ticket == generation && now - lastPreviewTime >= 450) {
                             lastPreviewTime = now
                             val frameLighting = lightingRevision
                             val plane = image.planes[0]
