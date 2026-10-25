@@ -35,28 +35,79 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   Widget _withProfilePrompt(Widget content) {
     if (_profileComplete == true) return content;
-    return Column(children: [
-      Material(
-        color: AppColors.adminPrimarySoft,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_profileLoading ? 'Loading applicant profile...' :
-                _profileError ?? 'Complete your profile before applying for admission.',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-            if (!_profileLoading) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _profileError != null ? _loadApplicantProfile : _openApplicantProfile,
-                icon: Icon(_profileError != null ? Icons.refresh : Icons.person_outline),
-                label: Text(_profileError != null ? 'Retry' : 'Complete Profile'),
-              ),
-            ],
-          ]),
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 700;
+      final retry = _profileError != null;
+      final details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _profileLoading ? 'Loading your profile' :
+                retry ? 'Profile unavailable' : 'Complete your applicant profile',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
+                color: AppColors.adminText),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            _profileLoading ? 'Checking your application details...' :
+                _profileError ?? 'Add your personal details, address, education and guardian information before applying.',
+            style: const TextStyle(fontSize: 13, height: 1.4,
+                color: AppColors.adminTextMuted),
+          ),
+        ],
+      );
+      final action = FilledButton.icon(
+        onPressed: _profileLoading ? null :
+            retry ? _loadApplicantProfile : _openApplicantProfile,
+        icon: _profileLoading
+            ? const SizedBox(width: 18, height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2))
+            : Icon(retry ? Icons.refresh : Icons.person_outline, size: 20),
+        label: Text(_profileLoading ? 'Loading...' : retry ? 'Retry' : 'Complete Profile'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.adminPrimary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-      ),
-      Expanded(child: content),
-    ]);
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            margin: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 16 : 22,
+                compact ? 16 : 24, 0),
+            padding: EdgeInsets.all(compact ? 16 : 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.adminBorder),
+            ),
+            child: compact
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    details,
+                    const SizedBox(height: 14),
+                    action,
+                  ])
+                : Row(children: [
+                    Container(
+                      width: 48, height: 48,
+                      decoration: BoxDecoration(color: AppColors.adminPrimarySoft,
+                          borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.person_outline,
+                          color: AppColors.adminPrimary, size: 26),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(child: details),
+                    const SizedBox(width: 24),
+                    action,
+                  ]),
+          ),
+          Expanded(child: content),
+        ],
+      );
+    });
   }
   String _selectedMenu = 'Dashboard';
   bool _dashboardBookingLoading = true;

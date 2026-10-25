@@ -765,7 +765,10 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
     final summaryDocumentText = totalRequirements == 0
         ? '$submittedCount submitted'
         : '$submittedCount of $totalRequirements submitted';
-    final summaryActionLabel = !hasApplied
+    final needsProfile = _profileComplete != true;
+    final summaryActionLabel = needsProfile
+        ? 'Complete Profile'
+        : !hasApplied
         ? 'Start Application'
         : isVerifiedStatus
             ? 'View Exam Schedule'
@@ -777,14 +780,18 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
         : 'Admission Requirements';
 
     Widget buildApplicationSummaryCard() {
-      final nextStepTitle = !hasApplied
+      final nextStepTitle = needsProfile
+          ? 'Complete your profile'
+          : !hasApplied
           ? 'Start your application'
           : isVerifiedStatus
               ? 'Proceed to exam scheduling'
               : needsUpdateStatus
                   ? 'Update your requirements'
                   : 'Await OSAS verification';
-      final nextStepDescription = !hasApplied
+      final nextStepDescription = needsProfile
+          ? 'Save your applicant details before starting an admission application.'
+          : !hasApplied
           ? 'Choose an admission application to begin.'
           : isVerifiedStatus
               ? 'Your requirements are verified. You can now view available exam schedules.'
@@ -918,7 +925,12 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () => _dashboardNavigate(summaryActionDestination),
+                onPressed: needsProfile
+                    ? (_profileLoading ? null : _profileError != null
+                        ? _loadApplicantProfile : _openApplicantProfile)
+                    : !hasApplied
+                        ? (!isOpen || _isApplyingToIntake ? null : _applyToSelectedAdmissionIntake)
+                        : () => _dashboardNavigate(summaryActionDestination),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.adminPrimary,
                   foregroundColor: Colors.white,
@@ -928,7 +940,9 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                   ),
                 ),
                 icon: Icon(
-                  isVerifiedStatus
+                  needsProfile
+                      ? Icons.person_outline
+                      : isVerifiedStatus
                       ? Icons.calendar_month_outlined
                       : Icons.folder_open_outlined,
                   size: 17,
@@ -1070,7 +1084,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
 
                     final action = !hasApplied
                         ? ElevatedButton(
-                            onPressed: !isOpen || _isApplyingToIntake
+                            onPressed: needsProfile || !isOpen || _isApplyingToIntake
                                 ? null
                                 : _applyToSelectedAdmissionIntake,
                             style: ElevatedButton.styleFrom(
@@ -1114,9 +1128,11 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
 
               if (!hasApplied) ...[
                 const SizedBox(height: 14),
-                const Text(
-                  'Select the course/program you want to apply for before uploading admission requirements.',
-                  style: TextStyle(color: AppColors.textGray),
+                Text(
+                  needsProfile
+                      ? 'Complete your profile first to enable the Apply button.'
+                      : 'Select the course/program you want to apply for before uploading admission requirements.',
+                  style: const TextStyle(color: AppColors.textGray),
                 ),
               ] else ...[
                 const SizedBox(height: 14),
