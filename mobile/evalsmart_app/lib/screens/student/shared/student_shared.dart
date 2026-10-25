@@ -403,67 +403,11 @@ extension _StudentSharedActions on _StudentDashboardState {
 
 
   Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        18, 20, 18, 30,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mobilePageHeader(
-            title: 'Profile',
-            subtitle: 'Manage your personal information',
-            icon: Icons.person_outline_rounded,
-          ),
-          const SizedBox(height: 22),
-          AccountProfileSection(
-            token: widget.token,
-            fallbackUsername: widget.username,
-            roleLabel: 'Student',
-          ),
-          const SizedBox(height: 14),
-          InkWell(
-            onTap: _confirmLogout,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 16,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.border,
-                ),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.error,
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Logout',
-                      style: TextStyle(
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textGray,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Student',
+      onLogout: _confirmLogout,
     );
   }
 
@@ -659,14 +603,11 @@ extension _StudentSharedActions on _StudentDashboardState {
   }
 
   Widget _buildSettings() {
-    return _simplePage(
-      title: 'Profile',
-      subtitle: 'Manage your personal information',
-      child: AccountProfileSection(
-        token: widget.token,
-        fallbackUsername: widget.username,
-        roleLabel: 'Student',
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Student',
+      onLogout: _confirmLogout,
     );
   }
 

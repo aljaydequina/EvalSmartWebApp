@@ -88,24 +88,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
   );
 
   Widget _buildLimitedMobileAccount() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AccountProfileSection(token: widget.token,
-              fallbackUsername: widget.username, roleLabel: 'OSAS Admission Officer'),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: _confirmLogout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Log out'),
-            ),
-          ],
-        ),
-      )),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'OSAS Admission Officer',
+      onLogout: _confirmLogout,
     );
   }
 
@@ -325,6 +312,7 @@ class _OsasDashboardState extends State<OsasDashboard> {
         return OsasSettingsScreen(
           username: widget.username,
           token: widget.token,
+          onLogout: _confirmLogout,
         );
 
       default:

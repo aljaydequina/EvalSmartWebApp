@@ -2000,11 +2000,45 @@ class AuthService {
     }
   }
 
+  /// Updates the applicant address used for recovery and student credentials.
+  static Future<Map<String, dynamic>> updateApplicantEmail(
+    String token,
+    String email,
+    String currentPassword,
+  ) async {
+    final response = await http.patch(
+      Uri.parse('$baseUrl/profile/applicant-email/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'email': email.trim(),
+        'current_password': currentPassword,
+      }),
+    ).timeout(const Duration(seconds: 30));
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('The server returned an invalid response. Please try again.');
+    }
+    if (response.statusCode == 200) {
+      return Map<String, dynamic>.from(data as Map);
+    }
+    if (response.statusCode == 429) {
+      throw Exception('Too many email update attempts. Please wait a minute and try again.');
+    }
+    throw Exception(_extractError(data, 'Unable to save your personal email.'));
+  }
+
   /// Saves the recovery address without requesting a password reset.
   static Future<Map<String, dynamic>> updateRecoveryEmail(
     String token,
-    String recoveryEmail,
-  ) async {
+    String recoveryEmail, {
+    required String currentPassword,
+  }) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/profile/'),
       headers: {
@@ -2013,6 +2047,7 @@ class AuthService {
       },
       body: jsonEncode({
         'recovery_email': recoveryEmail.trim(),
+        'current_password': currentPassword,
       }),
     ).timeout(const Duration(seconds: 30));
 
@@ -2037,9 +2072,12 @@ class AuthService {
   // separate recovery field. The login/account email is never updated here.
   static Future<Map<String, dynamic>> updatePersonalEmail(
     String token,
-    String email,
-  ) async {
-    final result = await updateRecoveryEmail(token, email);
+    String email, {
+    String currentPassword = '',
+  }) async {
+    final result = await updateRecoveryEmail(
+      token, email, currentPassword: currentPassword,
+    );
     return Map<String, dynamic>.from(result['user'] as Map);
   }
 

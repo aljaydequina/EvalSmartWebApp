@@ -31,54 +31,11 @@ extension _InstructorSharedActions on _InstructorDashboardState {
   // =========================================================
 
   Widget _buildSettings({bool compact = false}) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 14 : 32,
-        compact ? 16 : 28,
-        compact ? 14 : 32,
-        40,
-      ),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (compact) ...[
-                const Text(
-                  'Settings',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: AdminColors.adminText,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Manage your instructor profile and account security.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.4,
-                    color: AdminColors.adminTextMuted,
-                  ),
-                ),
-              ] else
-                _buildInstructorPageHeader(
-                  title: 'Settings',
-                  subtitle:
-                      'Manage your instructor profile and account security.',
-                ),
-              const SizedBox(height: 22),
-              AccountProfileSection(
-                token: widget.token,
-                fallbackUsername: widget.username,
-                roleLabel: 'Instructor',
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Instructor',
+      onLogout: _confirmLogout,
     );
   }
 

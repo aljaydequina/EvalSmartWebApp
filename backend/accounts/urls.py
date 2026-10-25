@@ -13,6 +13,7 @@ from .views import (
     RegisterView,
     CustomTokenObtainPairView,
     ProfileView,
+    ApplicantEmailView,
 
     ApplicantAdmissionIntakeListView,
     ApplicantApplyAdmissionIntakeView,
@@ -95,6 +96,12 @@ urlpatterns = [
         'profile/',
         ProfileView.as_view(),
         name='profile',
+    ),
+
+    path(
+        'profile/applicant-email/',
+        ApplicantEmailView.as_view(),
+        name='applicant-personal-email',
     ),
 
     path(

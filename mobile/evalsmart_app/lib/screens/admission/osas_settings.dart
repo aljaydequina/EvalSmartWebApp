@@ -12,11 +12,13 @@ import 'package:evalsmart_app/widgets/account_profile_section.dart';
 class OsasSettingsScreen extends StatefulWidget {
   final String username;
   final String token;
+  final VoidCallback onLogout;
 
   const OsasSettingsScreen({
     super.key,
     required this.username,
     required this.token,
+    required this.onLogout,
   });
 
   @override
@@ -429,48 +431,32 @@ class _OsasSettingsScreenState extends State<OsasSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final username = _profile?['username']?.toString() ?? widget.username;
-
-    final email = _profile?['email']?.toString() ?? '-';
-
-    final isMobile = MediaQuery.of(context).size.width < 700;
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 18 : 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const OsasPageHeading(title: 'Account Settings', subtitle: 'Manage your profile, security and school branding.'),
-
-          const SizedBox(height: 24),
-
-          AccountProfileSection(
-            token: widget.token,
-            fallbackUsername: widget.username,
-            roleLabel: 'OSAS Admission Officer',
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'OSAS Admission Officer',
+      onLogout: widget.onLogout,
+      title: 'Account Settings',
+      subtitle: 'Manage your profile, security and school branding.',
+      additionalSections: [
+        if (!_isMobilePlatform)
+          _settingsCard(
+            title: 'School Branding',
+            subtitle:
+                'Used automatically on admission questionnaires and OMR answer sheets.',
+            icon: Icons.apartment_outlined,
+            child: _isLoadingBranding
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.adminPrimary,
+                      ),
+                    ),
+                  )
+                : _buildSchoolBranding(),
           ),
-
-          if (!_isMobilePlatform) ...[
-            const SizedBox(height: 14),
-            _settingsCard(
-              title: 'School Branding',
-              subtitle:
-                  'Used automatically on admission questionnaires and OMR answer sheets.',
-              icon: Icons.apartment_outlined,
-              child: _isLoadingBranding
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(
-                                 child: CircularProgressIndicator(
-                                   color: AppColors.adminPrimary,
-                                 ),
-                               ),
-                    )
-                  : _buildSchoolBranding(),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 

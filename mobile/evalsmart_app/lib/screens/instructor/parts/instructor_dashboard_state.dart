@@ -53,24 +53,11 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
   );
 
   Widget _buildLimitedMobileAccount() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AccountProfileSection(token: widget.token,
-              fallbackUsername: widget.username, roleLabel: 'Instructor'),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: _confirmLogout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Log out'),
-            ),
-          ],
-        ),
-      )),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Instructor',
+      onLogout: _confirmLogout,
     );
   }
 

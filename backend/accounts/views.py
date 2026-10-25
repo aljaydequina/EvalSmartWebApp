@@ -76,6 +76,7 @@ from exams.models import (
 from .serializers import (
     UserRegisterSerializer,
     UserSerializer,
+    ApplicantEmailUpdateSerializer,
     AdminUserCreateSerializer,
     SubjectSerializer,
     DepartmentSerializer,
@@ -1067,6 +1068,55 @@ class CustomTokenObtainPairView(
 # PROFILE
 # =========================================================
 
+class ApplicantEmailThrottle(RecoveryEmailThrottle):
+    scope = 'applicant_email_save'
+    rate = '5/min'
+
+
+class ApplicantEmailView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ApplicantEmailThrottle]
+
+    def patch(self, request):
+        if not isinstance(request.data, dict) or set(request.data) - {'email', 'current_password'}:
+            return Response(
+                {'error': 'Only your personal email can be changed here.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            if user.role != User.Role.APPLICANT:
+                raise PermissionDenied(
+                    'Only applicants can update their registered personal email here.'
+                )
+
+            serializer = ApplicantEmailUpdateSerializer(
+                data=request.data,
+                context={'user': user},
+            )
+            serializer.is_valid(raise_exception=True)
+            email = serializer.validated_data['email']
+            if user.email != email:
+                user.email = email
+                user.save(update_fields=['email'])
+                log_activity(
+                    actor=user,
+                    action_type=ActivityLog.ActionType.UPDATED_RECORD,
+                    target_type='User',
+                    target_id=user.id,
+                    target_name=get_user_display_name(user),
+                    description='Updated the applicant registered personal email.',
+                )
+
+            response = Response({
+                'message': 'Personal email saved successfully.',
+                'user': UserSerializer(user).data,
+            })
+            response['Cache-Control'] = 'no-store'
+            return response
+
+
 class ProfileView(APIView):
     permission_classes = [
         IsAuthenticated
@@ -1097,6 +1147,7 @@ class ProfileView(APIView):
     ):
         allowed_fields = {
             'recovery_email',
+            'current_password',
         }
 
         if set(request.data) - allowed_fields:
@@ -1117,10 +1168,22 @@ class ProfileView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        current_password = request.data.get('current_password')
+        if not isinstance(current_password, str) or not current_password:
+            return Response(
+                {'current_password': ['Enter your current password to save your recovery email.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not request.user.check_password(current_password):
+            return Response(
+                {'current_password': ['Your current password is incorrect.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         serializer = (
             UserSerializer(
                 request.user,
-                data=request.data,
+                data={'recovery_email': request.data['recovery_email']},
                 partial=True
             )
         )

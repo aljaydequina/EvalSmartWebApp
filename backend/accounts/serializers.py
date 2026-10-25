@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from .student_numbers import normalize_student_number, student_number_error
 from django.urls import reverse
 
@@ -480,6 +481,35 @@ class UserSerializer(
         value = value.strip()
         if not value:
             raise serializers.ValidationError('Recovery email is required.')
+        return value
+
+
+class ApplicantEmailUpdateSerializer(serializers.Serializer):
+    email = serializers.EmailField(
+        max_length=User._meta.get_field('email').max_length,
+    )
+    current_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        max_length=128,
+    )
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        user = self.context['user']
+        if User.objects.exclude(pk=user.pk).filter(
+            Q(email__iexact=email)
+            | Q(school_email__iexact=email)
+            | Q(username__iexact=email)
+        ).exists():
+            raise serializers.ValidationError(
+                'This email address is already used by another account.'
+            )
+        return email
+
+    def validate_current_password(self, value):
+        if not self.context['user'].check_password(value):
+            raise serializers.ValidationError('Your current password is incorrect.')
         return value
 
 

@@ -5,12 +5,74 @@ import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
+import 'package:evalsmart_app/screens/admin/admin_design.dart'
+    show AdminDesign, AdminPageHeading, AdminPanel;
+
+/// Uses the Admin settings layout without changing each portal's actions.
+class AccountSettingsPage extends StatelessWidget {
+  final String token;
+  final String fallbackUsername;
+  final String roleLabel;
+  final VoidCallback onLogout;
+  final String title;
+  final String subtitle;
+  final List<Widget> additionalSections;
+
+  const AccountSettingsPage({
+    super.key,
+    required this.token,
+    required this.fallbackUsername,
+    required this.roleLabel,
+    required this.onLogout,
+    this.title = 'Settings',
+    this.subtitle = 'Manage your profile, email and account security.',
+    this.additionalSections = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: AdminDesign.theme,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.all(constraints.maxWidth < 600 ? 18 : 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AdminPageHeading(title: title, subtitle: subtitle),
+              const SizedBox(height: 26),
+              AccountProfileSection(
+                token: token,
+                fallbackUsername: fallbackUsername,
+                roleLabel: roleLabel,
+              ),
+              for (final section in additionalSections) ...[
+                const SizedBox(height: 20),
+                section,
+              ],
+              const SizedBox(height: 20),
+              AdminPanel(
+                title: 'Session',
+                subtitle: 'Sign out when you finish using this device.',
+                child: OutlinedButton.icon(
+                  onPressed: onLogout,
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Log out'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Shared account section used by the different OptiQ portals.
 ///
-/// The section intentionally keeps identity fields read-only. The
-/// recovery email and photo use separate save actions. Password changes
-/// continue to use the existing authenticated API.
+/// Applicants can update their registered personal email after confirming
+/// their password. Other identity fields remain read-only. Recovery email,
+/// profile photo, and password changes use their existing separate actions.
 class AccountProfileSection extends StatefulWidget {
   final String token;
   final String fallbackUsername;
@@ -32,6 +94,7 @@ class AccountProfileSection extends StatefulWidget {
 
 class _AccountProfileSectionState extends State<AccountProfileSection> {
   final _emailController = TextEditingController();
+  final _emailPasswordController = TextEditingController();
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -42,6 +105,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
   bool _isSavingEmail = false;
   bool _isSavingPassword = false;
   bool _showCurrentPassword = false;
+  bool _showEmailPassword = false;
   bool _showNewPassword = false;
   bool _showConfirmPassword = false;
   Uint8List? _photoBytes;
@@ -59,6 +123,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
   @override
   void dispose() {
     _emailController.dispose();
+    _emailPasswordController.dispose();
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
@@ -73,7 +138,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
 
       setState(() {
         _profile = profile;
-        _emailController.text = profile['recovery_email']?.toString().trim() ?? '';
+        final emailField = profile['role'] == 'APPLICANT'
+            ? 'email'
+            : 'recovery_email';
+        _emailController.text = profile[emailField]?.toString().trim() ?? '';
       });
       await _loadProfilePhoto(profile);
     } catch (error) {
@@ -159,6 +227,42 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
     }
   }
 
+  Future<void> _saveApplicantEmail() async {
+    if (_isSavingEmail) return;
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      _showMessage('Enter a valid personal email address.', isError: true);
+      return;
+    }
+    if (_emailPasswordController.text.isEmpty) {
+      _showMessage('Enter your current password to save your email.', isError: true);
+      return;
+    }
+
+    setState(() => _isSavingEmail = true);
+    try {
+      final result = await AuthService.updateApplicantEmail(
+        widget.token,
+        email,
+        _emailPasswordController.text,
+      );
+      final updated = Map<String, dynamic>.from(result['user'] as Map);
+      if (!mounted) return;
+      setState(() {
+        _profile = updated;
+        _emailController.text = updated['email']?.toString() ?? email;
+        _emailPasswordController.clear();
+        _showEmailPassword = false;
+        _isEditingEmail = false;
+      });
+      _showMessage('Personal email saved. Student credentials will be sent here when issued by the admin.');
+    } catch (error) {
+      if (mounted) _showMessage(_cleanError(error), isError: true);
+    } finally {
+      if (mounted) setState(() => _isSavingEmail = false);
+    }
+  }
+
   Future<void> _saveRecoveryEmail() async {
     if (_isSavingEmail) return;
     final email = _emailController.text.trim();
@@ -174,6 +278,11 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       return;
     }
 
+    if (_emailPasswordController.text.isEmpty) {
+      _showMessage('Enter your current password to save your recovery email.', isError: true);
+      return;
+    }
+
     setState(() {
       _isSavingEmail = true;
     });
@@ -182,6 +291,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       final result = await AuthService.updateRecoveryEmail(
         widget.token,
         email,
+        currentPassword: _emailPasswordController.text,
       );
       final updated = Map<String, dynamic>.from(result['user'] as Map);
 
@@ -190,6 +300,8 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       setState(() {
         _profile = updated;
         _emailController.text = updated['recovery_email']?.toString() ?? email;
+        _emailPasswordController.clear();
+        _showEmailPassword = false;
         _isEditingEmail = false;
       });
 
@@ -333,14 +445,17 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
           const SizedBox(height: 18),
           _sectionCard(
             icon: Icons.badge_outlined,
-            title: 'Edit Profile',
+            title: 'User Settings',
             subtitle: 'Your registered application details.',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _readOnlyRow('Full Name', _fullName),
                 const SizedBox(height: 18),
-                _readOnlyRow('Registered Email (read-only)', _accountEmail),
+                if (_isApplicant)
+                  _buildApplicantEmailFields()
+                else
+                  _readOnlyRow('Registered Email (read-only)', _accountEmail),
               ],
             ),
           ),
@@ -494,18 +609,141 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
     );
   }
 
+  Widget _buildEmailPasswordField() {
+    return TextField(
+      key: const ValueKey('email-confirmation-password'),
+      controller: _emailPasswordController,
+      enabled: !_isSavingEmail,
+      obscureText: !_showEmailPassword,
+      autocorrect: false,
+      enableSuggestions: false,
+      autofillHints: const [AutofillHints.password],
+      decoration: _inputDecoration(
+        hintText: 'Confirm with your current password',
+        prefixIcon: Icons.lock_outline,
+      ).copyWith(
+        labelText: 'Current password',
+        suffixIcon: IconButton(
+          onPressed: _isSavingEmail ? null : () => setState(() {
+            _showEmailPassword = !_showEmailPassword;
+          }),
+          tooltip: _showEmailPassword ? 'Hide password' : 'Show password',
+          icon: Icon(_showEmailPassword
+              ? Icons.visibility_off_outlined
+              : Icons.visibility_outlined),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildApplicantEmailFields() {
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!_isEditingEmail) ...[
+            _readOnlyRow(
+              'Registered Email',
+              _accountEmail.isEmpty ? 'No email added yet' : _accountEmail,
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () => setState(() {
+                _emailController.text = _accountEmail;
+                _emailPasswordController.clear();
+                _showEmailPassword = false;
+                _isEditingEmail = true;
+              }),
+              icon: Icon(_accountEmail.isEmpty ? Icons.add : Icons.edit_outlined, size: 17),
+              label: Text(_accountEmail.isEmpty ? 'Add Registered Email' : 'Edit Registered Email'),
+            ),
+          ] else ...[
+            TextField(
+              key: const ValueKey('registered-email-input'),
+              controller: _emailController,
+              enabled: !_isSavingEmail,
+              keyboardType: TextInputType.emailAddress,
+              textCapitalization: TextCapitalization.none,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.email],
+              decoration: _inputDecoration(
+                hintText: 'Your personal email (e.g. name@gmail.com)',
+                prefixIcon: Icons.email_outlined,
+              ).copyWith(labelText: 'Registered email'),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _emailPasswordController,
+              enabled: !_isSavingEmail,
+              obscureText: !_showEmailPassword,
+              autocorrect: false,
+              enableSuggestions: false,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _saveApplicantEmail(),
+              decoration: _inputDecoration(
+                hintText: 'Confirm with your current password',
+                prefixIcon: Icons.lock_outline,
+              ).copyWith(
+                labelText: 'Current password',
+                suffixIcon: IconButton(
+                  onPressed: _isSavingEmail ? null : () => setState(() {
+                    _showEmailPassword = !_showEmailPassword;
+                  }),
+                  tooltip: _showEmailPassword ? 'Hide password' : 'Show password',
+                  icon: Icon(_showEmailPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _isSavingEmail ? null : _saveApplicantEmail,
+                  icon: _isSavingEmail
+                      ? const SizedBox(width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.save_outlined, size: 17),
+                  label: Text(_isSavingEmail ? 'Saving...' : 'Save Registered Email'),
+                ),
+                TextButton(
+                  onPressed: _isSavingEmail ? null : () => setState(() {
+                    _emailController.text = _accountEmail;
+                    _emailPasswordController.clear();
+                    _showEmailPassword = false;
+                    _isEditingEmail = false;
+                  }),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          const Text(
+            'Use an email you can access. The admin will send your student login and temporary password here after creating your student account. This is also your applicant password-recovery address.',
+            style: TextStyle(fontSize: 11, color: AppColors.adminTextMuted, height: 1.5),
+          ),
+        ],
+    );
+  }
+
   Widget _buildPersonalInformation() {
     return _sectionCard(
       icon: Icons.badge_outlined,
-      title: 'Edit Profile',
-      subtitle: 'Manage your recovery email and view your account details.',
+      title: 'User Settings',
+      subtitle: _isApplicant
+          ? 'Manage your registered email and view your account details.'
+          : 'Manage your recovery email and view your account details.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _readOnlyRow('Full Name', _fullName),
           const SizedBox(height: 18),
-          _readOnlyRow('Account Email (read-only)', _accountEmail),
-          if (!_isApplicant) ...[
+          if (_isApplicant) ...[
+            _buildApplicantEmailFields(),
+            const SizedBox(height: 20),
+          ] else ...[
+            _readOnlyRow('Account Email (read-only)', _accountEmail),
             const SizedBox(height: 18),
             const Text(
               'RECOVERY EMAIL',
@@ -528,6 +766,8 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
               OutlinedButton.icon(
                 onPressed: () {
                   setState(() {
+                    _emailPasswordController.clear();
+                    _showEmailPassword = false;
                     _isEditingEmail = true;
                   });
                 },
@@ -545,6 +785,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
               ),
             ] else ...[
               TextField(
+                key: const ValueKey('recovery-email-input'),
                 controller: _emailController,
                 enabled: !_isSavingEmail,
                 keyboardType: TextInputType.emailAddress,
@@ -554,6 +795,8 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
                   prefixIcon: Icons.email_outlined,
                 ),
               ),
+              const SizedBox(height: 14),
+              _buildEmailPasswordField(),
               const SizedBox(height: 7),
               const Text(
                 'A reset link will be sent to this email only when you request one through Forgot Password on the login screen.',
@@ -575,6 +818,8 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
                             setState(() {
                               _emailController.text =
                                   _profile?['recovery_email']?.toString() ?? '';
+                              _emailPasswordController.clear();
+                              _showEmailPassword = false;
                               _isEditingEmail = false;
                             });
                           },
@@ -638,7 +883,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
             ),
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
@@ -649,7 +894,9 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
               SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Your name, account email, username, role, department, and school records are managed by the school.',
+                  _isApplicant
+                      ? 'Your name, username, role, department, and school records are managed by the school.'
+                      : 'Your name, account email, username, role, department, and school records are managed by the school.',
                   style: TextStyle(
                     fontSize: 10,
                     height: 1.4,

@@ -374,46 +374,11 @@ extension _DepartmentSharedActions
   }
 
   Widget _buildMobileSettings() {
-    return SingleChildScrollView(
-      padding:
-          const EdgeInsets.fromLTRB(
-        14,
-        16,
-        14,
-        28,
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          _mobileDeptPageHeader(
-            title: 'Settings',
-            subtitle:
-                'Department Head account',
-            icon:
-                Icons.settings_outlined,
-          ),
-
-          const SizedBox(height: 18),
-          AccountProfileSection(
-            token: widget.token,
-            fallbackUsername: widget.username,
-            roleLabel: 'Department Head',
-          ),
-
-          const SizedBox(height: 14),
-
-          _mobileDeptAction(
-            icon:
-                Icons.logout_rounded,
-            title: 'Logout',
-            subtitle:
-                'Sign out of your OptiQ account',
-            onTap: _confirmLogout,
-            destructive: true,
-          ),
-        ],
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Department Head',
+      onLogout: _confirmLogout,
     );
   }
 
@@ -753,29 +718,11 @@ extension _DepartmentSharedActions
   }
 
   Widget _buildDepartmentSettingsPage() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const AdminPageHeading(
-                title: 'Settings',
-                subtitle: 'Manage your account profile and security.',
-              ),
-              const SizedBox(height: 22),
-              AccountProfileSection(
-                token: widget.token,
-                fallbackUsername: widget.username,
-                roleLabel: 'Department Head',
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Department Head',
+      onLogout: _confirmLogout,
     );
   }
 }

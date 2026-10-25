@@ -102,11 +102,25 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
     _page = 0;
   });
 
+  bool _matchesStatus(Map<String, dynamic> row, String status) {
+    if (status == 'ALL') return true;
+    if (status == 'ASSESSED') return row['status'] == 'ASSESSED';
+    if (row['status'] == 'ASSESSED') {
+      final outcome = switch (row['assessment_status']) {
+        'QUALIFIED' => 'PASSED',
+        'NOT_QUALIFIED' => 'FAILED',
+        _ => 'PENDING',
+      };
+      return outcome == status;
+    }
+    return row['status'] == status;
+  }
+
   @override
   Widget build(BuildContext context) {
     final matching = _matchingResults;
     final visible = matching
-        .where((row) => _status == 'ALL' || row['status'] == _status)
+        .where((row) => _matchesStatus(row, _status))
         .toList();
     final pageCount = (visible.length / _pageSize).ceil();
     final pageRows = visible.skip(_page * _pageSize).take(_pageSize).toList();
@@ -207,7 +221,7 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
                                   ? matching.length
                                   : matching
                                         .where(
-                                          (row) => row['status'] == entry.key,
+                                          (row) => _matchesStatus(row, entry.key),
                                         )
                                         .length,
                               entry.key,
@@ -439,9 +453,9 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Passed and Failed use the existing program qualification rules. '
-                  'Pending results need completed requirements or scoring. '
-                  'Simulated assessments are counted separately from official decisions.',
+                  'Passed, Failed and Pending include official results and simulated assessment outcomes. '
+                  'Assessments is a subset of the total. Assessment badges identify simulated results, '
+                  'which are not official admission decisions.',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textGray,
@@ -549,13 +563,19 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
     return _statuses[row['status']] ?? 'Pending';
   }
 
+  Color _statusBadgeColor(Map<String, dynamic> row) {
+    if (_matchesStatus(row, 'PASSED')) return _color('PASSED');
+    if (_matchesStatus(row, 'FAILED')) return _color('FAILED');
+    return _color(row['status']);
+  }
+
   Widget _statusBadge(Map<String, dynamic> row) => Tooltip(
     message: row['reason']?.toString() ?? '',
     triggerMode: TooltipTriggerMode.tap,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: _color(row['status']).withValues(alpha: .10),
+        color: _statusBadgeColor(row).withValues(alpha: .10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -563,7 +583,7 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: _color(row['status']),
+          color: _statusBadgeColor(row),
         ),
       ),
     ),

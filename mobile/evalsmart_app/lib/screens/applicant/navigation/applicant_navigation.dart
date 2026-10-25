@@ -57,25 +57,12 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
   }
 
   Widget _buildApplicantSettingsPage() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 40),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const PortalHeader(
-            portalLabel: 'APPLICANT PORTAL',
-            title: 'Settings',
-            subtitle: 'Manage your profile picture.',
-          ),
-          const SizedBox(height: 22),
-          AccountProfileSection(
-            token: widget.token,
-            fallbackUsername: widget.username,
-            roleLabel: 'Applicant',
-            photoOnly: true,
-          ),
-        ],
-      ),
+    return AccountSettingsPage(
+      token: widget.token,
+      fallbackUsername: widget.username,
+      roleLabel: 'Applicant',
+      onLogout: _confirmLogout,
+      subtitle: 'Manage your profile, registered email and account security.',
     );
   }
 
