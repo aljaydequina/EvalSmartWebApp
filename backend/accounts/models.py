@@ -4,6 +4,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import models
 from pathlib import Path
 from uuid import uuid4
+from .requirement_storage import RequirementStorage
 
 
 def profile_photo_storage():
@@ -619,6 +620,12 @@ class AdmissionRequirement(models.Model):
 # APPLICANT REQUIREMENT SUBMISSION
 # =========================================================
 
+class RequirementFile(models.Model):
+    name = models.CharField(max_length=100, primary_key=True)
+    content = models.BinaryField()
+    byte_size = models.PositiveIntegerField()
+
+
 class ApplicantRequirementSubmission(models.Model):
 
     class ReviewStatus(models.TextChoices):
@@ -650,7 +657,8 @@ class ApplicantRequirementSubmission(models.Model):
     )
 
     file = models.FileField(
-        upload_to='admission_requirements/'
+        upload_to='admission_requirements/',
+        storage=RequirementStorage(),
     )
 
     review_status = models.CharField(
