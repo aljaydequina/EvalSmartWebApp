@@ -3,6 +3,7 @@ from .student_numbers import (
     student_number_error as _student_number_error,
     next_student_number,
 )
+from .applicant_onboarding import ApplicantAccountSerializer, applicant_profile_complete
 from rest_framework import (
     generics,
     permissions,
@@ -694,6 +695,12 @@ class RegisterView(
     permission_classes = [
         permissions.AllowAny
     ]
+
+    def get_serializer_class(self):
+        # Keep the previous full-registration client working during rollout.
+        if 'birth_date' in self.request.data:
+            return UserRegisterSerializer
+        return ApplicantAccountSerializer
 
 
 # =========================================================
@@ -2008,6 +2015,13 @@ class ApplicantApplyAdmissionIntakeView(
                 ),
             )
 
+        if not applicant_profile_complete(user):
+            return Response(
+                {'error': 'Complete your applicant profile before applying for admission.',
+                 'code': 'profile_incomplete'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
             intake = (
                 AdmissionIntake.objects
@@ -2622,6 +2636,13 @@ class ApplicantSubmitRequirementsView(
                         'submit requirements.'
                 },
                 status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if not applicant_profile_complete(user):
+            return Response(
+                {'error': 'Complete your applicant profile before submitting requirements.',
+                 'code': 'profile_incomplete'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         intake_id = request.data.get('intake_id')

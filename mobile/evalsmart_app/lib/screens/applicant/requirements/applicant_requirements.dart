@@ -98,6 +98,12 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
   }
 
   Future<void> _applyToSelectedAdmissionIntake() async {
+    await _loadApplicantProfile();
+    if (!mounted) return;
+    if (_profileComplete != true || _profileError != null) {
+      await _openApplicantProfile();
+      return;
+    }
     final intakeId = _selectedIntakeId;
 
     if (intakeId == null || _isApplyingToIntake) {

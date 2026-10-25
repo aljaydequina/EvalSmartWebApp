@@ -1,6 +1,63 @@
 part of '../applicant_dashboard.dart';
 
 class _ApplicantDashboardState extends State<ApplicantDashboard> {
+  bool? _profileComplete;
+  bool _profileLoading = false;
+  String? _profileError;
+
+  Future<void> _loadApplicantProfile() async {
+    if (_profileLoading) return;
+    setState(() { _profileLoading = true; _profileError = null; });
+    try {
+      final result = await AuthService.getApplicantProfile(widget.token);
+      if (mounted) setState(() { _profileComplete = result['profile_complete'] == true; });
+    } catch (_) {
+      if (mounted) setState(() { _profileError = 'Could not load your profile. Please retry.'; });
+    } finally {
+      if (mounted) setState(() { _profileLoading = false; });
+    }
+  }
+
+  Future<void> _openApplicantProfile() async {
+    if (_profileLoading || _profileComplete != false || _profileError != null) return;
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => RegisterScreen(profileToken: widget.token),
+    ));
+    if (!mounted) return;
+    if (saved == true) {
+      await _loadApplicantProfile();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile saved. You can now apply for admission.')),
+      );
+    }
+  }
+
+  Widget _withProfilePrompt(Widget content) {
+    if (_profileComplete == true) return content;
+    return Column(children: [
+      Material(
+        color: AppColors.adminPrimarySoft,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_profileLoading ? 'Loading applicant profile...' :
+                _profileError ?? 'Complete your profile before applying for admission.',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (!_profileLoading) ...[
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _profileError != null ? _loadApplicantProfile : _openApplicantProfile,
+                icon: Icon(_profileError != null ? Icons.refresh : Icons.person_outline),
+                label: Text(_profileError != null ? 'Retry' : 'Complete Profile'),
+              ),
+            ],
+          ]),
+        ),
+      ),
+      Expanded(child: content),
+    ]);
+  }
   String _selectedMenu = 'Dashboard';
   bool _dashboardBookingLoading = true;
   bool _dashboardExamsLoading = true;
@@ -47,6 +104,8 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
   void initState() {
     super.initState();
 
+    _loadApplicantProfile();
+
     _loadAdmissionExams();
     _loadMyBooking();
     _loadMyResults();
@@ -69,7 +128,7 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSidebar(),
-          Expanded(child: _buildContent()),
+          Expanded(child: _withProfilePrompt(_buildContent())),
         ],
       ),
     );

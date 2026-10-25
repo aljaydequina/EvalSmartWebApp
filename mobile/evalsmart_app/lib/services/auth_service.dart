@@ -10,6 +10,47 @@ class AuthService {
   static String get baseUrl => ApiConfig.baseUrl;
   static final profilePhotoChanges = ValueNotifier<int>(0);
 
+  static Future<Map<String, dynamic>> createApplicantAccount({
+    required String username,
+    required String email,
+    required String password,
+  }) => _applicantProfileRequest('register/', {
+    'username': username, 'email': email, 'password': password,
+  });
+
+  static Future<Map<String, dynamic>> getApplicantProfile(String token) =>
+      _applicantProfileRequest('applicant/profile/', null, token: token);
+
+  static Future<Map<String, dynamic>> completeApplicantProfile(
+    String token, Map<String, dynamic> data,
+  ) => _applicantProfileRequest('applicant/profile/', data, token: token);
+
+  static Future<Map<String, dynamic>> _applicantProfileRequest(
+    String path, Map<String, dynamic>? data, {String? token}
+  ) async {
+    final uri = Uri.parse('$baseUrl/$path');
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+    final response = await (data == null
+        ? http.get(uri, headers: headers)
+        : token == null
+            ? http.post(uri, headers: headers, body: jsonEncode(data))
+            : http.put(uri, headers: headers, body: jsonEncode(data)))
+        .timeout(const Duration(seconds: 30));
+    Map<String, dynamic> result;
+    try {
+      result = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    } catch (_) {
+      throw Exception('The server could not complete the request. Please try again.');
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) return result;
+    throw Exception(result.entries.map((entry) =>
+      '${entry.key}: ${entry.value is List ? (entry.value as List).join(", ") : entry.value}'
+    ).join('\n'));
+  }
+
   static Future<Uri> getRequirementDownloadUrl(String token, String linkPath) async {
     final base = Uri.parse(baseUrl);
     final endpoint = base.resolve(linkPath);

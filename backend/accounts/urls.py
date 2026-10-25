@@ -1,5 +1,6 @@
 from .password_reset import RequestPasswordResetView, ConfirmPasswordResetView, PasswordResetCompleteView
 from .profile_photos import ProfilePhotoView, UserProfilePhotoView
+from .applicant_onboarding import ApplicantDetailsView
 
 from .document_views import RequirementDocumentLinkView, RequirementDocumentDownloadView
 
@@ -57,6 +58,7 @@ from .views import (
 
 
 urlpatterns = [
+    path('applicant/profile/', ApplicantDetailsView.as_view(), name='applicant-details'),
     path('profile/photo/', ProfilePhotoView.as_view(), name='profile-photo'),
     path('users/<int:pk>/photo/', UserProfilePhotoView.as_view(), name='user-profile-photo'),
     path('password-reset/', RequestPasswordResetView.as_view(), name='password-reset-request'),

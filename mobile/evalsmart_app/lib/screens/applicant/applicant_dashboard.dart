@@ -7,6 +7,7 @@ import 'package:evalsmart_app/widgets/account_profile_section.dart';
 import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
 import 'package:evalsmart_app/screens/admin/admin_design.dart';
 import 'package:evalsmart_app/screens/auth/login.dart';
+import 'package:evalsmart_app/screens/auth/register.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 

@@ -51,7 +51,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
 
     return MobilePortalScaffold(
       title: _selectedMenu == 'Dashboard' ? 'OptiQ · Applicant' : _selectedMenu,
-      body: content,
+      body: _withProfilePrompt(content),
       bottomNavigationBar: _buildMobileBottomNavigation(),
     );
   }

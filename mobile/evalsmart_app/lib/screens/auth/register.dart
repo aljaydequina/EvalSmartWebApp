@@ -6,8 +6,10 @@ import 'package:evalsmart_app/services/ph_location_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
+  final String? profileToken;
   const RegisterScreen({
     super.key,
+    this.profileToken,
   });
 
   @override
@@ -95,6 +97,9 @@ class _RegisterScreenState
       TextEditingController();
 
   int _currentStep = 0;
+  bool _accountCreated = false;
+  bool get _profileMode => widget.profileToken != null;
+  int get _formStep => _profileMode ? _currentStep + 1 : 0;
 
   DateTime? _birthDate;
 
@@ -143,7 +148,7 @@ class _RegisterScreenState
   static const _border =
       AppColors.adminBorder;
 
-  final List<_RegisterStepData> _steps =
+  final List<_RegisterStepData> _allSteps =
       const [
     _RegisterStepData(
       title: 'Account',
@@ -171,11 +176,15 @@ class _RegisterScreenState
     ),
   ];
 
+  List<_RegisterStepData> get _steps => _profileMode
+      ? _allSteps.sublist(1)
+      : _allSteps.sublist(0, 1);
+
   @override
   void initState() {
     super.initState();
     _guardianRelationshipController.text = _guardianRelationship;
-    _loadRegions();
+    if (_profileMode) _loadRegions();
   }
 
   Future<void> _loadRegions() async {
@@ -408,7 +417,7 @@ class _RegisterScreenState
     final confirmPassword =
         _confirmPasswordController.text;
 
-    switch (_currentStep) {
+    switch (_formStep) {
       case 0:
         if (username.isEmpty ||
             email.isEmpty ||
@@ -654,149 +663,73 @@ class _RegisterScreenState
   }
 
   Future<void> _handleRegister() async {
-    if (!_validateCurrentStep()) {
+    if (_isLoading) return;
+    if (_profileMode) {
+      for (var step = 0; step < _steps.length; step++) {
+        _currentStep = step;
+        if (!_validateCurrentStep()) return;
+      }
+    } else if (!_validateCurrentStep()) {
       return;
     }
-
-    if (_birthDate == null) {
-      _setError(
-        'Birth date is required.',
-      );
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
+    setState(() { _isLoading = true; _errorMessage = null; });
     try {
-      final username =
-          _usernameController.text.trim();
-
-      final password =
-          _passwordController.text;
-
-      await AuthService.register(
-        username: username,
-        firstName:
-            _firstNameController.text
-                .trim(),
-        middleName:
-            _middleNameController.text
-                .trim(),
-        lastName:
-            _lastNameController.text
-                .trim(),
-        suffix:
-            _suffixController.text.trim(),
-        email:
-            _emailController.text
-                .trim()
-                .toLowerCase(),
-        password: password,
-        birthDate:
-            _formatDate(_birthDate!),
-        birthPlace:
-            _birthPlaceController.text
-                .trim(),
-        sex: _sex,
-        civilStatus: _civilStatus,
-        nationality:
-            _nationalityController.text
-                .trim(),
-        mobileNumber:
-            _mobileNumberController.text
-                .trim(),
-        addressLine:
-            _addressLineController.text
-                .trim(),
-        barangay:
-            _barangayController.text
-                .trim(),
-        cityMunicipality:
-            _cityMunicipalityController
-                .text
-                .trim(),
-        province:
-            _provinceController.text
-                .trim(),
-        postalCode:
-            _postalCodeController.text
-                .trim(),
-        applicantType:
-            _applicantType,
-        lrn:
-            _lrnController.text.trim(),
-        lastSchoolAttended:
-            _lastSchoolController.text
-                .trim(),
-        lastSchoolAddress:
-            _lastSchoolAddressController
-                .text
-                .trim(),
-        yearGraduated:
-            _yearGraduatedController.text
-                .trim(),
-        guardianName:
-            _guardianNameController.text
-                .trim(),
-        guardianRelationship:
-            _guardianRelationshipController
-                .text
-                .trim(),
-        guardianContactNumber:
-            _guardianContactController.text
-                .trim(),
-        guardianEmail:
-            _guardianEmailController.text
-                .trim()
-                .toLowerCase(),
-      );
-
-      final loginResult =
-          await AuthService.login(
-        username,
-        password,
-      );
-
-      if (!mounted) {
+      if (_profileMode) {
+        await AuthService.completeApplicantProfile(widget.profileToken!, {
+          'first_name': _firstNameController.text.trim(),
+          'middle_name': _middleNameController.text.trim(),
+          'last_name': _lastNameController.text.trim(),
+          'suffix': _suffixController.text.trim(),
+          'birth_date': _formatDate(_birthDate!),
+          'birth_place': _birthPlaceController.text.trim(),
+          'sex': _sex,
+          'civil_status': _civilStatus,
+          'nationality': _nationalityController.text.trim(),
+          'mobile_number': _mobileNumberController.text.trim(),
+          'address_line': _addressLineController.text.trim(),
+          'barangay': _barangayController.text.trim(),
+          'city_municipality': _cityMunicipalityController.text.trim(),
+          'province': _provinceController.text.trim(),
+          'postal_code': _postalCodeController.text.trim(),
+          'applicant_type': _applicantType,
+          'lrn': _lrnController.text.trim(),
+          'last_school_attended': _lastSchoolController.text.trim(),
+          'last_school_address': _lastSchoolAddressController.text.trim(),
+          'year_graduated': _yearGraduatedController.text.trim(),
+          'guardian_name': _guardianNameController.text.trim(),
+          'guardian_relationship': _guardianRelationshipController.text.trim(),
+          'guardian_contact_number': _guardianContactController.text.trim(),
+          'guardian_email': _guardianEmailController.text.trim().toLowerCase(),
+        });
+        if (mounted) Navigator.pop(context, true);
         return;
       }
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (
-            context,
-          ) =>
-              ApplicantDashboard(
-            username:
-                loginResult[
-                  'username'
-                ],
-            token:
-                loginResult[
-                  'access'
-                ],
-          ),
+      final username = _usernameController.text.trim();
+      final password = _passwordController.text;
+      if (!_accountCreated) {
+        await AuthService.createApplicantAccount(
+          username: username,
+          email: _emailController.text.trim().toLowerCase(),
+          password: password,
+        );
+        _accountCreated = true;
+      }
+      final loginResult = await AuthService.login(username, password);
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute(
+        builder: (_) => ApplicantDashboard(
+          username: loginResult['username'], token: loginResult['access'],
         ),
-      );
+      ));
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
-
+      if (!mounted) return;
       setState(() {
-        _errorMessage =
-            _cleanException(error);
+        _errorMessage = _accountCreated
+            ? 'Your account was created. Please sign in using your new account. ${_cleanException(error)}'
+            : _cleanException(error);
       });
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() { _isLoading = false; });
     }
   }
 
@@ -1007,8 +940,8 @@ class _RegisterScreenState
           const SizedBox(
             height: 42,
           ),
-          const Text(
-            'Start your application',
+          Text(
+            _profileMode ? 'Complete your profile' : 'Create your account',
             style: TextStyle(
               color: Colors.white,
               fontSize: 27,
@@ -1020,8 +953,10 @@ class _RegisterScreenState
           const SizedBox(
             height: 10,
           ),
-          const Text(
-            'Complete your applicant profile once. Your information will stay connected to your admission record.',
+          Text(
+            _profileMode
+                ? 'Complete your applicant profile before applying for admission.'
+                : 'Create your login first. You can complete your personal details inside the applicant portal.',
             style: TextStyle(
               color: Color(
                 0xFF9FD9FF,
@@ -1380,8 +1315,8 @@ class _RegisterScreenState
                               );
                             },
                   child:
-                      const Text(
-                    'Already have an account? Sign in',
+                      Text(
+                    _profileMode ? 'Back to applicant portal' : 'Already have an account? Sign in',
                     style:
                         TextStyle(
                       color:
@@ -1474,7 +1409,7 @@ class _RegisterScreenState
   }
 
   Widget _buildStepBody() {
-    switch (_currentStep) {
+    switch (_formStep) {
       case 0:
         return _buildAccountStep();
       case 1:
@@ -2095,7 +2030,7 @@ class _RegisterScreenState
           title:
               'Review before submitting',
           message:
-              'Your name, personal email, address, education background, and guardian information will be saved to your applicant profile.',
+              'Your name, address, education background, and guardian information will be saved to your applicant profile.',
         ),
       ],
     );
@@ -2122,7 +2057,7 @@ class _RegisterScreenState
             ),
             label: Text(
               _currentStep == 0
-                  ? 'Back to Login'
+                  ? (_profileMode ? 'Back to Portal' : 'Back to Login')
                   : 'Previous',
             ),
             style:
@@ -2183,9 +2118,9 @@ class _RegisterScreenState
                   ),
             label: Text(
               _isLoading
-                  ? 'Creating...'
+                  ? (_profileMode ? 'Saving...' : 'Signing in...')
                   : isLastStep
-                      ? 'Create Applicant Account'
+                      ? (_profileMode ? 'Save Profile' : _accountCreated ? 'Sign in' : 'Create Applicant Account')
                       : 'Continue',
             ),
             style:
