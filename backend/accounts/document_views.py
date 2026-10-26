@@ -1,5 +1,6 @@
 """Controlled downloads for applicant requirement documents."""
 import hmac
+import logging
 from pathlib import Path
 
 from django.core import signing
@@ -19,6 +20,16 @@ from .models import ApplicantRequirementSubmission, User
 
 DOCUMENT_LINK_MAX_AGE = 60
 DOCUMENT_SIGNING_SALT = 'applicant-requirement-download-v1'
+logger = logging.getLogger('optiq.documents')
+
+
+def _document_not_found(pk, reason, storage=None):
+    # Keep tickets, names, paths and document contents out of diagnostic logs.
+    logger.warning(
+        'requirement_document denied submission_id=%s reason=%s storage=%s',
+        pk, reason, type(storage).__name__ if storage is not None else 'not_opened',
+    )
+    raise Http404
 
 
 def _preview_content_type(handle):
@@ -95,18 +106,46 @@ class RequirementDocumentDownloadView(APIView):
         try:
             payload = signing.loads(ticket, salt=DOCUMENT_SIGNING_SALT,
                                     max_age=DOCUMENT_LINK_MAX_AGE)
-            if payload['submission'] != pk:
-                raise Http404
+        except signing.SignatureExpired:
+            _document_not_found(pk, 'expired_link')
+        except signing.BadSignature:
+            _document_not_found(pk, 'invalid_signature')
+        except (ValueError, TypeError):
+            _document_not_found(pk, 'invalid_payload')
+
+        if (not isinstance(payload, dict)
+                or type(payload.get('submission')) is not int
+                or type(payload.get('user')) is not int
+                or not isinstance(payload.get('session'), str)
+                or not isinstance(payload.get('version'), str)
+                or not payload['session'].isascii()
+                or not payload['version'].isascii()):
+            _document_not_found(pk, 'invalid_payload')
+        if payload['submission'] != pk:
+            _document_not_found(pk, 'submission_mismatch')
+        try:
             user = get_object_or_404(User, pk=payload['user'], is_active=True)
+        except Http404:
+            _document_not_found(pk, 'user_missing_or_inactive')
+        try:
             submission = get_object_or_404(
                 ApplicantRequirementSubmission.objects.select_related('application'), pk=pk)
-            if (not submission.file or not _can_read_document(user, submission)
-                    or not hmac.compare_digest(payload['session'], _user_session(user))
-                    or not hmac.compare_digest(payload['version'], _document_version(submission))):
-                raise Http404
+        except Http404:
+            _document_not_found(pk, 'submission_missing')
+        if not submission.file:
+            _document_not_found(pk, 'file_reference_missing')
+        if not _can_read_document(user, submission):
+            _document_not_found(pk, 'access_denied')
+        if not hmac.compare_digest(payload['session'], _user_session(user)):
+            _document_not_found(pk, 'session_changed')
+        if not hmac.compare_digest(payload['version'], _document_version(submission)):
+            _document_not_found(pk, 'document_changed')
+        try:
             handle = submission.file.open('rb')
-        except (signing.BadSignature, KeyError, ValueError, TypeError, FileNotFoundError):
-            raise Http404
+        except FileNotFoundError:
+            _document_not_found(pk, 'file_missing', submission.file.storage)
+        except (KeyError, ValueError, TypeError):
+            _document_not_found(pk, 'file_open_error', submission.file.storage)
         content_type = _preview_content_type(handle)
         response = FileResponse(handle, as_attachment=content_type is None,
                                 filename=Path(submission.file.name).name,

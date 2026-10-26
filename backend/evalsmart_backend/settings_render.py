@@ -86,5 +86,10 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        "optiq.documents": {
+            "handlers": ["console_info"],
+            "level": "WARNING",
+            "propagate": False,
+        },
     },
 }
