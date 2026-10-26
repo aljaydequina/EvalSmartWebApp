@@ -23,6 +23,7 @@ build/
 
 # Uploaded files, including confidential requirements
 /backend/media/
+/backend/private_media/
 
 # Collected Django static files
 /backend/staticfiles/
