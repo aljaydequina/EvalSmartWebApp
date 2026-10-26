@@ -401,7 +401,7 @@ class _ApplicantResultsScreenState extends State<ApplicantResultsScreen> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
+        child: OptiqDropdownButton<String>(
           value: _statusFilter,
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, size: 18),

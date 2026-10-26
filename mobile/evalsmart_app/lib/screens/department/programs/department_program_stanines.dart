@@ -84,7 +84,7 @@ extension _DepartmentProgramStanineActions on _DeptDashboardState {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<int>(
+                      OptiqDropdownFormField<int>(
                         value: selectedStanine,
                         decoration: const InputDecoration(
                           labelText: 'Required Overall Stanine',

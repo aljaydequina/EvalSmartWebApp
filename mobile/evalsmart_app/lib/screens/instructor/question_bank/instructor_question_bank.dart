@@ -383,7 +383,7 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                         decoration: const InputDecoration(labelText: 'Choice D'),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: answer,
                         decoration: const InputDecoration(
                           labelText: 'Correct Answer',
@@ -406,7 +406,7 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                       Row(
                         children: [
                           Expanded(
-                            child: DropdownButtonFormField<String>(
+                            child: OptiqDropdownFormField<String>(
                               value: difficulty,
                               decoration: const InputDecoration(
                                 labelText: 'Difficulty',
@@ -427,7 +427,7 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: DropdownButtonFormField<String>(
+                            child: OptiqDropdownFormField<String>(
                               value: usageType,
                               decoration: const InputDecoration(
                                 labelText: 'Use For',

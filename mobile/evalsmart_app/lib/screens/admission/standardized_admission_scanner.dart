@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'standardized_scan_helpers.dart';
 import 'package:evalsmart_app/screens/scanner/guided_capture.dart';
@@ -671,7 +672,7 @@ class _StandardizedAdmissionScannerScreenState
   Widget _buildExamDropdown() {
     if (_loadingExams) return const LinearProgressIndicator();
 
-    return DropdownButtonFormField<int>(
+    return OptiqDropdownFormField<int>(
       value: _selectedExamId,
       isExpanded: true,
       decoration: const InputDecoration(
@@ -698,7 +699,7 @@ class _StandardizedAdmissionScannerScreenState
   }
 
   Widget _buildScheduleDropdown() {
-    return DropdownButtonFormField<int>(
+    return OptiqDropdownFormField<int>(
       value: _selectedScheduleId,
       isExpanded: true,
       decoration: const InputDecoration(
@@ -785,7 +786,7 @@ class _StandardizedAdmissionScannerScreenState
   }
 
   Widget _buildApplicantAndPageCard(bool isMobile) {
-    final applicantField = DropdownButtonFormField<int>(
+    final applicantField = OptiqDropdownFormField<int>(
       value: _selectedApplicantId,
       isExpanded: true,
       decoration: const InputDecoration(
@@ -830,7 +831,7 @@ class _StandardizedAdmissionScannerScreenState
             ? requiredPages.first
             : null;
 
-    final pageField = DropdownButtonFormField<int>(
+    final pageField = OptiqDropdownFormField<int>(
       value: selectedPageValue,
       decoration: const InputDecoration(
         labelText: 'Page to Scan',
@@ -1109,7 +1110,7 @@ class _StandardizedAdmissionScannerScreenState
             ),
           ),
           const SizedBox(height: 14),
-          DropdownButtonFormField<CameraDevice>(
+          OptiqDropdownFormField<CameraDevice>(
             value: _preferredCameraDevice,
             decoration: InputDecoration(
               labelText: 'Camera Option',

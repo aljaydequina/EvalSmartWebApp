@@ -660,7 +660,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                         ),
                       ),
                       const SizedBox(height: 15),
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: answer,
                         decoration: const InputDecoration(
                           labelText: 'Correct Answer',
@@ -682,7 +682,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                               },
                       ),
                       const SizedBox(height: 15),
-                      DropdownButtonFormField<int?>(
+                      OptiqDropdownFormField<int?>(
                         value: selectedSectionId,
                         decoration: const InputDecoration(
                           labelText: 'Section',
@@ -1046,7 +1046,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (sections.isNotEmpty) ...[
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: selectedSectionValue,
                         decoration: const InputDecoration(
                           labelText: 'Add selected questions to section',

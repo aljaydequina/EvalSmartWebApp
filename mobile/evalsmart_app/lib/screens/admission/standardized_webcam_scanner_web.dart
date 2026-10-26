@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
@@ -621,7 +622,7 @@ class _StandardizedWebcamScannerScreenState
             ),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
+          OptiqDropdownFormField<int>(
             value: _selectedExamId,
             isExpanded: true,
             decoration: const InputDecoration(
@@ -641,7 +642,7 @@ class _StandardizedWebcamScannerScreenState
             onChanged: _scanning || _loadingExams ? null : _selectExam,
           ),
           const SizedBox(height: 13),
-          DropdownButtonFormField<int>(
+          OptiqDropdownFormField<int>(
             value: _selectedScheduleId,
             isExpanded: true,
             decoration: InputDecoration(
@@ -663,7 +664,7 @@ class _StandardizedWebcamScannerScreenState
             onChanged: _scanning || _loadingSchedules ? null : _selectSchedule,
           ),
           const SizedBox(height: 13),
-          DropdownButtonFormField<int>(
+          OptiqDropdownFormField<int>(
             value: _selectedApplicantId,
             isExpanded: true,
             decoration: InputDecoration(

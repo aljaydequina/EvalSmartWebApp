@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -202,7 +203,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 ]),
               ),
               const SizedBox(height: 20),
-              DropdownButtonFormField<ContactReason>(
+              OptiqDropdownFormField<ContactReason>(
                 initialValue: _reason,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Reason for contacting us'),

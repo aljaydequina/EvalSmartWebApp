@@ -1712,7 +1712,7 @@ class _DeptDashboardState
                       height: 16,
                     ),
 
-                    DropdownButtonFormField<
+                    OptiqDropdownFormField<
                         int>(
                       value:
                           selectedInstructorId,

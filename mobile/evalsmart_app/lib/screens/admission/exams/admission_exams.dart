@@ -48,7 +48,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int>(
+                OptiqDropdownFormField<int>(
                   value: selectedIntakeId,
                   decoration: const InputDecoration(
                     labelText: 'Admission Application',
@@ -774,7 +774,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
 
                       const SizedBox(height: 14),
 
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: correctAnswer,
                         decoration: const InputDecoration(
                           labelText: 'Correct Answer',
@@ -914,7 +914,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int>(
+                OptiqDropdownFormField<int>(
                   value: selectedIntakeId,
                   decoration: const InputDecoration(
                     labelText: 'Admission Application',
@@ -1113,7 +1113,7 @@ extension _AdmissionExamsActions on _AdmissionExamsScreenState {
                   decoration: const InputDecoration(labelText: 'Choice D'),
                 ),
                 const SizedBox(height: 12),
-                DropdownButton<String>(
+                OptiqDropdownButton<String>(
                   value: correctAnswer,
                   items: ['A', 'B', 'C', 'D'].map((letter) {
                     return DropdownMenuItem(

@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'osas_design.dart';
 import 'package:flutter/material.dart';
 
@@ -356,7 +357,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                     crossAxisAlignment:
                         CrossAxisAlignment.start,
                     children: [
-                      DropdownButtonFormField<int>(
+                      OptiqDropdownFormField<int>(
                         value: masterProgramId,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -1381,7 +1382,7 @@ class _AdmissionProgramsScreenState extends State<AdmissionProgramsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<int>(
+                OptiqDropdownFormField<int>(
                   value: _selectedExamId,
                   isExpanded: true,
                   decoration:

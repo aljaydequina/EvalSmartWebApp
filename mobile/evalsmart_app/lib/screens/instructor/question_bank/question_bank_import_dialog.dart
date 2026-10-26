@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -158,7 +159,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
                     child: Text(_file!.name, key: const Key('selected-file')),
                   ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
+                OptiqDropdownFormField<String>(
                   initialValue: _usage,
                   isExpanded: true,
                   decoration: const InputDecoration(
@@ -180,7 +181,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
                       : (v) => setState(() => _usage = v!),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
+                OptiqDropdownFormField<String>(
                   initialValue: _difficulty,
                   isExpanded: true,
                   decoration: const InputDecoration(

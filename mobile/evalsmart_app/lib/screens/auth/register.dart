@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 
 import 'package:evalsmart_app/screens/applicant/applicant_dashboard.dart';
@@ -2442,7 +2443,7 @@ class _RegisterScreenState
         const SizedBox(
           height: 7,
         ),
-        DropdownButtonFormField<
+        OptiqDropdownFormField<
             String>(
           value: value,
           isExpanded: true,
@@ -2557,7 +2558,7 @@ class _RegisterScreenState
           isRequired: isRequired,
         ),
         const SizedBox(height: 7),
-        DropdownButtonFormField<PhLocationItem>(
+        OptiqDropdownFormField<PhLocationItem>(
           value: currentValue,
           isExpanded: true,
           icon: isLoading

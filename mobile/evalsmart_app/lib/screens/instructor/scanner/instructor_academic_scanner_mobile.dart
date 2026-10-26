@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -472,7 +473,7 @@ class _InstructorAcademicScannerScreenState
             ),
           ),
           const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
+          OptiqDropdownFormField<int>(
             value: _selectedExamId,
             isExpanded: true,
             decoration: InputDecoration(
@@ -519,7 +520,7 @@ class _InstructorAcademicScannerScreenState
             const LinearProgressIndicator(minHeight: 2),
           ],
           const SizedBox(height: 14),
-          DropdownButtonFormField<CameraDevice>(
+          OptiqDropdownFormField<CameraDevice>(
             value: _preferredCameraDevice,
             decoration: InputDecoration(
               labelText: 'Camera Option',

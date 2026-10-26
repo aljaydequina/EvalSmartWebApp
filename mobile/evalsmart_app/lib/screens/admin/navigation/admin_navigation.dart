@@ -36,6 +36,7 @@ extension _AdminNavigationActions
       );
 
       int applicants = 0;
+      final applicantIds = <String>{};
 
       for (final user in users) {
         final role = (user['role'] ?? '')
@@ -45,11 +46,13 @@ extension _AdminNavigationActions
 
         if (role == 'APPLICANT') {
           applicants++;
+          if (user['id'] != null) applicantIds.add(user['id'].toString());
         }
       }
 
       int reportsGenerated = 0;
       int qualified = 0;
+      int qualifiedAssessments = 0;
       int notQualified = 0;
       int pending = 0;
 
@@ -62,44 +65,49 @@ extension _AdminNavigationActions
 
         reportsGenerated = results.length;
 
+        // The API orders results newest first, as used by Applicant Qualification.
+        // Count current applicants once, excluding accounts already converted.
+        final latestByApplicant = <String, Map<String, dynamic>>{};
         for (final result in results) {
-          final rawStatus =
-              result['qualification_status'] ??
-              result['status'] ??
-              result['result_status'] ??
-              '';
+          final id = (result['applicant'] ?? result['applicant_id'])?.toString();
+          if (id == null || !applicantIds.contains(id)) continue;
+          latestByApplicant.putIfAbsent(
+            id, () => Map<String, dynamic>.from(result as Map));
+        }
+        pending = applicants - latestByApplicant.length;
 
-          final status = rawStatus
-              .toString()
-              .trim()
-              .toUpperCase()
+        for (final result in latestByApplicant.values) {
+          final details = result['qualification_details'];
+          final sections = result['section_scores'];
+          final rawStatus = result['qualification_status'] ??
+              (details is Map ? details['status'] : null) ??
+              result['status'] ?? result['result_status'] ?? '';
+          final normalized = rawStatus.toString().trim().toUpperCase()
+              .replaceAll('_', ' ');
+          final assessment = normalized == 'ASSESSED' || normalized == 'DEMO' ||
+              (details is Map && details['is_simulated'] == true) ||
+              (sections is List && sections.whereType<Map>()
+                  .any((section) => section['is_simulated'] == true));
+          final outcome = assessment
+              ? (details is Map ? details['assessment_status'] : null)
+              : rawStatus;
+          final status = (outcome ?? '').toString().trim().toUpperCase()
               .replaceAll('_', ' ');
 
-          if (status == 'QUALIFIED' ||
-              status == 'PASSED' ||
-              status == 'PASS') {
+          if (status == 'QUALIFIED' || status == 'PASSED' || status == 'PASS') {
             qualified++;
-          } else if (
-              status == 'NOT QUALIFIED' ||
-              status == 'FAILED' ||
-              status == 'FAIL') {
+            if (assessment) qualifiedAssessments++;
+          } else if (status == 'NOT QUALIFIED' || status == 'FAILED' || status == 'FAIL') {
             notQualified++;
           } else {
             pending++;
           }
         }
-
-        final applicantsWithoutResults =
-            applicants - results.length;
-
-        if (applicantsWithoutResults > 0) {
-          pending +=
-              applicantsWithoutResults;
-        }
       } catch (e) {
         resultsLoadError = 'Admission results could not be loaded. Refresh to try again.';
         reportsGenerated = 0;
         qualified = 0;
+        qualifiedAssessments = 0;
         notQualified = 0;
         pending = applicants;
       }
@@ -113,6 +121,7 @@ extension _AdminNavigationActions
         _reportsGenerated =
             reportsGenerated;
         _qualified = qualified;
+        _qualifiedAssessments = qualifiedAssessments;
         _notQualified = notQualified;
         _pendingResults = pending;
         _activityLogs = activityLogs;

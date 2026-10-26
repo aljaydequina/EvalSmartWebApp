@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -389,7 +390,7 @@ class _AdmissionScannerScreenState extends State<AdmissionScannerScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                DropdownButton<String>(
+                                OptiqDropdownButton<String>(
                                   value: selected ?? 'BLANK',
                                   items: const [
                                     DropdownMenuItem(
@@ -599,7 +600,7 @@ class _AdmissionScannerScreenState extends State<AdmissionScannerScreen> {
       return const LinearProgressIndicator();
     }
 
-    return DropdownButtonFormField<int>(
+    return OptiqDropdownFormField<int>(
       value: _selectedExamId,
       decoration: const InputDecoration(
         labelText: 'Admission Exam',
@@ -622,7 +623,7 @@ class _AdmissionScannerScreenState extends State<AdmissionScannerScreen> {
   }
 
   Widget _buildScheduleDropdown() {
-    return DropdownButtonFormField<int>(
+    return OptiqDropdownFormField<int>(
       value: _selectedScheduleId,
       decoration: const InputDecoration(
         labelText: 'Schedule / Batch',

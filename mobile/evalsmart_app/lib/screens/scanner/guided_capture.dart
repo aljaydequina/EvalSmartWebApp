@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -343,7 +344,7 @@ class _GuidedCaptureScreenState extends State<GuidedCaptureScreen>
               children: [
                 if (_camera.options.length > 1)
                   Expanded(
-                    child: DropdownButtonFormField<String>(
+                    child: OptiqDropdownFormField<String>(
                       key: ValueKey(_camera.selectedId),
                       initialValue:
                           _camera.options.any((o) => o.id == _camera.selectedId)

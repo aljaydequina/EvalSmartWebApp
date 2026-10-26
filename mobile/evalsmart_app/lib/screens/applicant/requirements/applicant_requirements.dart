@@ -273,7 +273,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
+                      OptiqDropdownFormField<int>(
                         initialValue: selectedProgramId,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -1051,7 +1051,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxWidth < 620;
-                    final dropdown = DropdownButtonFormField<int>(
+                    final dropdown = OptiqDropdownFormField<int>(
                       initialValue: _selectedIntakeId,
                       isExpanded: true,
                       decoration: InputDecoration(
@@ -1458,7 +1458,7 @@ extension _ApplicantRequirementsActions on _ApplicantDashboardState {
                                         ),
                                       ],
                                     );
-                                    final picker = DropdownButtonFormField<int>(
+                                    final picker = OptiqDropdownFormField<int>(
                                       initialValue:
                                           item['requirementId'] as int?,
                                       isExpanded: true,

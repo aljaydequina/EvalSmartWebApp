@@ -322,7 +322,7 @@ class _UserManagementState extends State<UserManagement> {
 
                       const SizedBox(height: 16),
 
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         initialValue: selectedRole,
                         decoration: _inputDecoration(
                           label: 'Role',
@@ -409,7 +409,7 @@ class _UserManagementState extends State<UserManagement> {
                       if (selectedRole == 'DEPT_HEAD' ||
                           selectedRole == 'INSTRUCTOR' ||
                           selectedRole == 'STUDENT') ...[
-                        DropdownButtonFormField<int>(
+                        OptiqDropdownFormField<int>(
                           value: selectedDepartmentId,
                           isExpanded: true,
                           decoration: _inputDecoration(
@@ -448,7 +448,7 @@ class _UserManagementState extends State<UserManagement> {
                         const SizedBox(height: 16),
                       ],
 
-                      DropdownButtonFormField<bool>(
+                      OptiqDropdownFormField<bool>(
                         initialValue: isActive,
                         decoration: _inputDecoration(
                           label: 'Status',
@@ -766,7 +766,7 @@ class _UserManagementState extends State<UserManagement> {
 
                       const SizedBox(height: 16),
 
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         initialValue: selectedRole,
                         decoration: _inputDecoration(
                           label: 'Role',
@@ -813,7 +813,7 @@ class _UserManagementState extends State<UserManagement> {
 
                       const SizedBox(height: 16),
 
-                      DropdownButtonFormField<bool>(
+                      OptiqDropdownFormField<bool>(
                         initialValue: isActive,
                         decoration: _inputDecoration(
                           label: 'Status',
@@ -1111,7 +1111,7 @@ class _UserManagementState extends State<UserManagement> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
+                      OptiqDropdownFormField<int>(
                         value: selectedDepartmentId,
                         isExpanded: true,
                         decoration: _inputDecoration(
@@ -1635,7 +1635,7 @@ class _UserManagementState extends State<UserManagement> {
     final availableValues = items.map((item) => item.value).toSet();
     final safeValue = availableValues.contains(value) ? value : 'ALL';
 
-    return DropdownButtonFormField<String>(
+    return OptiqDropdownFormField<String>(
       value: safeValue,
       isExpanded: true,
       icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 19),

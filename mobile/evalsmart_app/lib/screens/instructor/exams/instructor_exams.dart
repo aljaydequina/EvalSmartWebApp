@@ -908,7 +908,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: examMode,
                         decoration: const InputDecoration(
                           labelText: 'Exam Type',
@@ -1220,7 +1220,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
+                      OptiqDropdownFormField<String>(
                         value: examMode,
                         decoration: const InputDecoration(
                           labelText: 'Exam Type',

@@ -63,6 +63,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   int _reportsGenerated = 0;
   int _qualified = 0;
+  int _qualifiedAssessments = 0;
   int _notQualified = 0;
   int _pendingResults = 0;
 

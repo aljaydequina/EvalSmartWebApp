@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/services/auth_service.dart';
 import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
@@ -290,7 +291,7 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
                           ),
                           SizedBox(
                             width: compact ? double.infinity : 170,
-                            child: DropdownButtonFormField<String>(
+                            child: OptiqDropdownFormField<String>(
                               key: ValueKey('status-$_status'),
                               initialValue: _status,
                               isExpanded: true,
@@ -487,7 +488,7 @@ class _DepartmentReportsPageState extends State<DepartmentReportsPage> {
       ..sort((a, b) => a.value.compareTo(b.value));
     return SizedBox(
       width: width,
-      child: DropdownButtonFormField<int>(
+      child: OptiqDropdownFormField<int>(
         key: ValueKey('$label-$value'),
         initialValue: value,
         isExpanded: true,

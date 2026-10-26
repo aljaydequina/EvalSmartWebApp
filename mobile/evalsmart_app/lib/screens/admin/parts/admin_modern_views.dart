@@ -26,6 +26,10 @@ extension _AdminModernViews on _AdminDashboardState {
 
   String _metricValue(int value) => (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '$value';
 
+  String _qualifiedMetricDetail() => _qualifiedAssessments == 0
+      ? 'Applicants awaiting conversion'
+      : 'Awaiting conversion · $_qualifiedAssessments test assessment${_qualifiedAssessments == 1 ? '' : 's'}';
+
   String _resultMetricValue(int value) => _resultsLoadError != null ? '—' : _metricValue(value);
 
   Widget _resultsNotice() => AdminPanel(child: Row(children: [
@@ -46,9 +50,9 @@ extension _AdminModernViews on _AdminDashboardState {
         AdminMetricCard(title: 'Applicants', value: _metricValue(_totalApplicants),
           icon: Icons.person_search_outlined, detail: 'Admission applicants'),
         AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified),
-          icon: Icons.check_circle_outline, detail: 'Recorded results', accent: AdminColors.adminSuccess),
+          icon: Icons.check_circle_outline, detail: _qualifiedMetricDetail(), accent: AdminColors.adminSuccess),
         AdminMetricCard(title: 'Pending results', value: _resultMetricValue(_pendingResults),
-          icon: Icons.schedule_outlined, detail: 'Awaiting a result', accent: AdminColors.adminWarning),
+          icon: Icons.schedule_outlined, detail: 'Applicants awaiting an outcome', accent: AdminColors.adminWarning),
       ]),
       const SizedBox(height: 22),
       LayoutBuilder(builder: (context, box) {
