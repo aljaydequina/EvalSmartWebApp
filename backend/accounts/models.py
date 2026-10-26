@@ -1,16 +1,16 @@
 from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.db import models
 from pathlib import Path
 from uuid import uuid4
+from .database_storage import DatabaseFileStorage
 from .requirement_storage import RequirementStorage
 
 
 def profile_photo_storage():
-    # Photos are served through the authenticated profile endpoint, outside
-    # the existing public MEDIA_ROOT and applicant document directories.
-    return FileSystemStorage(location=getattr(
+    # Photos are kept in the database and served through the authenticated
+    # profile endpoint. Older photos stay readable from private_media.
+    return DatabaseFileStorage(fallback_location=getattr(
         settings, 'PROFILE_PHOTO_ROOT', Path(settings.BASE_DIR) / 'private_media',
     ))
 
@@ -622,6 +622,13 @@ class AdmissionRequirement(models.Model):
 
 class RequirementFile(models.Model):
     name = models.CharField(max_length=100, primary_key=True)
+    content = models.BinaryField()
+    byte_size = models.PositiveIntegerField()
+
+
+class StoredFile(models.Model):
+    """Profile photos and the school logo (see database_storage.py)."""
+    name = models.CharField(max_length=255, primary_key=True)
     content = models.BinaryField()
     byte_size = models.PositiveIntegerField()
 

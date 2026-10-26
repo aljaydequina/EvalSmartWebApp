@@ -3,12 +3,20 @@ import uuid
 
 from django.db import models
 
+from accounts.database_storage import PublicMediaDatabaseStorage
 from accounts.models import User
 
 
 # =========================================================
 # SCHOOL / INSTITUTION BRANDING
 # =========================================================
+
+def branding_logo_storage():
+    # Kept in the database so the logo survives server restarts; it keeps
+    # its public /media/school_branding/ address. Older logos stay readable
+    # from MEDIA_ROOT.
+    return PublicMediaDatabaseStorage()
+
 
 class SchoolBranding(models.Model):
     """
@@ -49,6 +57,7 @@ class SchoolBranding(models.Model):
 
     logo = models.ImageField(
         upload_to='school_branding/',
+        storage=branding_logo_storage,
         null=True,
         blank=True,
     )

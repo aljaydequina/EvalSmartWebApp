@@ -19,9 +19,13 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from accounts.document_views import deny_public_requirements, serve_public_media
+from exams.views import school_branding_logo
 
 urlpatterns = [
     path('media/admission_requirements/<path:path>', deny_public_requirements),
+    # The logo is stored in the database; this route serves it in development
+    # and on Render before the DEBUG-only media files below.
+    path('media/school_branding/<path:filename>', school_branding_logo, name='school-branding-logo'),
     path('admin/', admin.site.urls),
     path('api/accounts/', include('accounts.urls')),
     path('api/exams/', include('exams.urls')),

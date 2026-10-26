@@ -5,7 +5,7 @@ from accounts.permissions import IsOSASOrAdmin, IsApplicant, IsDepartmentHead, I
 from django.db import models
 from django.db.models import Count
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
 
 from rest_framework import (
@@ -38,6 +38,7 @@ from reportlab.platypus import (
 from xml.sax.saxutils import escape
 
 import math
+import mimetypes
 
 from accounts.models import User, ApplicantApplication
 
@@ -603,14 +604,38 @@ def _get_school_branding():
     return SchoolBranding.get_solo()
 
 
-def _branding_logo_path(branding):
+def _branding_logo_bytes(branding):
+    # The logo is stored in the database, so read its bytes; there is no
+    # file path on disk to hand to ReportLab.
     if not branding.logo:
         return None
 
     try:
-        return branding.logo.path
+        with branding.logo.open('rb') as handle:
+            return handle.read()
     except Exception:
         return None
+
+
+def school_branding_logo(request, filename):
+    """Serve the current school logo at its public /media/ address.
+
+    Only the logo saved in SchoolBranding is served; other stored files, such
+    as profile photos, share the table but are never reachable here.
+    """
+    branding = _get_school_branding()
+    content_type = mimetypes.guess_type(filename)[0]
+    if (not branding.logo
+            or branding.logo.name != f'school_branding/{filename}'
+            or content_type not in {'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'}):
+        raise Http404
+    try:
+        handle = branding.logo.open('rb')
+    except OSError as exc:
+        raise Http404 from exc
+    response = FileResponse(handle, content_type=content_type)
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 class SchoolBrandingView(APIView):
@@ -2958,7 +2983,7 @@ def _build_admission_questionnaire_pdf(
     instructions,
     academic_year='',
     accent_hex='#7A0019',
-    logo_path=None,
+    logo_image=None,
     footer_text='EvalSmart OMR-Based Examination System',
 ):
     """
@@ -3086,10 +3111,10 @@ def _build_admission_questionnaire_pdf(
         if copy_index > 0:
             story.append(PageBreak())
 
-        if logo_path:
+        if logo_image:
             try:
                 logo = PlatypusImage(
-                    logo_path,
+                    BytesIO(logo_image),
                     width=16 * mm,
                     height=16 * mm,
                 )
@@ -3320,7 +3345,7 @@ class GenerateAdmissionQuestionnaireView(
             instructions=str(instructions).strip(),
             academic_year=branding.academic_year,
             accent_hex=branding.accent_color,
-            logo_path=_branding_logo_path(branding),
+            logo_image=_branding_logo_bytes(branding),
             footer_text=branding.footer_text,
         )
 
@@ -3428,7 +3453,7 @@ class GenerateAdmissionPaperView(
                 instructions=instructions,
                 academic_year=branding.academic_year,
                 accent_hex=branding.accent_color,
-                logo_path=_branding_logo_path(branding),
+                logo_image=_branding_logo_bytes(branding),
                 footer_text=branding.footer_text,
             )
         except ValueError as exc:
@@ -3557,7 +3582,7 @@ class GenerateAdmissionBatchPaperView(
                     instructions=instructions,
                     academic_year=branding.academic_year,
                     accent_hex=branding.accent_color,
-                    logo_path=_branding_logo_path(branding),
+                    logo_image=_branding_logo_bytes(branding),
                     footer_text=branding.footer_text,
                 )
         except ValueError as exc:
