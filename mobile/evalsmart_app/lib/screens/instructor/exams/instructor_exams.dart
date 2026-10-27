@@ -1029,7 +1029,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                                   final result = await FilePicker.platform
                                       .pickFiles(
                                         type: FileType.custom,
-                                        allowedExtensions: const ['txt'],
+                                        allowedExtensions: const ['xml', 'zip'],
                                         withData: true,
                                       );
 
@@ -1043,7 +1043,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                           icon: const Icon(Icons.upload_file_outlined),
                           label: Text(
                             questionsFile == null
-                                ? 'Attach Questions File (.txt)'
+                                ? 'Attach Questions (QTI 3)'
                                 : questionsFile!.name,
                           ),
                         ),
@@ -1323,7 +1323,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                                   final result = await FilePicker.platform
                                       .pickFiles(
                                         type: FileType.custom,
-                                        allowedExtensions: const ['txt'],
+                                        allowedExtensions: const ['xml', 'zip'],
                                         withData: true,
                                       );
 
@@ -1337,7 +1337,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
                           icon: const Icon(Icons.upload_file_outlined),
                           label: Text(
                             replacementFile == null
-                                ? 'Replace Questions File (.txt)'
+                                ? 'Replace Questions (QTI 3)'
                                 : replacementFile!.name,
                           ),
                         ),
@@ -1462,7 +1462,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
   Future<void> _replaceQuestionnaire(int testId) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['txt'],
+      allowedExtensions: const ['xml', 'zip'],
       withData: true,
     );
 
@@ -1483,7 +1483,7 @@ extension _InstructorExamsActions on _InstructorDashboardState {
         return AlertDialog(
           title: const Text('Smart Import Questionnaire?'),
           content: const Text(
-            'OptiQ will automatically detect common question, choice, answer-key, and optional SECTION/PART formats. No exact TXT template is required. A valid upload will replace the existing questions for this test.',
+            'Upload a QTI 3 item XML / item-bank ZIP (up to 2 MB). QTI currently supports text, four choices and one correct answer per question. Images, multiple answers and custom scoring are not supported yet. A valid upload replaces all existing questions for this test.',
           ),
           actions: [
             TextButton(
