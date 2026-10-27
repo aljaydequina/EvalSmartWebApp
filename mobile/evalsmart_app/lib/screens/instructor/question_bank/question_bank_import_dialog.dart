@@ -2,8 +2,8 @@ import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-class QuestionBankQtiImport {
-  const QuestionBankQtiImport({
+class QuestionBankTxtImport {
+  const QuestionBankTxtImport({
     required this.file,
     required this.usageType,
     required this.difficulty,
@@ -25,7 +25,7 @@ class QuestionBankImportDialog extends StatefulWidget {
     this.pickFile,
   });
 
-  final Future<Map<String, dynamic>> Function(QuestionBankQtiImport) onImport;
+  final Future<Map<String, dynamic>> Function(QuestionBankTxtImport) onImport;
   final Future<PlatformFile?> Function()? pickFile;
 
   @override
@@ -63,7 +63,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
       } else {
         final result = await FilePicker.platform.pickFiles(
           type: FileType.custom,
-          allowedExtensions: ['xml', 'zip'],
+          allowedExtensions: ['txt'],
           allowMultiple: false,
           withData: true,
         );
@@ -72,12 +72,12 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
             : result.files.single;
       }
       if (!mounted || file == null) return;
-      if (!['.xml', '.zip'].any(file.name.toLowerCase().endsWith)) {
-        throw Exception('Choose a QTI 3 .xml or .zip file.');
+      if (!file.name.toLowerCase().endsWith('.txt')) {
+        throw Exception('Choose a .txt file.');
       }
       if (file.size > 2 * 1024 * 1024 ||
           (file.bytes?.length ?? 0) > 2 * 1024 * 1024) {
-        throw Exception('The QTI file must be 2 MB or smaller.');
+        throw Exception('The TXT file must be 2 MB or smaller.');
       }
       if (file.bytes == null || file.bytes!.isEmpty) {
         throw Exception(
@@ -107,7 +107,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
     });
     try {
       final result = await widget.onImport(
-        QuestionBankQtiImport(
+        QuestionBankTxtImport(
           file: _file!,
           usageType: _usage,
           difficulty: _difficulty,
@@ -134,7 +134,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
       canPop: !disabled,
       child: AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: const Text('Import QTI 3 to Question Bank'),
+        title: const Text('Upload TXT to Question Bank'),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -150,7 +150,7 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
                   onPressed: disabled ? null : _chooseFile,
                   icon: const Icon(Icons.description_outlined),
                   label: Text(
-                    _picking ? 'Opening files...' : 'Choose QTI file',
+                    _picking ? 'Opening files...' : 'Choose TXT file',
                   ),
                 ),
                 if (_file != null)
@@ -219,12 +219,12 @@ class _QuestionBankImportDialogState extends State<QuestionBankImportDialog> {
                 const SizedBox(height: 12),
                 const ExpansionTile(
                   tilePadding: EdgeInsets.zero,
-                  title: Text('Supported QTI format'),
+                  title: Text('TXT format and example'),
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
                       child: SelectableText(
-                        'Use QTI 3 item XML or an item-bank ZIP with imsmanifest.xml. Text only, four choices and one correct answer per item, using standard match_correct scoring. Up to 1,000 items and 2 MB. Images, multiple answers and custom scoring are not supported yet. If any item is invalid, nothing is imported.',
+                        '1. What does CPU stand for?\nA. Central Processing Unit\nB. Computer Power Utility\nC. Central Program User\nD. Control Processing Utility\nAnswer: A\n\n2. Next question...\nA. Choice A\nB. Choice B\nC. Choice C\nD. Choice D\nAnswer: B\n\nUse unique item numbers, A-D choices and one Answer per item. UTF-8 TXT, up to 1,000 questions and 2 MB. If any item is invalid, nothing is imported.',
                       ),
                     ),
                   ],

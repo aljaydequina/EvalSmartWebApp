@@ -107,7 +107,7 @@ extension _InstructorQuestionBankActions on _InstructorDashboardState {
                   ? null
                   : () => _importQuestionBankTxt(subjectId),
               icon: const Icon(Icons.upload_file),
-              label: const Text('Import QTI 3'),
+              label: const Text('Upload TXT'),
             ),
             ElevatedButton.icon(
               onPressed: subjectId == null

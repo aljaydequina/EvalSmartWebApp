@@ -1,5 +1,4 @@
 from io import BytesIO
-from .qti_import import parse_qti_upload
 
 from accounts.permissions import IsOSASOrAdmin, IsApplicant, IsDepartmentHead, IsInstructor
 
@@ -4263,13 +4262,11 @@ class AcademicUploadQuestionsView(
             )
         )
 
-        if uploaded_file and uploaded_file.name.lower().endswith(('.xml', '.zip')):
-            try:
-                parsed, error = parse_qti_upload(uploaded_file), None
-            except ValueError as exc:
-                parsed, error = None, str(exc)
-        else:
-            parsed, error = None, 'Upload a QTI 3 .xml item or .zip item-bank package.'
+        parsed, error = (
+            _read_uploaded_txt(
+                uploaded_file
+            )
+        )
 
         if error:
             return Response(
@@ -4347,10 +4344,11 @@ class AcademicUploadQuestionsView(
         # Same behavior as admission:
         # new questionnaire replaces
         # existing questionnaire.
-        with transaction.atomic():
-            AcademicTest.objects.select_for_update().get(pk=test.pk)
-            test.questions.all().delete()
-            AcademicQuestion.objects.bulk_create(new_questions)
+        test.questions.all().delete()
+
+        AcademicQuestion.objects.bulk_create(
+            new_questions
+        )
 
         questions = (
             test.questions

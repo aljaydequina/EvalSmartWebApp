@@ -31,7 +31,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
             OutlinedButton.icon(
               onPressed: () => _replaceQuestionnaire(testId),
               icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: const Text('Import QTI 3'),
+              label: const Text('Smart Import .txt'),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
@@ -52,7 +52,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
           _emptyState(
             icon: Icons.quiz_outlined,
             title: 'No questions',
-            subtitle: 'Import a QTI 3 questionnaire, or add a question manually.',
+            subtitle: 'Upload a .txt questionnaire or add a question manually.',
           )
         else
           ...questions.map(
