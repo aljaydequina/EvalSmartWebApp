@@ -2,6 +2,7 @@ from .student_numbers import (
     normalize_student_number as _normalize_student_number,
     student_number_error as _student_number_error,
     next_student_number,
+    release_nonstudent_number,
 )
 from .applicant_onboarding import ApplicantAccountSerializer, applicant_profile_complete
 from rest_framework import (
@@ -17,7 +18,7 @@ from .throttles import LoginIPThrottle, LoginAccountThrottle
 from .password_reset import RecoveryEmailThrottle
 
 from django.utils import timezone
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.conf import settings
 from django.core.mail import send_mail
 from django.contrib.auth.password_validation import validate_password
@@ -516,10 +517,14 @@ class AdminNextStudentNumberView(APIView):
     def get(self, request):
         if request.user.role != User.Role.ADMIN:
             raise PermissionDenied('Only ICTD Administrators can manage user accounts.')
-        numbers = User.objects.exclude(student_number__isnull=True).exclude(
+        accounts = User.objects.exclude(student_number__isnull=True).exclude(
             student_number=''
-        ).order_by('-id').values_list('student_number', flat=True)
-        return Response({'student_number': next_student_number(numbers)})
+        ).order_by('-id')
+        numbers = list(accounts.values_list('student_number', flat=True))
+        occupied = accounts.filter(role=User.Role.STUDENT).values_list(
+            'student_number', flat=True,
+        )
+        return Response({'student_number': next_student_number(numbers, occupied)})
 
 
 class AdminUserListCreateView(
@@ -764,54 +769,67 @@ class AdminConvertApplicantToStudentView(APIView):
 
         school_email = _student_school_email(student_number)
 
-        if User.objects.exclude(pk=user.pk).filter(
-            student_number__iexact=student_number
-        ).exists():
-            return Response(
-                {'error': 'That student number is already assigned.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        try:
+            with transaction.atomic():
+                user = User.objects.select_for_update().get(pk=user.pk)
+                if user.role != User.Role.APPLICANT:
+                    return Response(
+                        {'error': 'Only applicant accounts can be converted to students.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                students = User.objects.filter(role=User.Role.STUDENT)
+                if students.filter(student_number__iexact=student_number).exists():
+                    return Response(
+                        {'error': 'That student number is already assigned.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if students.filter(school_email__iexact=school_email).exists():
+                    return Response(
+                        {'error': 'That student school login already exists.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
-        if User.objects.exclude(pk=user.pk).filter(
-            school_email__iexact=school_email
-        ).exists():
-            return Response(
-                {'error': 'That student school login already exists.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+                release_nonstudent_number(student_number, school_email)
+                user.student_number = student_number
+                user.school_email = school_email
+                user.department = department
+                user.role = User.Role.STUDENT
+                user.is_active = True
+                user.save(
+                    update_fields=[
+                        'student_number',
+                        'school_email',
+                        'department',
+                        'role',
+                        'is_active',
+                    ]
+                )
 
-        with transaction.atomic():
-            user.student_number = student_number
-            user.school_email = school_email
-            user.department = department
-            user.role = User.Role.STUDENT
-            user.is_active = True
-            user.save(
-                update_fields=[
-                    'student_number',
-                    'school_email',
-                    'department',
-                    'role',
-                    'is_active',
-                ]
-            )
-
-            log_activity(
-                actor=request.user,
-                action_type=ActivityLog.ActionType.EDITED_ACCOUNT,
-                target_type='User',
-                target_id=user.id,
-                target_name=get_user_display_name(user),
-                description=(
-                    f'Converted applicant {get_user_display_name(user)} '
-                    f'to student {student_number}.'
-                ),
-                metadata={
-                    'student_number': student_number,
-                    'school_email': school_email,
-                    'department_id': department.id,
-                },
-            )
+                log_activity(
+                    actor=request.user,
+                    action_type=ActivityLog.ActionType.EDITED_ACCOUNT,
+                    target_type='User',
+                    target_id=user.id,
+                    target_name=get_user_display_name(user),
+                    description=(
+                        f'Converted applicant {get_user_display_name(user)} '
+                        f'to student {student_number}.'
+                    ),
+                    metadata={
+                        'student_number': student_number,
+                        'school_email': school_email,
+                        'department_id': department.id,
+                    },
+                )
+        except IntegrityError:
+            students = User.objects.filter(role=User.Role.STUDENT)
+            if (students.filter(student_number__iexact=student_number).exists()
+                    or students.filter(school_email__iexact=school_email).exists()):
+                return Response(
+                    {'error': 'That student number or school login was just assigned. Refresh the student number and try again.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            raise
 
         return Response(
             {

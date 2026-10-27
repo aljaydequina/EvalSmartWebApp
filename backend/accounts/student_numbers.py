@@ -6,7 +6,7 @@ def normalize_student_number(value):
 
 def student_number_error(student_number):
     if not student_number:
-        return 'Enter the official student number issued by the school.'
+        return 'Enter thAe official student number issued by the school.'
     # The school assigns the numeric suffix. Preserve its leading zeros and
     # length; the existing database field supports up to 20 characters total.
     if len(student_number) > 20 or not re.fullmatch(
@@ -20,11 +20,12 @@ def student_number_error(student_number):
     return None
 
 
-def next_student_number(numbers):
-    """Use the newest valid record's series, then its highest numeric suffix.
+def next_student_number(numbers, occupied_numbers=None):
+    """Suggest the first unused positive suffix in the newest saved series.
 
-    The caller supplies numbers ordered newest account first. This is only a
-    suggestion; the administrator must confirm the school's official number.
+    ``numbers`` supplies the series and padding, newest account first.
+    Only current Students belong in ``occupied_numbers``; an old number left
+    on an Applicant does not reserve it. Reading a suggestion reserves nothing.
     """
     valid = [normalize_student_number(value) for value in numbers]
     valid = [value for value in valid if student_number_error(value) is None]
@@ -33,7 +34,33 @@ def next_student_number(numbers):
     prefix = valid[0].split('-')[0]
     suffixes = [value.split('-')[1] for value in valid
                 if value.startswith(prefix + '-')]
-    highest = max(int(value) for value in suffixes)
     width = max(len(value) for value in suffixes)
-    suggestion = f'{prefix}-{str(highest + 1).zfill(width)}'
+    occupied = valid if occupied_numbers is None else (
+        normalize_student_number(value) for value in occupied_numbers
+    )
+    used = {
+        int(value.split('-')[1]) for value in occupied
+        if student_number_error(value) is None and value.startswith(prefix + '-')
+    }
+    available = 1
+    while available in used:
+        available += 1
+    suggestion = f'{prefix}-{str(available).zfill(width)}'
     return suggestion if len(suggestion) <= 20 else ''
+
+
+def release_nonstudent_number(student_number, school_email=None):
+    """Release stale identity fields only when a number is actually assigned.
+
+    Call inside the assignment transaction so a failed save rolls this back.
+    Current Students, including inactive ones, are never modified here.
+    """
+    from django.db.models import Q
+    from .models import User
+
+    matching = Q(student_number__iexact=student_number)
+    if school_email:
+        matching |= Q(school_email__iexact=school_email)
+    User.objects.exclude(role=User.Role.STUDENT).filter(matching).update(
+        student_number=None, school_email=None,
+    )

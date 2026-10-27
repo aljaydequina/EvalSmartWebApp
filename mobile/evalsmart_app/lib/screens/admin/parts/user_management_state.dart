@@ -436,7 +436,7 @@ class _UserManagementState extends State<UserManagement> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          studentNumberMessage ?? 'Suggested from the latest saved series. Confirm or replace with the official school-issued number. If blank, enter the first number.',
+                          studentNumberMessage ?? 'First available number in the current series, shared with applicant conversion. Confirm or replace with the official school-issued number. If blank, enter the first number.',
                           style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted),
                         ),
                         const SizedBox(height: 16),
@@ -1048,7 +1048,11 @@ class _UserManagementState extends State<UserManagement> {
     final studentNumberController = TextEditingController();
     int? selectedDepartmentId;
     bool saving = false;
-    bool studentNumberSubmitted = false;
+    bool loadingNumber = true;
+    bool initialNumberRequested = false;
+    bool dialogClosed = false;
+    Future<dynamic>? dialogRemoved;
+    String? generatedNumberError;
 
     final firstName = (user['first_name'] ?? '').toString().trim();
     final lastName = (user['last_name'] ?? '').toString().trim();
@@ -1059,12 +1063,53 @@ class _UserManagementState extends State<UserManagement> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
+        dialogRemoved = ModalRoute.of(dialogContext)?.completed;
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            Future<bool> refreshStudentNumber() async {
+              if (dialogClosed || !mounted || !dialogContext.mounted) return false;
+              setDialogState(() {
+                loadingNumber = true;
+                generatedNumberError = null;
+              });
+              try {
+                // Use the same available-number endpoint as Add New User.
+                // A number left on an Applicant does not reserve that number.
+                final number = (await UserService.nextStudentNumber(widget.token))
+                    .trim().toUpperCase();
+                if (dialogClosed || !mounted || !dialogContext.mounted) return false;
+                final valid = _studentNumberError(number) == null;
+                setDialogState(() {
+                  loadingNumber = false;
+                  studentNumberController.text = valid ? number : '';
+                  generatedNumberError = valid ? null
+                      : 'No next student number is available. Check the existing student-number series, then refresh.';
+                });
+                return valid;
+              } catch (_) {
+                if (dialogClosed || !mounted || !dialogContext.mounted) return false;
+                setDialogState(() {
+                  loadingNumber = false;
+                  studentNumberController.clear();
+                  generatedNumberError = 'Could not load the next student number. Tap refresh to try again.';
+                });
+                return false;
+              }
+            }
+
+            if (!initialNumberRequested) {
+              initialNumberRequested = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!dialogClosed && mounted && dialogContext.mounted) {
+                  refreshStudentNumber();
+                }
+              });
+            }
+
             final studentNumber =
                 studentNumberController.text.trim().toUpperCase();
             final schoolEmail = studentNumber.isEmpty
-                ? 'Student number@student.mseuf.edu.ph'
+                ? 'Student login will appear after the number is loaded.'
                 : '$studentNumber@student.mseuf.edu.ph';
 
             return AlertDialog(
@@ -1118,32 +1163,27 @@ class _UserManagementState extends State<UserManagement> {
                       ),
                       const SizedBox(height: 18),
                       TextField(
+                        key: const ValueKey('conversion-student-number'),
                         controller: studentNumberController,
                         enabled: !saving,
-                        textCapitalization: TextCapitalization.characters,
-                        onChanged: (_) => setDialogState(() {}),
+                        readOnly: true,
                         decoration: _inputDecoration(
-                          label: 'Official Student Number',
+                          label: 'Student Number',
                           icon: Icons.badge_outlined,
+                          suffix: loadingNumber
+                              ? const Padding(padding: EdgeInsets.all(14),
+                                  child: SizedBox(width: 18, height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2)))
+                              : IconButton(
+                                  tooltip: 'Refresh student number',
+                                  onPressed: saving ? null : () { refreshStudentNumber(); },
+                                  icon: const Icon(Icons.refresh)),
                         ).copyWith(
-                          hintText: 'Example: A26-00001',
-                          helperText: 'Enter the number issued by the school.',
-                          errorText: studentNumberSubmitted || studentNumber.isNotEmpty
-                              ? _studentNumberError(studentNumber)
-                              : null,
+                          hintText: loadingNumber ? 'Generating student number...' : 'Not available',
+                          helperText: 'First available number in the current series, shared with Add New User.',
+                          helperMaxLines: 2,
+                          errorText: generatedNumberError,
                           errorMaxLines: 4,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'A = first-semester entry; B = second-semester entry; '
-                        'C = summer entry; T = transferee.\n'
-                        '23 means entry year 2023. Copy the assigned digits '
-                        'after the hyphen exactly, including leading zeros.',
-                        style: TextStyle(
-                          color: AdminColors.adminTextMuted,
-                          fontSize: 12,
-                          height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -1240,20 +1280,15 @@ class _UserManagementState extends State<UserManagement> {
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton.icon(
-                  onPressed: saving
+                  key: const ValueKey('conversion-create-and-send'),
+                  onPressed: saving || loadingNumber || generatedNumberError != null || studentNumber.isEmpty
                       ? null
                       : () async {
-                          final number = studentNumberController.text
-                              .trim()
-                              .toUpperCase();
-
-                          final numberError = _studentNumberError(number);
-                          setDialogState(() => studentNumberSubmitted = true);
-                          if (numberError != null || selectedDepartmentId == null) {
+                          if (selectedDepartmentId == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  numberError ?? 'Select a department.',
+                                  'Select a department.',
                                 ),
                                 backgroundColor: AdminColors.adminDanger,
                               ),
@@ -1266,6 +1301,16 @@ class _UserManagementState extends State<UserManagement> {
                           });
 
                           try {
+                            // Recheck availability: another Student may have
+                            // taken the suggested number while this was open.
+                            if (!await refreshStudentNumber()) {
+                              if (!dialogClosed && mounted && dialogContext.mounted) {
+                                setDialogState(() => saving = false);
+                              }
+                              return;
+                            }
+                            if (dialogClosed || !mounted || !dialogContext.mounted) return;
+                            final number = studentNumberController.text.trim().toUpperCase();
                             await UserService.convertApplicantToStudent(
                               token: widget.token,
                               userId: userId,
@@ -1316,7 +1361,7 @@ class _UserManagementState extends State<UserManagement> {
                               );
                             }
                           } catch (e) {
-                            if (!mounted) return;
+                            if (dialogClosed || !mounted || !dialogContext.mounted) return;
                             setDialogState(() {
                               saving = false;
                             });
@@ -1353,6 +1398,10 @@ class _UserManagementState extends State<UserManagement> {
       },
     );
 
+    dialogClosed = true;
+    // The route can still rebuild its TextField during the closing animation.
+    // Keep its controller alive until the dialog overlay has been removed.
+    if (dialogRemoved != null) await dialogRemoved;
     studentNumberController.dispose();
   }
 

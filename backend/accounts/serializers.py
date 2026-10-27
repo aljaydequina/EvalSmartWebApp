@@ -1,6 +1,8 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from .student_numbers import normalize_student_number, student_number_error
+from .student_numbers import (
+    normalize_student_number, student_number_error, release_nonstudent_number,
+)
 from django.urls import reverse
 
 from rest_framework import serializers
@@ -612,6 +614,9 @@ class AdminUserCreateSerializer(
             'username': {
                 'required': False
             },
+            # Uniqueness belongs to current Students, not stale Applicant data.
+            # validate/create below and the database constraint protect writes.
+            'student_number': {'validators': []},
         }
 
     def validate_role(
@@ -668,7 +673,7 @@ class AdminUserCreateSerializer(
             error = student_number_error(number)
             if error:
                 raise serializers.ValidationError({'student_number': error})
-            if User.objects.filter(student_number__iexact=number).exists():
+            if User.objects.filter(role=User.Role.STUDENT, student_number__iexact=number).exists():
                 raise serializers.ValidationError({
                     'student_number': 'This student number is already assigned. Refresh the suggestion or enter the official number.'
                 })
@@ -701,6 +706,13 @@ class AdminUserCreateSerializer(
 
         try:
             with transaction.atomic():
+                number = validated_data.get('student_number')
+                if validated_data.get('role', User.Role.STUDENT) == User.Role.STUDENT and number:
+                    if User.objects.filter(role=User.Role.STUDENT, student_number__iexact=number).exists():
+                        raise serializers.ValidationError({
+                            'student_number': 'This student number was just assigned. Refresh the suggestion or enter the official number.'
+                        })
+                    release_nonstudent_number(number)
                 user = User.objects.create_user(
                     password=password,
                     **validated_data
