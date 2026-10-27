@@ -143,6 +143,24 @@ class InstructorService {
   }
 
   // =========================================================
+  // DELETE OWN SUBJECT
+  // =========================================================
+
+  static Future<void> deleteSubject({
+    required String token,
+    required int subjectId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/subjects/$subjectId/'),
+      headers: _headers(token),
+    ).timeout(const Duration(seconds: 20));
+
+    if (response.statusCode != 204) {
+      throw Exception(_getErrorMessage(response, 'Failed to delete subject.'));
+    }
+  }
+
+  // =========================================================
   // GENERATE / REGENERATE INVITATION CODE
   // =========================================================
 
