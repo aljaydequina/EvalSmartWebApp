@@ -22,6 +22,29 @@ class _UserManagementState extends State<UserManagement> {
   String? _usersLoadError;
   bool _isLoadingDepartments = false;
   String searchText = '';
+  String? _initialAccountId;
+  static const int _usersPerPage = 15;
+  int _userPage = 0;
+  final GlobalKey _userDirectoryKey = GlobalKey();
+
+  int get _userPageCount => filteredUsers.isEmpty
+      ? 1 : (filteredUsers.length + _usersPerPage - 1) ~/ _usersPerPage;
+
+  List<Map<String, dynamic>> get _pageUsers => filteredUsers
+      .skip(_userPage * _usersPerPage).take(_usersPerPage).toList();
+
+  void _changeUserPage(int page) {
+    if (isLoading || page < 0 || page >= _userPageCount || page == _userPage) return;
+    setState(() => _userPage = page);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final directoryContext = _userDirectoryKey.currentContext;
+      if (directoryContext != null) {
+        Scrollable.ensureVisible(directoryContext,
+          duration: const Duration(milliseconds: 220), alignment: 0);
+      }
+    });
+  }
 
   // These filters are applied locally to the users already returned by the
   // existing API. No endpoint or server-side behavior is changed.
@@ -35,6 +58,9 @@ class _UserManagementState extends State<UserManagement> {
   void initState() {
     super.initState();
 
+    _initialAccountId = widget.initialUserId;
+    searchController.text = widget.initialSearch;
+    searchText = widget.initialSearch.trim().toLowerCase();
     loadUsers();
     loadDepartments();
 
@@ -74,6 +100,7 @@ class _UserManagementState extends State<UserManagement> {
       setState(() {
         users = result;
         filteredUsers = _applySearch(result);
+        if (_userPage >= _userPageCount) _userPage = _userPageCount - 1;
         isLoading = false;
       });
     } catch (e) {
@@ -100,9 +127,11 @@ class _UserManagementState extends State<UserManagement> {
   // =========================================================
 
   void searchUsers(String value) {
+    _initialAccountId = null;
     searchText = value.trim().toLowerCase();
 
     setState(() {
+      _userPage = 0;
       filteredUsers = _applySearch(users);
     });
   }
@@ -113,9 +142,11 @@ class _UserManagementState extends State<UserManagement> {
     String? status,
   }) {
     setState(() {
+      _initialAccountId = null;
       if (department != null) selectedDepartmentFilter = department;
       if (role != null) selectedRoleFilter = role;
       if (status != null) selectedStatusFilter = status;
+      _userPage = 0;
       filteredUsers = _applySearch(users);
     });
   }
@@ -124,15 +155,20 @@ class _UserManagementState extends State<UserManagement> {
     searchController.clear();
     setState(() {
       searchText = '';
+      _initialAccountId = null;
       selectedDepartmentFilter = 'ALL';
       selectedRoleFilter = 'ALL';
       selectedStatusFilter = 'ALL';
+      _userPage = 0;
       filteredUsers = _applySearch(users);
     });
   }
 
   List<Map<String, dynamic>> _applySearch(List<Map<String, dynamic>> source) {
     return source.where((user) {
+      if (_initialAccountId != null) {
+        return user['id']?.toString() == _initialAccountId;
+      }
       final firstName = (user['first_name'] ?? '').toString().toLowerCase();
 
       final lastName = (user['last_name'] ?? '').toString().toLowerCase();

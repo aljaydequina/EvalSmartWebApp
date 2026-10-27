@@ -5,6 +5,7 @@ extension _ModernUserManagement on _UserManagementState {
     final compact = box.maxWidth < 920 || MediaQuery.textScalerOf(context).scale(14) > 19;
     final padding = box.maxWidth < 600 ? 18.0 : 28.0;
     final active = users.where((user) => user['is_active'] == true).length;
+    final pageUsers = _pageUsers;
     return ColoredBox(color: AdminColors.adminBackground, child: RefreshIndicator(
       onRefresh: loadUsers,
       child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
@@ -43,10 +44,15 @@ extension _ModernUserManagement on _UserManagementState {
                     children: [_modernFilters()]))
                 else _modernFilters(),
               ])), const SizedBox(height: 20),
-              Row(children: [const Expanded(child: Text('Account directory',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                Text(isLoading && users.isEmpty ? 'Loading…' : '${filteredUsers.length} of ${users.length}',
-                  style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted))]),
+              Column(key: _userDirectoryKey,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [const Expanded(child: Text('Account directory',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                    Text(isLoading && users.isEmpty ? 'Loading…' : '${filteredUsers.length} of ${users.length}',
+                      style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted))]),
+                  if (filteredUsers.isNotEmpty) ...[
+                    const SizedBox(height: 8), _modernUserPagination(footer: false)],
+                ]),
               const SizedBox(height: 12),
               if (!compact && filteredUsers.isNotEmpty) _modernTableHeader(),
             ]))),
@@ -65,9 +71,43 @@ extension _ModernUserManagement on _UserManagementState {
                 : TextButton(onPressed: _clearUserFilters, child: const Text('Clear filters'))))))
         else SliverPadding(padding: EdgeInsets.fromLTRB(padding, 0, padding, padding),
           sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) =>
-            _modernUserRow(filteredUsers[index], compact: compact), childCount: filteredUsers.length))),
+            KeyedSubtree(key: ValueKey('directory-user-${pageUsers[index]['id']}'),
+              child: _modernUserRow(pageUsers[index], compact: compact)),
+            childCount: pageUsers.length))),
+        if (filteredUsers.isNotEmpty)
+          SliverPadding(padding: EdgeInsets.fromLTRB(padding, 0, padding, padding),
+            sliver: SliverToBoxAdapter(child: _modernUserPagination(footer: true))),
       ])));
   });
+
+  Widget _modernUserPagination({required bool footer}) {
+    final start = _userPage * _UserManagementState._usersPerPage;
+    final end = start + _pageUsers.length;
+    return Wrap(
+      key: ValueKey(footer ? 'user-pagination-bottom' : 'user-pagination-top'),
+      spacing: 16, runSpacing: 8,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('${start + 1}–$end of ${filteredUsers.length} users',
+          style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted)),
+        Wrap(spacing: 8, runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center, children: [
+            TextButton.icon(
+              onPressed: isLoading || _userPage == 0 ? null
+                  : () => _changeUserPage(_userPage - 1),
+              icon: const Icon(Icons.chevron_left, size: 18),
+              label: const Text('Previous')),
+            Text('Page ${_userPage + 1} of $_userPageCount',
+              style: const TextStyle(fontSize: 12, color: AdminColors.adminTextMuted)),
+            TextButton.icon(
+              onPressed: isLoading || _userPage + 1 >= _userPageCount ? null
+                  : () => _changeUserPage(_userPage + 1),
+              label: const Text('Next'),
+              icon: const Icon(Icons.chevron_right, size: 18)),
+          ]),
+      ]);
+  }
 
   String _modernFilterSummary() {
     final count = [selectedDepartmentFilter, selectedRoleFilter, selectedStatusFilter]

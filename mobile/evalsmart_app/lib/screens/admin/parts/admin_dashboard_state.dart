@@ -70,6 +70,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   List<Map<String, dynamic>> _activityLogs = [];
   bool _isLoadingActivity = true;
   bool _openAddUserOnLoad = false;
+  String _initialUserSearch = '';
+  String? _initialUserId;
+  List<Map<String, dynamic>> _awaitingConversionApplicants = [];
+  static const int _conversionPageSize = 10;
+  int _conversionPage = 0;
 
   DateTime _adminCalendarMonth = DateTime(
     DateTime.now().year,
@@ -364,6 +369,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           onTap: () {
             setState(() {
               selectedIndex = index;
+              if (index == 1) {
+                _initialUserSearch = '';
+                _initialUserId = null;
+              }
             });
 
             if (index == 0) {
@@ -1211,9 +1220,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   void _openUserManagement({
     bool addUser = false,
+    String initialSearch = '',
+    String? initialUserId,
   }) {
     setState(() {
       _openAddUserOnLoad = addUser;
+      _initialUserSearch = initialSearch;
+      _initialUserId = initialUserId;
       selectedIndex = 1;
     });
   }

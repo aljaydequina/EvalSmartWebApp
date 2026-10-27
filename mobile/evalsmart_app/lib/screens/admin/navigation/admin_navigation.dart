@@ -37,6 +37,7 @@ extension _AdminNavigationActions
 
       int applicants = 0;
       final applicantIds = <String>{};
+      final applicantsById = <String, Map<String, dynamic>>{};
 
       for (final user in users) {
         final role = (user['role'] ?? '')
@@ -46,7 +47,11 @@ extension _AdminNavigationActions
 
         if (role == 'APPLICANT') {
           applicants++;
-          if (user['id'] != null) applicantIds.add(user['id'].toString());
+          if (user['id'] != null) {
+            final id = user['id'].toString();
+            applicantIds.add(id);
+            applicantsById[id] = user;
+          }
         }
       }
 
@@ -55,6 +60,7 @@ extension _AdminNavigationActions
       int qualifiedAssessments = 0;
       int notQualified = 0;
       int pending = 0;
+      final awaitingConversion = <Map<String, dynamic>>[];
 
       try {
         final results =
@@ -76,7 +82,8 @@ extension _AdminNavigationActions
         }
         pending = applicants - latestByApplicant.length;
 
-        for (final result in latestByApplicant.values) {
+        for (final entry in latestByApplicant.entries) {
+          final result = entry.value;
           final details = result['qualification_details'];
           final sections = result['section_scores'];
           final rawStatus = result['qualification_status'] ??
@@ -97,6 +104,10 @@ extension _AdminNavigationActions
           if (status == 'QUALIFIED' || status == 'PASSED' || status == 'PASS') {
             qualified++;
             if (assessment) qualifiedAssessments++;
+            awaitingConversion.add({
+              'user': applicantsById[entry.key]!,
+              'result': result,
+            });
           } else if (status == 'NOT QUALIFIED' || status == 'FAILED' || status == 'FAIL') {
             notQualified++;
           } else {
@@ -108,6 +119,7 @@ extension _AdminNavigationActions
         reportsGenerated = 0;
         qualified = 0;
         qualifiedAssessments = 0;
+        awaitingConversion.clear();
         notQualified = 0;
         pending = applicants;
       }
@@ -121,6 +133,10 @@ extension _AdminNavigationActions
         _reportsGenerated =
             reportsGenerated;
         _qualified = qualified;
+        _awaitingConversionApplicants = awaitingConversion;
+        final lastPage = awaitingConversion.isEmpty
+            ? 0 : (awaitingConversion.length - 1) ~/ _AdminDashboardState._conversionPageSize;
+        if (_conversionPage > lastPage) _conversionPage = lastPage;
         _qualifiedAssessments = qualifiedAssessments;
         _notQualified = notQualified;
         _pendingResults = pending;

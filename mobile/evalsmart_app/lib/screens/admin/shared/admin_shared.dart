@@ -8,11 +8,13 @@ extension _AdminSharedActions
     switch (selectedIndex) {
       case 1:
         content = UserManagement(
-          key: const ValueKey(
-            'mobile-user-management',
+          key: ValueKey(
+            'mobile-user-management-${_initialUserId ?? ''}',
           ),
           username: widget.username,
           token: widget.token,
+          initialSearch: _initialUserSearch,
+          initialUserId: _initialUserId,
           openAddUserOnLoad:
               _openAddUserOnLoad,
           onAddUserAutoOpened: () {
@@ -378,11 +380,13 @@ extension _AdminSharedActions
 
       case 1:
         return UserManagement(
-          key: const ValueKey(
-            'user-management',
+          key: ValueKey(
+            'user-management-${_initialUserId ?? ''}',
           ),
           username: widget.username,
           token: widget.token,
+          initialSearch: _initialUserSearch,
+          initialUserId: _initialUserId,
           openAddUserOnLoad:
               _openAddUserOnLoad,
           onAddUserAutoOpened: () {

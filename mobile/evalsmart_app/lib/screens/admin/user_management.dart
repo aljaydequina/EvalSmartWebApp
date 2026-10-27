@@ -12,6 +12,8 @@ class UserManagement extends StatefulWidget {
   final String username;
   final String token;
   final bool openAddUserOnLoad;
+  final String initialSearch;
+  final String? initialUserId;
   final VoidCallback? onAddUserAutoOpened;
 
   const UserManagement({
@@ -19,6 +21,8 @@ class UserManagement extends StatefulWidget {
     this.username = '',
     required this.token,
     this.openAddUserOnLoad = false,
+    this.initialSearch = '',
+    this.initialUserId,
     this.onAddUserAutoOpened,
   });
 

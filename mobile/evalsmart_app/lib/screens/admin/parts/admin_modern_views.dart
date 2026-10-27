@@ -26,9 +26,7 @@ extension _AdminModernViews on _AdminDashboardState {
 
   String _metricValue(int value) => (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '$value';
 
-  String _qualifiedMetricDetail() => _qualifiedAssessments == 0
-      ? 'Applicants awaiting conversion'
-      : 'Awaiting conversion · $_qualifiedAssessments test assessment${_qualifiedAssessments == 1 ? '' : 's'}';
+  String _qualifiedMetricDetail() => 'Applicants awaiting conversion';
 
   String _resultMetricValue(int value) => _resultsLoadError != null ? '—' : _metricValue(value);
 
@@ -37,64 +35,75 @@ extension _AdminModernViews on _AdminDashboardState {
     const SizedBox(width: 12), Expanded(child: Text(_resultsLoadError!)),
   ]));
 
-  Widget _buildModernDashboard({Key? key}) => _modernPage(key: key,
+  Widget _buildModernDashboard({Key? key}) => SizedBox.expand(key: key,
+    child: _modernPage(
     title: 'Dashboard', subtitle: 'Welcome, ${widget.username}. Here is your system overview.',
     actions: [_modernRefresh(), FilledButton.icon(
       onPressed: () => _openUserManagement(addUser: true),
       icon: const Icon(Icons.person_add_alt_1_outlined, size: 18), label: const Text('Add user'))],
     children: [
       if (_resultsLoadError != null) ...[_resultsNotice(), const SizedBox(height: 18)],
-      AdminMetricGrid(children: [
+      _conversionDashboardMetrics([
         AdminMetricCard(title: 'Total users', value: _metricValue(_totalUsers),
           icon: Icons.people_outline, detail: 'Registered accounts'),
         AdminMetricCard(title: 'Applicants', value: _metricValue(_totalApplicants),
           icon: Icons.person_search_outlined, detail: 'Admission applicants'),
-        AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified),
-          icon: Icons.check_circle_outline, detail: _qualifiedMetricDetail(), accent: AdminColors.adminSuccess),
-        AdminMetricCard(title: 'Pending results', value: _resultMetricValue(_pendingResults),
-          icon: Icons.schedule_outlined, detail: 'Applicants awaiting an outcome', accent: AdminColors.adminWarning),
+        Tooltip(
+          message: _qualifiedAssessments == 0
+              ? 'Applicants with a passed result whose accounts are still Applicants.'
+              : 'Includes $_qualifiedAssessments result${_qualifiedAssessments == 1 ? '' : 's'} calculated using sample scoring data.',
+          child: AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified),
+            icon: Icons.check_circle_outline, detail: _qualifiedMetricDetail(), accent: AdminColors.adminSuccess)),
       ]),
       const SizedBox(height: 22),
       LayoutBuilder(builder: (context, box) {
-        final activity = _modernActivityPanel();
+        final conversion = _modernConversionQueue();
         final side = Column(children: [_modernQuickActions(),
-          const SizedBox(height: 18), _modernCalendar()]);
-        if (box.maxWidth < 950) return Column(children: [activity,
+          const SizedBox(height: 18), _modernActivityPanel()]);
+        if (box.maxWidth < 950) return Column(children: [conversion,
           const SizedBox(height: 18), side]);
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 6, child: activity), const SizedBox(width: 20),
+          Expanded(flex: 6, child: conversion), const SizedBox(width: 20),
           Expanded(flex: 4, child: side)]);
       }),
-    ]);
+    ]));
 
-  Widget _modernActivityPanel() => AdminPanel(title: 'Recent activity',
-    subtitle: 'Account changes recorded by OptiQ',
-    child: _isLoadingActivity && _activityLogs.isEmpty ? const Padding(padding: EdgeInsets.all(24),
-      child: Center(child: CircularProgressIndicator()))
-      : _activityLoadError != null || _dashboardError != null ? AdminEmptyState(icon: Icons.cloud_off_outlined,
-        title: 'Activity unavailable', message: _activityLoadError ?? 'Refresh to load recent activity.')
-      : _activityLogs.isEmpty ? const AdminEmptyState(icon: Icons.history_outlined,
-        title: 'No recent activity', message: 'Account updates will appear here as your team works.')
-      : Column(children: [for (var i = 0; i < _activityLogs.take(6).length; i++) ...[
-          if (i > 0) const Divider(height: 1),
-          _modernActivityRow(_activityLogs[i]),
-        ]]));
+  Widget _modernActivityPanel() {
+    final activities = _activityLogs.take(6).toList();
+    return _AdminRecentActivityTimeline(
+      loading: _isLoadingActivity && _activityLogs.isEmpty,
+      error: _activityLoadError != null || _dashboardError != null
+          ? _activityLoadError ?? 'Refresh to load recent activity.' : null,
+      entries: [for (var i = 0; i < activities.length; i++)
+        _timelineActivityEntry(activities[i], i)],
+    );
+  }
 
-  Widget _modernActivityRow(Map<String, dynamic> activity) {
-    final description = (activity['description'] ?? activity['target_name'] ?? '').toString();
-    final time = _relativeActivityTime(activity['created_at']);
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(
-          color: AdminColors.adminPrimarySoft, borderRadius: BorderRadius.circular(11)),
-          child: Icon(_activityIcon(activity), color: AdminColors.adminPrimary, size: 18)),
-        const SizedBox(width: 13), Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_activityTitle(activity), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            if (description.isNotEmpty) ...[const SizedBox(height: 4), Text(description,
-              style: const TextStyle(fontSize: 12, height: 1.5, color: AdminColors.adminTextMuted))],
-            if (time.isNotEmpty) ...[const SizedBox(height: 5), Text(time,
-              style: const TextStyle(fontSize: 11, color: AdminColors.adminTextMuted))]]))]));
+  _AdminTimelineEntry _timelineActivityEntry(Map<String, dynamic> activity, int index) {
+    final name = (activity['target_name'] ?? '').toString().trim();
+    final title = _activityTitle(activity);
+    final description = (activity['description'] ?? '').toString().trim();
+    final type = (activity['action_type'] ?? '').toString().trim().toUpperCase();
+    final action = switch (type) {
+      'CREATED_ACCOUNT' => 'Created',
+      'EDITED_ACCOUNT' => 'Edited',
+      'DELETED_ACCOUNT' => 'Deleted',
+      'CHANGED_ACCOUNT_STATUS' => 'Status changed',
+      'UPDATED_SYSTEM_SETTINGS' => 'Settings updated',
+      'CREATED_RECORD' => 'Created',
+      'UPDATED_RECORD' => 'Updated',
+      'DELETED_RECORD' => 'Deleted',
+      _ => title,
+    };
+    return _AdminTimelineEntry(
+      id: activity['id']?.toString() ?? '$index:$type:$name:${activity['created_at']}:$description',
+      name: name.isEmpty ? title : name,
+      action: action,
+      time: _relativeActivityTime(activity['created_at']),
+      description: description.isEmpty ? title : description,
+      accent: _activityAccent(activity),
+      softColor: _activitySoftColor(activity),
+    );
   }
 
   Widget _modernQuickActions() => AdminPanel(title: 'Quick actions', child: Column(children: [
@@ -117,36 +126,135 @@ extension _AdminModernViews on _AdminDashboardState {
           const SizedBox(width: 6), const Icon(Icons.chevron_right, size: 18,
             color: AdminColors.adminTextMuted)]))));
 
-  Widget _modernCalendar() {
-    final month = _adminCalendarMonth;
-    final offset = DateTime(month.year, month.month, 1).weekday % 7;
-    final days = DateUtils.getDaysInMonth(month.year, month.month);
-    final today = DateTime.now();
-    return AdminPanel(title: _adminMonthLabel(month), subtitle: 'Calendar',
-      action: Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left, size: 19),
-          onPressed: () => setState(() => _adminCalendarMonth = DateTime(month.year, month.month - 1))),
-        IconButton(tooltip: 'Next month', icon: const Icon(Icons.chevron_right, size: 19),
-          onPressed: () => setState(() => _adminCalendarMonth = DateTime(month.year, month.month + 1)))]),
-      child: Column(children: [
-        Row(children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label) => Expanded(
-          child: Center(child: Text(label, style: const TextStyle(fontSize: 11,
-            fontWeight: FontWeight.w600, color: AdminColors.adminTextMuted))))).toList()),
-        const SizedBox(height: 8),
-        GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          itemCount: ((days + offset + 6) ~/ 7) * 7,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 34),
-          itemBuilder: (context, index) {
-            final day = index - offset + 1;
-            if (day < 1 || day > days) return const SizedBox.shrink();
-            final current = today.year == month.year && today.month == month.month && today.day == day;
-            return Container(alignment: Alignment.center,
-              decoration: BoxDecoration(color: current ? AdminColors.adminPrimary : Colors.transparent,
-                borderRadius: BorderRadius.circular(9)),
-              child: Text('$day', style: TextStyle(fontSize: 12,
-                color: current ? Colors.white : AdminColors.adminText)));
-          })]));
+  Widget _conversionDashboardMetrics(List<Widget> cards) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = box.maxWidth >= 950 && scale <= 1.3 ? 3
+          : box.maxWidth >= 500 ? 2 : 1;
+      final width = (box.maxWidth - (columns - 1) * 14) / columns;
+      return Wrap(spacing: 14, runSpacing: 14, children: [
+        for (final card in cards) SizedBox(width: width, child: card),
+      ]);
+    });
+
+  Widget _modernConversionQueue() {
+    final unavailable = _dashboardError != null || _resultsLoadError != null;
+    final total = _awaitingConversionApplicants.length;
+    final pageCount = total == 0 ? 1
+        : (total + _AdminDashboardState._conversionPageSize - 1)
+            ~/ _AdminDashboardState._conversionPageSize;
+    final start = _conversionPage * _AdminDashboardState._conversionPageSize;
+    final rows = _awaitingConversionApplicants.skip(start)
+        .take(_AdminDashboardState._conversionPageSize).toList();
+    return AdminPanel(
+      key: const ValueKey('applicants-awaiting-conversion'),
+      title: 'Applicants Awaiting Conversion',
+      subtitle: 'Passed applicants with Applicant accounts.',
+      action: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: AdminColors.adminPrimarySoft,
+          borderRadius: BorderRadius.circular(20)),
+        child: Text(_resultMetricValue(total), style: const TextStyle(
+          fontWeight: FontWeight.w600, color: AdminColors.adminPrimary))),
+      child: _isLoadingDashboard
+          ? const Padding(padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()))
+          : unavailable
+              ? const AdminEmptyState(icon: Icons.cloud_off_outlined,
+                  title: 'Applicants unavailable',
+                  message: 'Refresh the dashboard to load qualified applicants.')
+              : total == 0
+                  ? const AdminEmptyState(icon: Icons.check_circle_outline,
+                      title: 'No applicants awaiting conversion',
+                      message: 'Passed applicants will appear here until their accounts are converted to Student.')
+                  : Column(children: [
+                      for (var i = 0; i < rows.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        _conversionApplicantRow(rows[i]),
+                      ],
+                      const Divider(height: 24),
+                      Text('${start + 1}–${start + rows.length} of $total applicants',
+                        style: const TextStyle(fontSize: 12,
+                          color: AdminColors.adminTextMuted)),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, runSpacing: 4,
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            key: const ValueKey('conversion-previous'),
+                            onPressed: _conversionPage == 0 ? null
+                                : () => setState(() => _conversionPage--),
+                            icon: const Icon(Icons.chevron_left, size: 18),
+                            label: const Text('Previous')),
+                          Text('Page ${_conversionPage + 1} of $pageCount',
+                            style: const TextStyle(fontSize: 12,
+                              color: AdminColors.adminTextMuted)),
+                          TextButton.icon(
+                            key: const ValueKey('conversion-next'),
+                            onPressed: _conversionPage + 1 >= pageCount ? null
+                                : () => setState(() => _conversionPage++),
+                            label: const Text('Next'),
+                            icon: const Icon(Icons.chevron_right, size: 18)),
+                        ]),
+                    ]));
+  }
+
+  Widget _conversionApplicantRow(Map<String, dynamic> entry) {
+    final user = entry['user'] as Map<String, dynamic>;
+    final result = entry['result'] as Map<String, dynamic>;
+    final details = result['qualification_details'];
+    final fullName = '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'.trim();
+    final name = fullName.isEmpty ? (user['username'] ?? 'Applicant').toString() : fullName;
+    final code = (details is Map ? details['program_code'] ?? '' : '').toString();
+    final program = (details is Map ? details['program_name'] ?? '' : '').toString();
+    final programLabel = [code, program].where((value) => value.isNotEmpty).join(' · ');
+    final initials = name.split(RegExp(r'\s+')).where((word) => word.isNotEmpty)
+        .take(2).map((word) => word[0].toUpperCase()).join();
+    return Padding(
+      key: ValueKey('conversion-applicant-${user['id']}'),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(radius: 19, backgroundColor: AdminColors.adminPrimarySoft,
+            foregroundColor: AdminColors.adminPrimary,
+            child: Text(initials, style: const TextStyle(fontSize: 12,
+              fontWeight: FontWeight.w600))),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(name, style: const TextStyle(fontSize: 14,
+              fontWeight: FontWeight.w600)),
+              const SizedBox(height: 3),
+              const Text('Applicant account', style: TextStyle(fontSize: 11,
+                color: AdminColors.adminTextMuted))])),
+          const SizedBox(width: 8),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: AdminColors.adminSuccess.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(20)),
+            child: const Text('Passed', style: TextStyle(fontSize: 11,
+              fontWeight: FontWeight.w600, color: AdminColors.adminSuccess))),
+        ]),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, box) {
+          final programText = Text(programLabel.isEmpty ? 'Program not specified' : programLabel,
+            style: const TextStyle(fontSize: 12, height: 1.5,
+              color: AdminColors.adminTextMuted));
+          final button = FilledButton(
+            key: ValueKey('view-conversion-account-${user['id']}'),
+            onPressed: () => _openUserManagement(
+              initialSearch: (user['email'] ?? '').toString(),
+              initialUserId: user['id'].toString()),
+            child: const Text('View Account'));
+          if (box.maxWidth < 330) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [programText, const SizedBox(height: 8), button]);
+          }
+          return Row(children: [Expanded(child: programText),
+            const SizedBox(width: 12), button]);
+        }),
+      ]));
   }
 
   Widget _buildModernReports({Key? key}) => _modernPage(key: key,
@@ -206,4 +314,177 @@ extension _AdminModernViews on _AdminDashboardState {
       ),
     ],
   );
+}
+
+class _AdminTimelineEntry {
+  const _AdminTimelineEntry({required this.id, required this.name,
+    required this.action, required this.time, required this.description,
+    required this.accent, required this.softColor});
+  final String id, name, action, time, description;
+  final Color accent, softColor;
+}
+
+class _AdminRecentActivityTimeline extends StatefulWidget {
+  const _AdminRecentActivityTimeline({required this.entries,
+    required this.loading, required this.error});
+  final List<_AdminTimelineEntry> entries;
+  final bool loading;
+  final String? error;
+
+  @override
+  State<_AdminRecentActivityTimeline> createState() => _AdminRecentActivityTimelineState();
+}
+
+class _AdminRecentActivityTimelineState extends State<_AdminRecentActivityTimeline> {
+  String? _expandedEntry;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('admin-recent-activity-timeline'),
+    width: double.infinity,
+    decoration: AdminDesign.panel.copyWith(
+      border: Border.all(color: AdminColors.adminBorder)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 34, height: 34,
+            decoration: BoxDecoration(color: AdminColors.adminPrimarySoft,
+              borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.history_rounded, size: 18,
+              color: AdminColors.adminPrimary)),
+          const SizedBox(width: 11),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text('Recent activity', style: TextStyle(fontSize: 16,
+              fontWeight: FontWeight.w600, color: AdminColors.adminText)),
+              SizedBox(height: 4),
+              Text('Account changes recorded by OptiQ',
+                style: TextStyle(fontSize: 12, height: 1.5,
+                  color: AdminColors.adminTextMuted))])),
+          if (!widget.loading && widget.error == null) ...[
+            const SizedBox(width: 10),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(color: AdminColors.adminSurfaceMuted,
+                borderRadius: BorderRadius.circular(7)),
+              child: Text('${widget.entries.length} ${widget.entries.length == 1 ? 'update' : 'updates'}',
+                style: const TextStyle(fontSize: 11,
+                  color: AdminColors.adminTextMuted))),
+          ],
+        ])),
+      if (widget.loading)
+        const Padding(padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()))
+      else if (widget.error != null)
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: AdminEmptyState(icon: Icons.cloud_off_outlined,
+            title: 'Activity unavailable', message: widget.error!))
+      else if (widget.entries.isEmpty)
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 20),
+          child: AdminEmptyState(icon: Icons.history_outlined,
+            title: 'No recent activity',
+            message: 'Account updates will appear here as your team works.'))
+      else ...[
+        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: LayoutBuilder(builder: (context, box) {
+            final narrow = box.maxWidth < 430 || MediaQuery.textScalerOf(context).scale(14) > 19;
+            return Column(children: [
+              for (var i = 0; i < widget.entries.length; i++)
+                _timelineRow(widget.entries[i],
+                  showTime: i == 0 || widget.entries[i - 1].time != widget.entries[i].time,
+                  narrow: narrow),
+            ]);
+          })),
+        Container(width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          decoration: const BoxDecoration(
+            color: AdminColors.adminSurfaceMuted,
+            border: Border(top: BorderSide(color: AdminColors.adminBorder)),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(17))),
+          child: const Row(children: [
+            Icon(Icons.schedule_outlined, size: 14, color: AdminColors.adminTextMuted),
+            SizedBox(width: 6),
+            Text('Most recent first', style: TextStyle(fontSize: 11,
+              color: AdminColors.adminTextMuted)),
+          ])),
+      ],
+    ]));
+
+  Widget _timelineRow(_AdminTimelineEntry entry, {required bool showTime, required bool narrow}) {
+    final expanded = _expandedEntry == entry.id;
+    final time = entry.time.isEmpty ? '—' : entry.time;
+    final timeLabel = Text(time, key: ValueKey('activity-time-${entry.id}'),
+      style: const TextStyle(fontSize: 11, height: 1.5,
+        color: AdminColors.adminTextMuted));
+    final badge = Container(
+      key: ValueKey('activity-badge-${entry.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(color: entry.softColor,
+        borderRadius: BorderRadius.circular(5)),
+      child: Text(entry.action, style: TextStyle(fontSize: 11,
+        height: 1.3, color: entry.accent)));
+    final name = Text(entry.name, style: const TextStyle(fontSize: 13,
+      height: 1.45, fontWeight: FontWeight.w600, color: AdminColors.adminText));
+    final line = IntrinsicHeight(child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!narrow) SizedBox(width: 84,
+          child: Padding(padding: const EdgeInsets.only(top: 20),
+            child: showTime ? timeLabel : const SizedBox.shrink())),
+        SizedBox(width: 24, child: Stack(children: [
+          const Positioned(left: 7, top: 0, bottom: 0,
+            child: SizedBox(width: 1,
+              child: ColoredBox(color: AdminColors.adminBorder))),
+          Positioned(left: 4, top: 25,
+            child: Container(width: 7, height: 7,
+              decoration: BoxDecoration(color: entry.accent,
+                shape: BoxShape.circle))),
+        ])),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Material(color: Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              child: Semantics(button: true, expanded: expanded,
+                label: '${entry.action}: ${entry.name}. $time',
+                child: InkWell(
+                  key: ValueKey('activity-toggle-${entry.id}'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() {
+                    _expandedEntry = expanded ? null : entry.id;
+                  }),
+                  child: Container(constraints: const BoxConstraints(minHeight: 58),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
+                    child: Row(children: [
+                      if (narrow) Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [name, const SizedBox(height: 6), badge]))
+                      else ...[Expanded(child: name), const SizedBox(width: 12),
+                        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: badge)],
+                      const SizedBox(width: 8),
+                      Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                        size: 16, color: AdminColors.adminTextMuted),
+                    ]))))),
+            if (expanded) Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 12),
+              child: Container(width: double.infinity,
+                key: ValueKey('activity-details-${entry.id}'),
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(
+                  color: AdminColors.adminSurfaceMuted,
+                  border: Border(left: BorderSide(color: AdminColors.adminBorder, width: 2)),
+                  borderRadius: BorderRadius.horizontal(right: Radius.circular(8))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Activity details', style: TextStyle(fontSize: 12,
+                    fontWeight: FontWeight.w500, color: AdminColors.adminText)),
+                  const SizedBox(height: 4),
+                  Text(entry.description, style: const TextStyle(fontSize: 12,
+                    height: 1.5, color: AdminColors.adminTextMuted)),
+                ]))),
+          ])),
+      ]));
+    return Column(key: ValueKey('activity-entry-${entry.id}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (narrow && showTime) Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 2), child: timeLabel),
+        line,
+      ]);
+  }
 }
