@@ -40,8 +40,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     onRefresh: () async { await _loadDashboardData(); },
     loading: _isLoadingDashboard, error: _dashboardError,
     metrics: [
-      MobileMetricCard(title: 'Users', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalUsers}', icon: Icons.people_outline),
-      MobileMetricCard(title: 'Applicants', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalApplicants}', icon: Icons.school_outlined),
+      DashboardPreviewCard(label: 'Users', onTap: _isLoadingDashboard || _dashboardError != null ? null : () => _previewAdmin('Users'), child: MobileMetricCard(title: 'Users', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalUsers}', icon: Icons.people_outline)),
+      DashboardPreviewCard(label: 'Applicants', onTap: _isLoadingDashboard || _dashboardError != null ? null : () => _previewAdmin('Applicants'), child: MobileMetricCard(title: 'Applicants', value: (_isLoadingDashboard && !_hasDashboardData) || _dashboardError != null ? '—' : '${_totalApplicants}', icon: Icons.school_outlined)),
     ],
     primaryAction: MobilePrimaryAction(title: 'Users', subtitle: 'View registered accounts.',
       icon: Icons.people_outline, onTap: () => _selectMobileTab(1)),
@@ -57,6 +57,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
   String? _dashboardError;
   String? _resultsLoadError;
   String? _activityLoadError;
+
+  List<dynamic> _dashboardUsers = [];
+  void _previewAdmin(String title) {
+    final records = title == 'Qualified' ? _awaitingConversionApplicants.map((entry) => entry['user']) : title == 'Applicants' ? _dashboardUsers.where((u) => u['role'] == 'APPLICANT') : _dashboardUsers;
+    showDashboardPreview(context, title: title, load: () async => dashboardRecords(records));
+  }
 
   int _totalUsers = 0;
   int _totalApplicants = 0;

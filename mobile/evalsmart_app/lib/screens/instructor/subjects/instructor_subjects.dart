@@ -74,7 +74,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                 Map<String, dynamic>>[];
           }
 
-          try {
+
             final tests =
                 await InstructorService
                     .getTests(
@@ -93,10 +93,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                 };
               },
             ).toList();
-          } catch (_) {
-            return <
-                Map<String, dynamic>>[];
-          }
+
         },
       ).toList();
 
@@ -164,88 +161,6 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
         return;
       }
     }
-  }
-
-  // =========================================================
-  // DELETE SUBJECT
-  // =========================================================
-
-  Future<void> _deleteSubject(Map<String, dynamic> subject) async {
-    final subjectId = _toInt(subject['id']);
-    if (subjectId == null) return;
-    final code = (subject['code'] ?? '').toString();
-    final name = (subject['name'] ?? '').toString();
-    bool deleting = false;
-    String? error;
-
-    final deleted = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => PopScope(
-          canPop: !deleting,
-          child: AlertDialog(
-            backgroundColor: AdminColors.adminSurface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            title: const Text('Delete Subject', style: TextStyle(
-              color: AdminColors.adminText, fontWeight: FontWeight.w700)),
-            content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Delete "$code — $name"?'),
-                  const SizedBox(height: 12),
-                  const Text('This permanently deletes the subject, its enrollments, and its academic tests with their questions, schedules, and results. Student accounts will remain.'),
-                  if (error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(error!, style: const TextStyle(color: AdminColors.adminDanger)),
-                  ],
-                ],
-              )),
-            ),
-            actions: [
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: AdminColors.adminPrimary),
-                onPressed: deleting ? null : () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton.icon(
-                key: const ValueKey('confirm-delete-subject'),
-                style: FilledButton.styleFrom(backgroundColor: AdminColors.adminDanger,
-                  foregroundColor: Colors.white),
-                onPressed: deleting ? null : () async {
-                  if (deleting) return;
-                  setDialogState(() { deleting = true; error = null; });
-                  try {
-                    await InstructorService.deleteSubject(token: widget.token, subjectId: subjectId);
-                    if (!dialogContext.mounted) return;
-                    Navigator.pop(dialogContext, true);
-                  } catch (e) {
-                    if (!dialogContext.mounted) return;
-                    setDialogState(() { deleting = false; error = _cleanError(e); });
-                  }
-                },
-                icon: deleting
-                    ? const SizedBox(width: 16, height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.delete_outline, size: 18),
-                label: Text(deleting ? 'Deleting...' : 'Delete Subject'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (deleted != true || !mounted) return;
-
-    // Remove only the confirmed subject immediately, even if a refresh fails.
-    _subjects.removeWhere((item) => _toInt(item['id']) == subjectId);
-    _dashboardTests.removeWhere((test) =>
-        _toInt((test['_dashboard_subject'] as Map?)?['id']) == subjectId);
-    await _loadSubjects();
-    if (mounted) _showMessage('Subject deleted successfully.');
   }
 
   // =========================================================
@@ -1673,7 +1588,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               SizedBox(
                 width: cardWidth,
                 child:
-                    _subjectCard(subject, showDeleteAction: true),
+                    _subjectCard(subject),
               ),
           ],
         );
@@ -1682,9 +1597,8 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   }
 
   Widget _subjectCard(
-    Map<String, dynamic> subject, {
-    bool showDeleteAction = false,
-  }) {
+    Map<String, dynamic> subject,
+  ) {
     const primaryBlue =
         AdminColors.adminPrimary;
     const softBlue =
@@ -1858,33 +1772,11 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (showDeleteAction)
-                    PopupMenuButton<String>(
-                      key: ValueKey('subject-actions-${subject['id']}'),
-                      tooltip: 'Subject actions for $code',
-                      color: AdminColors.adminSurface,
-                      icon: const Icon(Icons.more_vert,
-                        color: AdminColors.adminTextMuted, size: 21),
-                      onSelected: (value) {
-                        if (value == 'delete') _deleteSubject(subject);
-                      },
-                      itemBuilder: (context) => [
-                        const PopupMenuItem<String>(
-                          value: 'delete',
-                          child: Row(children: [
-                            Icon(Icons.delete_outline, size: 18, color: AdminColors.adminDanger),
-                            SizedBox(width: 10),
-                            Text('Delete Subject', style: TextStyle(color: AdminColors.adminDanger)),
-                          ]),
-                        ),
-                      ],
-                    )
-                  else
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AdminColors.adminTextMuted,
-                      size: 21,
-                    ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AdminColors.adminTextMuted,
+                    size: 21,
+                  ),
                 ],
               ),
               const SizedBox(height: 18),

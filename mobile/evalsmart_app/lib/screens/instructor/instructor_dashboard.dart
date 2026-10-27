@@ -1,3 +1,6 @@
+import 'package:evalsmart_app/widgets/dashboard_donut.dart';
+import 'package:evalsmart_app/widgets/paged_question_list.dart';
+import 'package:evalsmart_app/widgets/dashboard_preview.dart';
 import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'package:file_picker/file_picker.dart';
@@ -23,6 +26,7 @@ import 'question_bank/question_bank_import_dialog.dart';
 import 'question_bank/question_bank_browser.dart';
 
 part 'parts/instructor_dashboard_state.dart';
+part 'parts/instructor_dashboard_previews.dart';
 part 'subjects/instructor_subjects.dart';
 part 'exams/instructor_exams.dart';
 part 'questions/instructor_questions.dart';

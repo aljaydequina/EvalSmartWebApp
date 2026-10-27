@@ -1358,21 +1358,31 @@ _mobileToolCard(
                   height: 26,
                 ),
 
-                AdminMetricGrid(
-                  children: [
-                    AdminMetricCard(
+                DashboardPanelPair(
+                  first: DashboardPreviewCard(
+                    fillHeight: true,
+                    label: 'My Subjects',
+                    onTap: _isLoadingSubjects || _isRefreshingSubjects || _subjectError != null
+                        ? null : () => _previewInstructor('My Subjects'),
+                    child: AdminMetricCard(
                       title: 'My Subjects',
-                      value: '${_subjects.length}',
+                      value: _isLoadingSubjects || _subjectError != null ? '—' : '${_subjects.length}',
                       detail: 'Subjects you currently manage',
                       icon: Icons.menu_book_rounded,
                     ),
-                    AdminMetricCard(
+                  ),
+                  second: DashboardPreviewCard(
+                    fillHeight: true,
+                    label: 'Enrolled Students',
+                    onTap: _isLoadingSubjects || _isRefreshingSubjects || _subjectError != null
+                        ? null : () => _previewInstructor('Enrolled Students'),
+                    child: AdminMetricCard(
                       title: 'Enrolled Students',
-                      value: '${_totalStudents()}',
-                      detail: 'Students across your subjects',
+                      value: _isLoadingSubjects || _subjectError != null ? '—' : '${_totalStudents()}',
+                      detail: 'Subject enrollments; a student may appear in multiple subjects',
                       icon: Icons.groups_2_rounded,
                     ),
-                  ],
+                  ),
                 ),
 
                 const SizedBox(
@@ -1380,43 +1390,47 @@ _mobileToolCard(
                 ),
 
                 LayoutBuilder(
-                  builder: (
-                    context,
-                    constraints,
-                  ) {
-                    final isWide =
-                        constraints.maxWidth >=
-                        1050;
-
-                    if (!isWide) {
+                  builder: (context, constraints) {
+                    final scheduleKey = GlobalKey();
+                    final schedule = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        KeyedSubtree(key: scheduleKey, child: _desktopWeeklyTimetable()),
+                        const SizedBox(height: 16),
+                        _desktopUpcomingActivities(),
+                      ],
+                    );
+                    final summaries = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _enrollmentChart(),
+                        const SizedBox(height: 16),
+                        _examStatusChart(),
+                        const SizedBox(height: 16),
+                        _dashboardQuickActions(() {
+                          final target = scheduleKey.currentContext;
+                          if (target != null) Scrollable.ensureVisible(target);
+                          final now = DateTime.now();
+                          final today = DateTime(now.year, now.month, now.day);
+                          setState(() {
+                            _dashboardWeekStart = today.subtract(Duration(days: today.weekday - 1));
+                          });
+                        }),
+                      ],
+                    );
+                    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                    if (constraints.maxWidth < 1050 || scale > 1.4) {
                       return Column(
-                        children: [
-                          _desktopWeeklyTimetable(),
-                          const SizedBox(
-                            height: 16,
-                          ),
-                          _desktopUpcomingActivities(),
-                        ],
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [schedule, const SizedBox(height: 16), summaries],
                       );
                     }
-
                     return Row(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          flex: 3,
-                          child:
-                              _desktopWeeklyTimetable(),
-                        ),
-                        const SizedBox(
-                          width: 16,
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child:
-                              _desktopUpcomingActivities(),
-                        ),
+                        Expanded(flex: 7, child: schedule),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 3, child: summaries),
                       ],
                     );
                   },

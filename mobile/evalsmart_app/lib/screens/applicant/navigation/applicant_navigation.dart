@@ -66,6 +66,21 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
     );
   }
 
+  void _previewApplicant(String title) {
+    showDashboardPreview(context, title: title, load: () async {
+      if (title == 'Schedule' || (title == 'Exam Status' && _myResults.isEmpty)) {
+        final booking = _myBooking;
+        return booking == null ? [] : [DashboardPreviewItem(
+          (booking['exam_title'] ?? 'Admission exam').toString(),
+          subtitle: '${booking['schedule_date'] ?? ''} · ${booking['start_time'] ?? ''} – ${booking['end_time'] ?? ''}', status: 'Scheduled')];
+      }
+      return _myResults.take(1).map((result) => DashboardPreviewItem(
+        (result['exam_title'] ?? 'Admission exam').toString(),
+        subtitle: 'Score: ${result['score'] ?? '—'}/${result['total_items'] ?? '—'}${_isDemoResult(result) ? ' · Demonstration assessment' : ''}',
+        status: _resultStatus(result).replaceAll('_', ' '))).toList();
+    });
+  }
+
   Future<void> _refreshMobileDashboard() async {
     await Future.wait([
       _loadAdmissionExams(),
@@ -86,7 +101,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
       subtitle: 'Your admission progress, one step at a time.',
       onRefresh: _refreshMobileDashboard,
       metrics: [
-        MobileMetricCard(
+        DashboardPreviewCard(label: 'Schedule', onTap: _isLoadingResults || _dashboardResultsError || _dashboardBookingLoading || _dashboardBookingError ? null : () => _previewApplicant('Schedule'), child: MobileMetricCard(
           title: 'Schedule',
           value: bookingUnavailable
               ? '—'
@@ -94,8 +109,8 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               ? 'Not selected'
               : 'Selected',
           icon: Icons.calendar_month_outlined,
-        ),
-        MobileMetricCard(
+        )),
+        DashboardPreviewCard(label: 'Exam score', onTap: _isLoadingResults || _dashboardResultsError || _dashboardBookingLoading || _dashboardBookingError ? null : () => _previewApplicant('Exam score'), child: MobileMetricCard(
           title: 'Exam score',
           value: resultUnavailable
               ? '—'
@@ -103,7 +118,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
               ? 'Pending'
               : "${latest['score'] ?? 0}/${latest['total_items'] ?? 0}",
           icon: Icons.grade_outlined,
-        ),
+        )),
       ],
       error: _dashboardResultsError || _dashboardBookingError
           ? 'Some admission information could not be loaded. Pull down to retry.'
@@ -1161,7 +1176,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
   }
 
   Widget _dashboardMetric(String title, String value, IconData icon) {
-    return _dashboardCard(
+    return DashboardPreviewCard(label: title, onTap: _isLoadingResults || _dashboardResultsError || _dashboardBookingLoading || _dashboardBookingError ? null : () => _previewApplicant(title), child: _dashboardCard(
       Row(
         children: [
           _dashboardIcon(icon),
@@ -1191,7 +1206,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _dashboardLink(

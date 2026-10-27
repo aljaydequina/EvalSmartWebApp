@@ -27,14 +27,14 @@ extension _OsasModernDashboard on _OsasDashboardState {
             const SizedBox(width: 12), Expanded(child: Text(_statsError!)),
           ])), const SizedBox(height: 18)],
           OsasMetricGrid(children: [
-            OsasMetricCard(title: 'Active exams', value: _modernCount(_activeExams),
-              icon: Icons.assignment_outlined, detail: 'Available admission exams'),
-            OsasMetricCard(title: 'Applicants', value: _modernCount(_totalApplicants),
-              icon: Icons.people_outline, detail: 'Registered applicants'),
-            OsasMetricCard(title: 'Qualified', value: _modernCount(_qualified),
-              icon: Icons.check_circle_outline, detail: 'Recorded results', accent: AppColors.adminSuccess),
-            OsasMetricCard(title: 'Pending results', value: _modernCount(_pendingResults),
-              icon: Icons.schedule_outlined, detail: 'Awaiting a result', accent: AppColors.adminWarning),
+            DashboardPreviewCard(label: 'Active exams', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Active exams'), child: OsasMetricCard(title: 'Active exams', value: _modernCount(_activeExams),
+              icon: Icons.assignment_outlined, detail: 'Available admission exams')),
+            DashboardPreviewCard(label: 'Applicants', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Applicants'), child: OsasMetricCard(title: 'Applicants', value: _modernCount(_totalApplicants),
+              icon: Icons.people_outline, detail: 'Registered applicants')),
+            DashboardPreviewCard(label: 'Qualified', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Qualified'), child: OsasMetricCard(title: 'Qualified', value: _modernCount(_qualified),
+              icon: Icons.check_circle_outline, detail: 'Recorded results', accent: AppColors.adminSuccess)),
+            DashboardPreviewCard(label: 'Pending results', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Pending results'), child: OsasMetricCard(title: 'Pending results', value: _modernCount(_pendingResults),
+              icon: Icons.schedule_outlined, detail: 'Awaiting a result', accent: AppColors.adminWarning)),
           ]), const SizedBox(height: 24),
           LayoutBuilder(builder: (context, inner) {
             final applicants = _modernApplicants();

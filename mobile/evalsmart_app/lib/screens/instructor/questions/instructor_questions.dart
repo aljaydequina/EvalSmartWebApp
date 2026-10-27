@@ -16,37 +16,26 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Questions',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
-                ),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _replaceQuestionnaire(testId),
-              icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: const Text('Smart Import .txt'),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: () => _showAddFromQuestionBankDialog(test),
-              icon: const Icon(Icons.inventory_2_outlined, size: 18),
-              label: const Text('Question Bank'),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: () => _showAddQuestionDialog(testId),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Question'),
-            ),
-          ],
-        ),
+        const Text('Questions', style: TextStyle(fontSize: 17,
+          fontWeight: FontWeight.bold, color: AppColors.textDark)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+            onPressed: () => _replaceQuestionnaire(testId),
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: const Text('Smart Import .txt'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => _showAddFromQuestionBankDialog(test),
+            icon: const Icon(Icons.inventory_2_outlined, size: 18),
+            label: const Text('Question Bank'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => _showAddQuestionDialog(testId),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Add Question'),
+          ),
+        ]),
         const SizedBox(height: 12),
         if (questions.isEmpty)
           _emptyState(
@@ -55,8 +44,10 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
             subtitle: 'Upload a .txt questionnaire or add a question manually.',
           )
         else
-          ...questions.map(
-            (question) => _academicQuestionCard(testId, question),
+          PagedQuestionList(
+            key: ValueKey('test-questions-$testId'),
+            itemCount: questions.length,
+            itemBuilder: (context, index) => _academicQuestionCard(testId, questions[index]),
           ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/dashboard_preview.dart';
 import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'osas_design.dart';
 import 'package:evalsmart_app/theme/app_shell.dart';
@@ -74,10 +75,10 @@ class _OsasDashboardState extends State<OsasDashboard> {
     onRefresh: () async { await _loadDashboardStats(); },
     loading: _isLoadingStats, error: _statsError,
     metrics: [
-      MobileMetricCard(title: 'Applicants', value: _isLoadingStats || _statsError != null ? '—' : '${_totalApplicants}', icon: Icons.people_outline),
-      MobileMetricCard(title: 'Active exams', value: _isLoadingStats || _statsError != null ? '—' : '${_activeExams}', icon: Icons.assignment_outlined),
-      MobileMetricCard(title: 'Qualified', value: _isLoadingStats || _statsError != null ? '—' : '${_qualified}', icon: Icons.verified_outlined),
-      MobileMetricCard(title: 'Pending results', value: _isLoadingStats || _statsError != null ? '—' : '${_pendingResults}', icon: Icons.hourglass_empty_rounded),
+      DashboardPreviewCard(label: 'Applicants', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Applicants'), child: MobileMetricCard(title: 'Applicants', value: _isLoadingStats || _statsError != null ? '—' : '${_totalApplicants}', icon: Icons.people_outline)),
+      DashboardPreviewCard(label: 'Active exams', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Active exams'), child: MobileMetricCard(title: 'Active exams', value: _isLoadingStats || _statsError != null ? '—' : '${_activeExams}', icon: Icons.assignment_outlined)),
+      DashboardPreviewCard(label: 'Qualified', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Qualified'), child: MobileMetricCard(title: 'Qualified', value: _isLoadingStats || _statsError != null ? '—' : '${_qualified}', icon: Icons.verified_outlined)),
+      DashboardPreviewCard(label: 'Pending results', onTap: _isLoadingStats || _statsError != null ? null : () => _previewOsas('Pending results'), child: MobileMetricCard(title: 'Pending results', value: _isLoadingStats || _statsError != null ? '—' : '${_pendingResults}', icon: Icons.hourglass_empty_rounded)),
     ],
     primaryAction: MobilePrimaryAction(title: 'Start scanning', subtitle: 'Capture and score admission answer sheets.',
       icon: Icons.document_scanner_outlined, onTap: () => _selectMobileTab(1)),
@@ -109,6 +110,11 @@ class _OsasDashboardState extends State<OsasDashboard> {
   int _pendingResults = 0;
 
   List<dynamic> _recentApplicants = [];
+  Map<String, List<DashboardPreviewItem>> _dashboardPreviewGroups = {};
+
+  void _previewOsas(String title) {
+    showDashboardPreview(context, title: title, description: title == 'Qualified' || title == 'Not qualified' ? 'Recorded exam results; an applicant can have more than one result.' : '', load: () async => _dashboardPreviewGroups[title] ?? []);
+  }
 
   bool _isLoadingStats = true;
   String? _statsError;
@@ -132,57 +138,17 @@ class _OsasDashboardState extends State<OsasDashboard> {
       final applicants = await AuthService.getApplicants(widget.token);
       final results = await AuthService.getAdmissionResults(widget.token);
 
-      final activeExams = exams
-          .where((exam) => exam['is_active'] == true)
-          .length;
-
-      int qualified = 0;
-      int notQualified = 0;
-      int pendingInsideResults = 0;
-
-      for (final result in results) {
-        final rawStatus =
-            result['qualification_status'] ??
-            result['status'] ??
-            result['result_status'] ??
-            '';
-
-        final status = rawStatus
-            .toString()
-            .trim()
-            .toUpperCase()
-            .replaceAll('_', ' ');
-
-        if (status == 'QUALIFIED' ||
-            status == 'PASSED' ||
-            status == 'PASS') {
-          qualified++;
-        } else if (status == 'NOT QUALIFIED' ||
-            status == 'FAILED' ||
-            status == 'FAIL') {
-          notQualified++;
-        } else {
-          pendingInsideResults++;
-        }
-      }
-
-      final applicantsWithoutResults =
-          applicants.length - results.length;
-
-      int pendingResults = pendingInsideResults;
-
-      if (applicantsWithoutResults > 0) {
-        pendingResults += applicantsWithoutResults;
-      }
+      final groups = admissionDashboardGroups(exams, applicants, results);
 
       if (!mounted) return;
 
       setState(() {
-        _activeExams = activeExams;
+        _dashboardPreviewGroups = groups;
+        _activeExams = groups['Active exams']!.length;
         _totalApplicants = applicants.length;
-        _qualified = qualified;
-        _notQualified = notQualified;
-        _pendingResults = pendingResults;
+        _qualified = groups['Qualified']!.length;
+        _notQualified = groups['Not qualified']!.length;
+        _pendingResults = groups['Pending results']!.length;
         _recentApplicants = applicants.take(5).toList();
         _isLoadingStats = false;
       });

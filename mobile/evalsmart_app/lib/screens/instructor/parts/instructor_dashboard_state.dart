@@ -42,7 +42,7 @@ class _InstructorDashboardState extends State<InstructorDashboard> {
     onRefresh: () async { await _loadSubjects(); },
     loading: _isLoadingSubjects, error: _subjectError,
     metrics: [
-      MobileMetricCard(title: 'Subjects', value: _isLoadingSubjects || _subjectError != null ? '—' : '${_subjects.length}', icon: Icons.menu_book_outlined),
+      DashboardPreviewCard(label: 'Subjects', onTap: _isLoadingSubjects || _isRefreshingSubjects || _subjectError != null ? null : () => _previewInstructor('Subjects'), child: MobileMetricCard(title: 'Subjects', value: _isLoadingSubjects || _subjectError != null ? '—' : '${_subjects.length}', icon: Icons.menu_book_outlined)),
     ],
     primaryAction: MobilePrimaryAction(title: 'Start scanning', subtitle: 'Capture an answer sheet and review scores.',
       icon: Icons.document_scanner_outlined, onTap: () => _selectMobileTab(1)),

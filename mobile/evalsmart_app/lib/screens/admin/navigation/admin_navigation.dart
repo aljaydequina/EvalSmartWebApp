@@ -128,6 +128,7 @@ extension _AdminNavigationActions
 
       setState(() {
         _hasDashboardData = true;
+        _dashboardUsers = users;
         _totalUsers = users.length;
         _totalApplicants = applicants;
         _reportsGenerated =

@@ -2,16 +2,28 @@ part of '../dept_dashboard.dart';
 
 extension _DepartmentNavigationActions
     on _DeptDashboardState {
+  void _previewDepartment(String title) {
+    final records = switch (title) {
+      'Subjects' => _subjects,
+      'Instructors' || 'Total Instructors' => _instructors,
+      'Active Faculty' => dashboardActive(_instructors),
+      'Programs' => _programStanines,
+      'Active Students' => dashboardActive(_students),
+      _ => _students,
+    };
+    showDashboardPreview(context, title: title, load: () async => dashboardRecords(records));
+  }
+
   Widget _buildOsasMobileDashboard() => MobileDashboardPage(
     role: 'Department Head', name: widget.username,
     subtitle: 'Your department, people and account.',
     onRefresh: _loadDashboardData,
     error: _mobileInstructorsError ?? _mobileStudentsError,
     metrics: [
-      MobileMetricCard(title: 'Instructors', value: (_isLoadingInstructors && _instructors.isEmpty) || _mobileInstructorsError != null ? '—' : '${_instructors.length}',
-        icon: Icons.school_outlined),
-      MobileMetricCard(title: 'Students', value: (_isLoadingStudents && _students.isEmpty) || _mobileStudentsError != null ? '—' : '${_students.length}',
-        icon: Icons.groups_outlined),
+      DashboardPreviewCard(label: 'Instructors', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Instructors'), child: MobileMetricCard(title: 'Instructors', value: (_isLoadingInstructors && _instructors.isEmpty) || _mobileInstructorsError != null ? '—' : '${_instructors.length}',
+        icon: Icons.school_outlined)),
+      DashboardPreviewCard(label: 'Students', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Students'), child: MobileMetricCard(title: 'Students', value: (_isLoadingStudents && _students.isEmpty) || _mobileStudentsError != null ? '—' : '${_students.length}',
+        icon: Icons.groups_outlined)),
     ],
     primaryAction: MobilePrimaryAction(title: 'Department instructors',
       subtitle: 'View the instructors assigned to your department.',
@@ -1155,7 +1167,7 @@ extension _DepartmentNavigationActions
         label:
             'Instructors',
         subtitle:
-            'Active instructors',
+            'Assigned instructors',
         background:
             AdminColors.adminSurface,
         iconBackground:
@@ -1229,10 +1241,9 @@ extension _DepartmentNavigationActions
                 (card) =>
                     SizedBox(
                   width: width,
-                  child:
-                      _deptStatCard(
-                    card,
-                  ),
+                  child: DashboardPreviewCard(label: card.label,
+                    onTap: _isLoadingSubjects || _isLoadingStudents || _isLoadingInstructors || _isLoadingProgramStanines || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment(card.label),
+                    child: _deptStatCard(card)),
                 ),
               )
               .toList(),

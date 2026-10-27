@@ -207,7 +207,7 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
                 720;
 
         final totalCard =
-            _instructorSummaryCard(
+            DashboardPreviewCard(label: 'Total Instructors', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Total Instructors'), child: _instructorSummaryCard(
           icon:
               Icons.groups_2_outlined,
           value:
@@ -223,14 +223,13 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
           iconColor:
               AppColors
                   .adminPrimary,
-        );
+        ));
 
         final statusCard =
-            _instructorSummaryCard(
+            DashboardPreviewCard(label: 'Active Faculty', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Active Faculty'), child: _instructorSummaryCard(
           icon:
               Icons.verified_outlined,
-          value:
-              total.toString(),
+          value: dashboardActive(_instructors).length.toString(),
           title:
               'Active Faculty',
           subtitle:
@@ -241,7 +240,7 @@ extension _DepartmentSubjectsActions on _DeptDashboardState {
               AdminColors.adminPrimarySoft,
           iconColor:
               AdminColors.adminPrimary,
-        );
+        ));
 
         if (!useRow) {
           return Column(

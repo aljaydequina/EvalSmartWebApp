@@ -533,7 +533,7 @@ extension _DepartmentSharedActions
                 720;
 
         final totalCard =
-            _studentSummaryCard(
+            DashboardPreviewCard(label: 'Total Students', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Total Students'), child: _studentSummaryCard(
           icon:
               Icons.groups_2_outlined,
           value:
@@ -548,14 +548,13 @@ extension _DepartmentSharedActions
               AdminColors.adminPrimarySoft,
           iconColor:
               AppColors.adminPrimary,
-        );
+        ));
 
         final statusCard =
-            _studentSummaryCard(
+            DashboardPreviewCard(label: 'Active Students', onTap: _isLoadingStudents || _isLoadingInstructors || _mobileStudentsError != null || _mobileInstructorsError != null ? null : () => _previewDepartment('Active Students'), child: _studentSummaryCard(
           icon:
               Icons.verified_outlined,
-          value:
-              total.toString(),
+          value: dashboardActive(_students).length.toString(),
           title:
               'Active Students',
           subtitle:
@@ -566,7 +565,7 @@ extension _DepartmentSharedActions
               AdminColors.adminPrimarySoft,
           iconColor:
               AdminColors.adminPrimary,
-        );
+        ));
 
         if (!useRow) {
           return Column(

@@ -44,16 +44,16 @@ extension _AdminModernViews on _AdminDashboardState {
     children: [
       if (_resultsLoadError != null) ...[_resultsNotice(), const SizedBox(height: 18)],
       _conversionDashboardMetrics([
-        AdminMetricCard(title: 'Total users', value: _metricValue(_totalUsers),
-          icon: Icons.people_outline, detail: 'Registered accounts'),
-        AdminMetricCard(title: 'Applicants', value: _metricValue(_totalApplicants),
-          icon: Icons.person_search_outlined, detail: 'Admission applicants'),
+        DashboardPreviewCard(label: 'Total users', onTap: _isLoadingDashboard || _dashboardError != null ? null : () => _previewAdmin('Total users'), child: AdminMetricCard(title: 'Total users', value: _metricValue(_totalUsers),
+          icon: Icons.people_outline, detail: 'Registered accounts')),
+        DashboardPreviewCard(label: 'Applicants', onTap: _isLoadingDashboard || _dashboardError != null ? null : () => _previewAdmin('Applicants'), child: AdminMetricCard(title: 'Applicants', value: _metricValue(_totalApplicants),
+          icon: Icons.person_search_outlined, detail: 'Admission applicants')),
         Tooltip(
           message: _qualifiedAssessments == 0
               ? 'Applicants with a passed result whose accounts are still Applicants.'
               : 'Includes $_qualifiedAssessments result${_qualifiedAssessments == 1 ? '' : 's'} calculated using sample scoring data.',
-          child: AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified),
-            icon: Icons.check_circle_outline, detail: _qualifiedMetricDetail(), accent: AdminColors.adminSuccess)),
+          child: DashboardPreviewCard(label: 'Qualified', onTap: _isLoadingDashboard || _dashboardError != null || _resultsLoadError != null ? null : () => _previewAdmin('Qualified'), child: AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified),
+            icon: Icons.check_circle_outline, detail: _qualifiedMetricDetail(), accent: AdminColors.adminSuccess))),
       ]),
       const SizedBox(height: 22),
       LayoutBuilder(builder: (context, box) {
@@ -263,8 +263,8 @@ extension _AdminModernViews on _AdminDashboardState {
       if (_resultsLoadError != null) ...[_resultsNotice(), const SizedBox(height: 18)],
       AdminMetricGrid(children: [
         AdminMetricCard(title: 'Results recorded', value: _resultMetricValue(_reportsGenerated), icon: Icons.assessment_outlined),
-        AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified), icon: Icons.check_circle_outline,
-          accent: AdminColors.adminSuccess),
+        DashboardPreviewCard(label: 'Qualified', onTap: _isLoadingDashboard || _dashboardError != null || _resultsLoadError != null ? null : () => _previewAdmin('Qualified'), child: AdminMetricCard(title: 'Qualified', value: _resultMetricValue(_qualified), icon: Icons.check_circle_outline,
+          accent: AdminColors.adminSuccess)),
         AdminMetricCard(title: 'Not qualified', value: _resultMetricValue(_notQualified), icon: Icons.cancel_outlined,
           accent: AdminColors.adminDanger),
         AdminMetricCard(title: 'Pending results', value: _resultMetricValue(_pendingResults), icon: Icons.schedule,

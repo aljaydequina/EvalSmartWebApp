@@ -1,6 +1,18 @@
 part of '../student_dashboard.dart';
 
 extension _StudentNavigationActions on _StudentDashboardState {
+  void _previewStudent(String title) {
+    final subjects = title == 'Subjects' || title == 'Enrolled Subjects';
+    final records = subjects ? _mySubjects : title.toLowerCase() == 'upcoming exams' ? _upcomingTests : title == 'Completed Exams' ? _completedTests : _availableResults;
+    showDashboardPreview(context, title: title, load: () async => records.map((item) {
+      final record = Map<String, dynamic>.from(item);
+      final subject = record['subject'];
+      if (subjects && subject is Map) return dashboardRecords([subject]).first;
+      return DashboardPreviewItem((record['title'] ?? record['test_title'] ?? record['exam_title'] ?? dashboardName(record)).toString(),
+        subtitle: [record['subject_name'], record['start_date'], if (record['score'] != null) 'Score: ${record['score']}/${record['total_items'] ?? '—'}'].where((v) => v != null).join(' · '));
+    }).toList());
+  }
+
   Future<void> _refreshMobileDashboard() async {
     await Future.wait([
       _loadMySubjects(),
@@ -14,8 +26,8 @@ extension _StudentNavigationActions on _StudentDashboardState {
     subtitle: widget.studentNumber.isNotEmpty ? widget.studentNumber : 'Your classes, exams and results.',
     onRefresh: _refreshMobileDashboard,
     metrics: [
-      MobileMetricCard(title: 'Subjects', value: (_isLoadingSubjects && _mySubjects.isEmpty) || _subjectsError != null ? '—' : '${_mySubjects.length}', icon: Icons.menu_book_outlined),
-      MobileMetricCard(title: 'Upcoming exams', value: (_isLoadingCalendar && _academicTests.isEmpty) || _calendarError != null ? '—' : '${_upcomingTests.length}', icon: Icons.event_note_outlined),
+      DashboardPreviewCard(label: 'Subjects', onTap: _isLoadingSubjects || _isLoadingCalendar || _subjectsError != null || _calendarError != null ? null : () => _previewStudent('Subjects'), child: MobileMetricCard(title: 'Subjects', value: (_isLoadingSubjects && _mySubjects.isEmpty) || _subjectsError != null ? '—' : '${_mySubjects.length}', icon: Icons.menu_book_outlined)),
+      DashboardPreviewCard(label: 'Upcoming exams', onTap: _isLoadingSubjects || _isLoadingCalendar || _subjectsError != null || _calendarError != null ? null : () => _previewStudent('Upcoming exams'), child: MobileMetricCard(title: 'Upcoming exams', value: (_isLoadingCalendar && _academicTests.isEmpty) || _calendarError != null ? '—' : '${_upcomingTests.length}', icon: Icons.event_note_outlined)),
     ],
     primaryAction: MobilePrimaryAction(title: 'My subjects',
       subtitle: 'Open your enrolled classes and learning activities.',
@@ -399,11 +411,9 @@ extension _StudentNavigationActions on _StudentDashboardState {
                     .map(
                       (card) => SizedBox(
                         width: width,
-                        child: _statCard(
-                          title: card.$1,
-                          value: card.$2,
-                          icon: card.$3,
-                        ),
+                        child: DashboardPreviewCard(label: card.$1,
+                          onTap: _isLoadingSubjects || _isLoadingCalendar || _subjectsError != null || _calendarError != null ? null : () => _previewStudent(card.$1),
+                          child: _statCard(title: card.$1, value: card.$2, icon: card.$3)),
                       ),
                     )
                     .toList(),
