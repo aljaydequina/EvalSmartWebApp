@@ -101,12 +101,6 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                 .toUpperCase() ??
             'REMEMBER';
 
-    final confidence =
-        _toInt(
-      question[
-          'bloom_confidence'],
-    );
-
     final questionSectionId = _toInt(question['section']);
     String sectionTitle = '';
     if (questionSectionId != null) {
@@ -516,7 +510,7 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
                       width: 5,
                     ),
                     Text(
-                      '${_formatBloomLevel(bloomLevel)}${confidence != null ? ' • $confidence%' : ''}',
+                      _formatBloomLevel(bloomLevel),
                       style:
                           const TextStyle(
                         color:
@@ -839,16 +833,13 @@ extension _InstructorQuestionsActions on _InstructorDashboardState {
 
                             final detectedLevel =
                                 savedQuestion['bloom_level']?.toString().trim();
-                            final detectedConfidence =
-                                _toInt(savedQuestion['bloom_confidence']);
-
                             Navigator.of(dialogContext).pop();
 
                             if (!mounted) return;
 
                             final detectedMessage =
                                 detectedLevel != null && detectedLevel.isNotEmpty
-                                    ? ' Detected: ${_formatBloomLevel(detectedLevel)}${detectedConfidence != null ? ' ($detectedConfidence%)' : ''}.'
+                                    ? ' Detected: ${_formatBloomLevel(detectedLevel)}.'
                                     : '';
 
                             _showMessage(

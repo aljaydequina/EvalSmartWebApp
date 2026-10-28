@@ -15,7 +15,6 @@ CLASSIFIER_VERSION = 'task-aware-3'
 def _result(level, evidence, reason, confidence=65):
     return {
         'level': level,
-        # Backward-compatible field: rule strength, NOT percent accuracy.
         'confidence': confidence,
         'matched_keywords': [evidence] if evidence else [],
         'reason': reason,
