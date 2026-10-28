@@ -727,18 +727,7 @@ class InstructorAvailableStudentsView(
             )
             .filter(
                 role=User.Role.STUDENT,
-                department_id=(
-                    subject.department_id
-                ),
                 is_active=True,
-            )
-            .exclude(
-                id__in=
-                    enrolled_student_ids
-            )
-            .exclude(
-                id__in=
-                    pending_student_ids
             )
             .order_by(
                 'first_name',
@@ -749,9 +738,15 @@ class InstructorAvailableStudentsView(
 
         return Response(
             [
-                serialize_student(
-                    student
-                )
+                {
+                    'id': student.id, 'first_name': student.first_name,
+                    'last_name': student.last_name, 'full_name': get_full_name(student),
+                    'student_number': student.student_number,
+                    'department': student.department_id,
+                    'department_name': student.department.name if student.department else 'Unassigned',
+                    'enrolled': student.id in enrolled_student_ids,
+                    'invitation_pending': student.id in pending_student_ids,
+                }
                 for student
                 in students
             ],
@@ -876,9 +871,6 @@ class InstructorInviteStudentsView(
             .filter(
                 id__in=student_ids,
                 role=User.Role.STUDENT,
-                department_id=(
-                    subject.department_id
-                ),
                 is_active=True,
             )
         )
@@ -914,8 +906,7 @@ class InstructorInviteStudentsView(
                 {
                     'error':
                         'One or more selected '
-                        'students do not belong '
-                        'to this department.'
+                        'students are unavailable or inactive.'
                 },
                 status=(
                     status
@@ -1258,24 +1249,6 @@ class StudentEnrollSubjectView(
                 ),
             )
 
-        # SAME DEPARTMENT ONLY
-        if (
-            student.department_id
-            !=
-            subject.department_id
-        ):
-            return Response(
-                {
-                    'error':
-                        'This subject belongs '
-                        'to another department.'
-                },
-                status=(
-                    status
-                    .HTTP_403_FORBIDDEN
-                ),
-            )
-
         enrollment, created = (
             Enrollment.objects
             .get_or_create(
@@ -1569,28 +1542,6 @@ class StudentAcceptInvitationView(
                 status=(
                     status
                     .HTTP_404_NOT_FOUND
-                ),
-            )
-
-        # Safety check:
-        # invitation subject must
-        # still be same department
-        if (
-            invitation
-            .subject
-            .department_id
-            !=
-            student.department_id
-        ):
-            return Response(
-                {
-                    'error':
-                        'This subject belongs '
-                        'to another department.'
-                },
-                status=(
-                    status
-                    .HTTP_403_FORBIDDEN
                 ),
             )
 

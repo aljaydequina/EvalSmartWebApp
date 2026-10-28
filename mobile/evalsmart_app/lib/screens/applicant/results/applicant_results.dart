@@ -159,6 +159,10 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
           const SizedBox(height: 18),
           _scoreOverview(result),
           _qualificationExplanation(result),
+          if (status == 'NOT_QUALIFIED') ...[
+            const SizedBox(height: 16),
+            ApplicantProgramSuggestions(data: result['program_suggestions']),
+          ],
           _savedSectionScores(result),
         ],
       ),
@@ -193,9 +197,9 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
       case 'DEMO':
         return 'Recorded';
       case 'QUALIFIED':
-        return 'Passed';
+        return 'Program requirements met';
       case 'NOT_QUALIFIED':
-        return 'Failed';
+        return applicantRequirementsNotMet;
       case 'PENDING_STANINE':
         return 'Awaiting stanine';
       case 'PENDING_CRITERIA':
@@ -235,7 +239,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
             status == 'QUALIFIED'
                 ? Icons.check_circle_outline
                 : status == 'NOT_QUALIFIED'
-                ? Icons.cancel_outlined
+                ? Icons.info_outline
                 : status == 'DEMO'
                 ? Icons.task_alt
                 : Icons.schedule,
@@ -513,7 +517,9 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
 
   Widget _qualificationExplanation(Map<String, dynamic> result) {
     final details = result['qualification_details'];
-    final reason = details is Map ? details['reason']?.toString().trim() : null;
+    final reason = _resultStatus(result) == 'NOT_QUALIFIED'
+        ? 'Your assessment does not meet the requirements for your selected program.${_isDemoResult(result) ? ' This is a demonstration assessment, not an official admission decision.' : ''}'
+        : details is Map ? details['reason']?.toString().trim() : null;
     if (reason == null || reason.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -591,7 +597,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
         : passed
         ? 'You met the assessment requirement for your selected program.'
         : failed
-        ? 'Your result is below the assessment requirement for your selected program.'
+        ? 'Your assessment does not meet the requirements for your selected program.'
         : 'Your assessment is waiting for complete scores or program criteria.';
     final comparison = difference == null
         ? 'Both the overall stanine and the program requirement are needed for this comparison.'
@@ -738,7 +744,7 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Passing rule: overall stanine must meet or exceed the required stanine.',
+                    'Program requirement: overall stanine must meet or exceed the required stanine.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.5,
@@ -798,6 +804,10 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
               ],
             ),
           ),
+        if (result != null && failed) ...[
+          const SizedBox(height: 18),
+          ApplicantProgramSuggestions(data: result['program_suggestions']),
+        ],
         if (result != null) const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(20),

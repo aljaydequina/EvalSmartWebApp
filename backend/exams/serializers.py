@@ -1035,6 +1035,7 @@ class ApplicantAdmissionResultSerializer(
     )
 
     qualification_details = serializers.SerializerMethodField()
+    program_suggestions = serializers.SerializerMethodField()
 
     class Meta:
         model = AdmissionResult
@@ -1051,6 +1052,7 @@ class ApplicantAdmissionResultSerializer(
             'qualifying_score',
             'qualification_status',
             'qualification_details',
+            'program_suggestions',
             'processed_at',
         ]
 
@@ -1061,6 +1063,10 @@ class ApplicantAdmissionResultSerializer(
         obj,
     ):
         return obj.qualification_details
+
+    def get_program_suggestions(self, obj):
+        from .program_suggestions import program_suggestions
+        return program_suggestions(obj)
 
 # =========================================================
 # ADMISSION SCHEDULE

@@ -1,7 +1,10 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:evalsmart_app/config/api.dart';
 import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+
 
 import 'package:evalsmart_app/config/support_contact.dart';
 import 'package:evalsmart_app/theme/app_theme.dart';
@@ -105,30 +108,30 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
 
   bool _ready() => SupportContact.isConfigured && (_form.currentState?.validate() ?? false);
 
-  Future<void> _openDraft({bool gmail = false}) async {
+  Future<void> _sendRequest() async {
     if (_opening || !_ready()) return;
-    // Encode mailto components explicitly so spaces remain %20 instead of +.
-    final mailQuery = {'subject': _subject, 'body': _body}.entries
-        .map((entry) => '${Uri.encodeComponent(entry.key)}=${Uri.encodeComponent(entry.value)}')
-        .join('&');
-    final uri = gmail
-        ? Uri.https('mail.google.com', '/mail/', {
-            'view': 'cm', 'fs': '1', 'to': SupportContact.address,
-            'su': _subject, 'body': _body,
-          })
-        : Uri(scheme: 'mailto', path: SupportContact.address, query: mailQuery);
     setState(() { _opening = true; _notice = null; });
     try {
-      final opened = await launchUrl(uri,
-        mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+      final response = await http.post(Uri.parse('${ApiConfig.baseUrl}/contact-request/'),
+        headers: {'Content-Type': 'application/json'}, body: jsonEncode({
+          'reason': _isRequest ? 'instructor' : 'concern', 'name': _name.text.trim(),
+          'email': _replyEmail.text.trim(), 'school': _school.text.trim(),
+          'department': _department.text.trim(), 'employee_id': _employeeId.text.trim(),
+          'message': _message.text.trim(),
+        })).timeout(const Duration(seconds: 45));
       if (!mounted) return;
-      setState(() => _notice = opened
-          ? 'Review your draft and press Send in your email app. '
-            'If nothing opened, use Open Gmail or Copy email draft below.'
-          : 'No email app opened. Try Open Gmail, or copy the draft into your email.');
+      final data = jsonDecode(response.body);
+      setState(() => _notice = data is Map && data['detail'] != null
+        ? data['detail'].toString() : 'Please check the form and try again.');
+      if (response.statusCode == 200) {
+        await showDialog<void>(context: context, builder: (context) => AlertDialog(
+          title: const Text('Request submitted'), content: Text(_notice!),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+        ));
+        if (mounted) Navigator.pop(context);
+      }
     } catch (_) {
-      if (mounted) setState(() => _notice =
-          'Could not open email. Use Open Gmail or copy the draft into your email.');
+      if (mounted) setState(() => _notice = 'Delivery could not be confirmed. Contact support before retrying to avoid sending twice.');
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -165,7 +168,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
       textCapitalization: keyboardType == TextInputType.emailAddress
           ? TextCapitalization.none : TextCapitalization.sentences,
       textInputAction: lines > 1 ? TextInputAction.newline : TextInputAction.next,
-      decoration: InputDecoration(labelText: label, counterText: ''),
+      decoration: InputDecoration(labelText: label, counterText: '', filled: true, fillColor: const Color(0xFFF5F9FC), alignLabelWithHint: true),
       validator: validator ?? (isRequired ? _required : null),
     ),
   );
@@ -176,15 +179,15 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Contact ${SupportContact.appName}')),
       body: SafeArea(child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
+        constraints: const BoxConstraints(maxWidth: 820),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Form(key: _form, child: Column(
+          child: Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), child: Padding(padding: const EdgeInsets.all(24), child: Form(key: _form, child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('How can we help?', style: Theme.of(context).textTheme.headlineSmall),
+              Text(_isRequest ? 'Request an instructor account' : 'Contact support', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 12),
-              const Text('Prepare an email for the admin. You will review and send it from your own email account.'),
+              const Text('1. Enter your details   2. Send your request   3. Wait for admin review\nYour request is emailed directly to the admin. No need to open Gmail.'),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -241,24 +244,11 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 style: TextStyle(color: AppColors.textGray, fontSize: 12)),
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: configured && !_opening ? () => _openDraft() : null,
+                onPressed: configured && !_opening ? () => _sendRequest() : null,
                 icon: const Icon(Icons.mail_outline),
-                label: Text(_opening ? 'Opening...' : 'Open email draft'),
+                label: Text(_opening ? 'Opening...' : (_isRequest ? 'Send account request' : 'Send message')),
               ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: configured && !_opening ? () => _openDraft(gmail: true) : null,
-                icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Open Gmail'),
-              ),
-              TextButton.icon(
-                onPressed: configured && !_opening ? () {
-                  if (_ready()) _copy('To: ${SupportContact.address}\nSubject: $_subject\n\n$_body',
-                    'Draft copied. Paste it into your email and press Send.');
-                } : null,
-                icon: const Icon(Icons.copy_outlined, size: 18),
-                label: const Text('Copy email draft'),
-              ),
+              const Padding(padding: EdgeInsets.only(top: 12), child: Text('The admin will reply to the email you provided. An account is created only after verification.', textAlign: TextAlign.center)),
               if (_notice != null) Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Semantics(liveRegion: true, child: Text(_notice!)),
@@ -266,7 +256,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               ListenableBuilder(
                 listenable: Listenable.merge([_name, _replyEmail, _school, _department, _employeeId, _message]),
                 builder: (context, child) => ExpansionTile(
-                  title: const Text('Preview email'),
+                  title: const Text('Review request details'),
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: 20),
                   children: [Align(alignment: Alignment.centerLeft,
@@ -275,7 +265,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 ),
               ),
             ],
-          )),
+          )))),
         ),
       ))),
     );

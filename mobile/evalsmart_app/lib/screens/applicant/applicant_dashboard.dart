@@ -1,3 +1,4 @@
+import 'package:evalsmart_app/widgets/applicant_program_suggestions.dart';
 import 'package:evalsmart_app/widgets/dashboard_preview.dart';
 import 'package:evalsmart_app/widgets/optiq_dropdown.dart';
 import 'package:flutter/foundation.dart';

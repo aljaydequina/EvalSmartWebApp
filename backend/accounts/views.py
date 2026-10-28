@@ -1653,25 +1653,6 @@ class StudentEnrollSubjectView(
                 ),
             )
 
-        # Prevent students from joining
-        # another department's subject
-        if (
-            subject.department_id
-            !=
-            student.department_id
-        ):
-            return Response(
-                {
-                    'error':
-                        'This subject belongs '
-                        'to another department.'
-                },
-                status=(
-                    status
-                    .HTTP_403_FORBIDDEN
-                ),
-            )
-
         enrollment, created = (
             Enrollment.objects
             .get_or_create(

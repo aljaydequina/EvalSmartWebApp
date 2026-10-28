@@ -1074,7 +1074,7 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
                     qualification == 'QUALIFIED'
                         ? 'Qualified'
                         : qualification == 'NOT_QUALIFIED'
-                        ? 'Not Qualified'
+                        ? applicantRequirementsNotMet
                         : 'Pending',
                     Icons.workspace_premium_outlined,
                   ),
