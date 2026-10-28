@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from subjects.scheduling import AcademicBatchScheduleSaveMixin
 
 from subjects.models import Enrollment
 
@@ -2126,6 +2127,7 @@ class AcademicQuestionSerializer(
 # =========================================================
 
 class AcademicTestScheduleSerializer(
+    AcademicBatchScheduleSaveMixin,
     serializers.ModelSerializer
 ):
     test_title = (

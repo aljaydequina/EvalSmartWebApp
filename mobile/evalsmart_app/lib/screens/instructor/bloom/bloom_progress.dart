@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
+import 'package:evalsmart_app/widgets/paged_question_list.dart';
 
 const bloomLevelNames = <String, String>{
   'REMEMBER': 'Remember',
@@ -30,6 +31,7 @@ Map<String, Map<String, int>> bloomCounts(Map<String, dynamic> tracker) {
 
 class BloomProgressPanel extends StatelessWidget {
   final Map<String, dynamic> tracker;
+  final List<Map<String, dynamic>>? questions;
   final bool busy;
   final VoidCallback onEditTargets;
   final VoidCallback onAutoTargets;
@@ -38,6 +40,7 @@ class BloomProgressPanel extends StatelessWidget {
   const BloomProgressPanel({
     super.key,
     required this.tracker,
+    required this.questions,
     required this.onEditTargets,
     required this.onAutoTargets,
     required this.onRefreshLabels,
@@ -71,7 +74,7 @@ class BloomProgressPanel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Questions = what is already in your exam. Target = your planned number for each level.',
+            'Select a level to view its questions. Target = your planned number for each level.',
           ),
           const SizedBox(height: 6),
           const Text(
@@ -120,7 +123,7 @@ class BloomProgressPanel extends StatelessWidget {
                   for (final entry in counts.entries)
                     SizedBox(
                       width: width,
-                      child: _levelCard(entry.key, entry.value),
+                      child: _levelCard(context, entry.key, entry.value),
                     ),
                 ],
               );
@@ -153,11 +156,22 @@ class BloomProgressPanel extends StatelessWidget {
     );
   }
 
-  Widget _levelCard(String level, Map<String, int> counts) {
+  Widget _levelCard(BuildContext context, String level, Map<String, int> counts) {
     final actual = counts['actual']!;
     final target = counts['target']!;
     final complete = target > 0 && actual >= target;
-    return Container(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('bloom-card-$level'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: busy || questions == null ? null : () => showDialog<void>(
+          context: context,
+          builder: (_) => BloomQuestionsDialog(
+            level: level, actual: actual, target: target, questions: questions!,
+          ),
+        ),
+        child: Ink(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.adminSurfaceMuted,
@@ -176,6 +190,8 @@ class BloomProgressPanel extends StatelessWidget {
           const SizedBox(height: 6),
           Text('Questions: $actual'),
           Text(target == 0 ? 'Target: not set' : 'Target: $target'),
+          const SizedBox(height: 6),
+          const Text('View questions →', style: TextStyle(fontSize: 12, color: AppColors.adminPrimary)),
           if (target > 0) ...[
             const SizedBox(height: 6),
             Text(
@@ -190,6 +206,76 @@ class BloomProgressPanel extends StatelessWidget {
           ],
         ],
       ),
+    )));
+  }
+}
+
+class BloomQuestionsDialog extends StatelessWidget {
+  const BloomQuestionsDialog({super.key, required this.level, required this.actual,
+    required this.target, required this.questions});
+
+  final String level;
+  final int actual;
+  final int target;
+  final List<Map<String, dynamic>> questions;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep the exam's original order/numbers and include all matching questions,
+    // even when their count exceeds the planned target.
+    final matching = questions.where((question) =>
+      question['bloom_level']?.toString().trim().toUpperCase() == level).toList();
+    return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      title: Text('${bloomLevelNames[level]} questions'),
+      content: SizedBox(
+        width: 720,
+        height: MediaQuery.sizeOf(context).height * 0.60,
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Questions: ${matching.length}  •  ${target == 0 ? 'Target: not set' : 'Target: $target'}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text('The target is a planned count, not a separate set of questions. Automatic labels still need instructor review.'),
+            if (matching.length != actual) ...[
+              const SizedBox(height: 8),
+              const Text('The loaded list differs from the summary count. Refresh the exam to get the latest data.'),
+            ],
+            const SizedBox(height: 16),
+            if (matching.isEmpty)
+              Text('No questions are currently labeled ${bloomLevelNames[level]}.')
+            else
+              PagedQuestionList(
+                itemCount: matching.length,
+                itemBuilder: (context, index) {
+                  final question = matching[index];
+                  final answer = question['correct_answer']?.toString().trim().toUpperCase() ?? '';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Question ${question['order'] ?? '—'}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.adminPrimary)),
+                        const SizedBox(height: 8),
+                        Text(question['question_text']?.toString() ?? ''),
+                        const SizedBox(height: 10),
+                        for (final choice in ['A', 'B', 'C', 'D'])
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text('$choice. ${question['choice_${choice.toLowerCase()}'] ?? ''}${answer == choice ? '  ✓ Correct' : ''}',
+                              style: TextStyle(color: answer == choice ? AppColors.adminSuccess : null,
+                                fontWeight: answer == choice ? FontWeight.w700 : FontWeight.normal)),
+                          ),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+          ]),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
     );
   }
 }

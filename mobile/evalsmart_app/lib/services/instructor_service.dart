@@ -115,6 +115,28 @@ class InstructorService {
   // CREATE OWN SUBJECT
   // =========================================================
 
+  static Future<Map<String, dynamic>> updateSubject({
+    required String token, required int subjectId,
+    required String code, required String name,
+    required List<String> scheduleDays, required String scheduleStartTime,
+    required String scheduleEndTime,
+  }) async {
+    final response = await http.patch(Uri.parse('$baseUrl/subjects/$subjectId/'),
+      headers: _headers(token), body: jsonEncode({
+        'code': code.trim().toUpperCase(), 'name': name.trim(),
+        'schedule_days': scheduleDays, 'schedule_start_time': scheduleStartTime,
+        'schedule_end_time': scheduleEndTime,
+      }));
+    if (response.statusCode == 200) return Map<String, dynamic>.from(jsonDecode(response.body));
+    throw Exception(_getErrorMessage(response, 'Failed to update subject.'));
+  }
+
+  static Future<void> deleteSubject({required String token, required int subjectId}) async {
+    final response = await http.delete(Uri.parse('$baseUrl/subjects/$subjectId/'), headers: _headers(token));
+    if (response.statusCode == 204) return;
+    throw Exception(_getErrorMessage(response, 'Failed to delete subject.'));
+  }
+
   static Future<Map<String, dynamic>> createSubject({
     required String token,
     required String code,
@@ -140,24 +162,6 @@ class InstructorService {
     }
 
     throw Exception(_getErrorMessage(response, 'Failed to create subject.'));
-  }
-
-  // =========================================================
-  // DELETE OWN SUBJECT
-  // =========================================================
-
-  static Future<void> deleteSubject({
-    required String token,
-    required int subjectId,
-  }) async {
-    final response = await http.delete(
-      Uri.parse('$baseUrl/subjects/$subjectId/'),
-      headers: _headers(token),
-    ).timeout(const Duration(seconds: 20));
-
-    if (response.statusCode != 204) {
-      throw Exception(_getErrorMessage(response, 'Failed to delete subject.'));
-    }
   }
 
   // =========================================================

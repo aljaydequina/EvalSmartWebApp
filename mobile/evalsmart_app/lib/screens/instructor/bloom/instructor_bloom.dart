@@ -424,6 +424,7 @@ extension _InstructorBloomActions on _InstructorDashboardState {
     }
     return BloomProgressPanel(
       tracker: tracker,
+      questions: _questionsByTest[testId],
       busy: _loadingTestDetails.contains(testId),
       onAutoTargets: () =>
           _showBloomTargetsDialog(testId, useCurrentCounts: true),

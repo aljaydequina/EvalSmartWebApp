@@ -301,9 +301,12 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
   // CREATE SUBJECT
   // =========================================================
 
-  Future<void> _showCreateSubjectDialog() async {
-    final codeController = TextEditingController();
-    final nameController = TextEditingController();
+  Future<void> _showCreateSubjectDialog({Map<String, dynamic>? subject}) async {
+    final editing = subject != null;
+    final subjectId = _toInt(subject?['id']);
+    if (editing && subjectId == null) return;
+    final codeController = TextEditingController(text: subject?['code']?.toString() ?? '');
+    final nameController = TextEditingController(text: subject?['name']?.toString() ?? '');
 
     const scheduleDayOptions = [
       ('MON', 'Mon'),
@@ -312,12 +315,21 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       ('THU', 'Thu'),
       ('FRI', 'Fri'),
       ('SAT', 'Sat'),
+      ('SUN', 'Sun'),
     ];
 
-    final selectedDays = <String>{};
+    final selectedDays = <String>{...((subject?['schedule_days'] as List?) ?? []).map((day) => day.toString())};
 
-    TimeOfDay? startTime;
-    TimeOfDay? endTime;
+    TimeOfDay? readTime(Object? value) {
+      final parts = value?.toString().split(':');
+      if (parts == null || parts.length < 2) return null;
+      final hour = int.tryParse(parts[0]);
+      final minute = int.tryParse(parts[1]);
+      if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+      return TimeOfDay(hour: hour, minute: minute);
+    }
+    TimeOfDay? startTime = readTime(subject?['schedule_start_time']);
+    TimeOfDay? endTime = readTime(subject?['schedule_end_time']);
 
     bool isCreating = false;
     String? dialogError;
@@ -418,6 +430,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             Future<void> pickStartTime() async {
               final selected =
                   await showTimePicker(
+                initialEntryMode: TimePickerEntryMode.inputOnly,
                 context: dialogContext,
                 initialTime:
                     startTime ??
@@ -452,6 +465,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
             Future<void> pickEndTime() async {
               final selected =
                   await showTimePicker(
+                initialEntryMode: TimePickerEntryMode.inputOnly,
                 context: dialogContext,
                 initialTime:
                     endTime ??
@@ -545,21 +559,19 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               });
 
               try {
-                await InstructorService.createSubject(
-                  token: widget.token,
-                  code: code,
-                  name: name,
-                  scheduleDays:
-                      orderedDays,
-                  scheduleStartTime:
-                      apiTime(
-                    startTime!,
-                  ),
-                  scheduleEndTime:
-                      apiTime(
-                    endTime!,
-                  ),
-                );
+                if (editing) {
+                  await InstructorService.updateSubject(
+                    token: widget.token, subjectId: subjectId!, code: code, name: name,
+                    scheduleDays: orderedDays, scheduleStartTime: apiTime(startTime!),
+                    scheduleEndTime: apiTime(endTime!),
+                  );
+                } else {
+                  await InstructorService.createSubject(
+                    token: widget.token, code: code, name: name,
+                    scheduleDays: orderedDays, scheduleStartTime: apiTime(startTime!),
+                    scheduleEndTime: apiTime(endTime!),
+                  );
+                }
 
                 if (!dialogContext.mounted) {
                   return;
@@ -581,7 +593,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
               }
             }
 
-            return AlertDialog(
+            return PopScope(canPop: !isCreating, child: AlertDialog(
               backgroundColor: Colors.white,
               titlePadding:
                   const EdgeInsets.fromLTRB(
@@ -610,7 +622,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                   18,
                 ),
               ),
-              title: const Row(
+              title: Row(
                 children: [
                   Icon(
                     Icons
@@ -621,7 +633,7 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     width: 10,
                   ),
                   Text(
-                    'Create Subject',
+                    editing ? 'Edit Subject' : 'Create Subject',
                     style: TextStyle(
                       fontWeight:
                           FontWeight.w800,
@@ -1034,12 +1046,12 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                         ),
                   label: Text(
                     isCreating
-                        ? 'Creating...'
-                        : 'Create Subject',
+                        ? (editing ? 'Saving...' : 'Creating...')
+                        : (editing ? 'Save Changes' : 'Create Subject'),
                   ),
                 ),
               ],
-            );
+            ));
           },
         );
       },
@@ -1059,9 +1071,58 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
       }
 
       _showMessage(
-        'Subject created successfully.',
+        editing ? 'Subject updated successfully.' : 'Subject created successfully.',
       );
     }
+  }
+
+  Future<void> _showDeleteSubjectDialog(Map<String, dynamic> subject) async {
+    final id = _toInt(subject['id']);
+    if (id == null) return;
+    final code = subject['code']?.toString() ?? '';
+    final confirmation = TextEditingController();
+    bool deleting = false;
+    String? error;
+    final deleted = await showDialog<bool>(
+      context: context, barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) {
+        return PopScope(canPop: !deleting, child: AlertDialog(
+          title: Text('Delete $code?'),
+          content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('This permanently deletes the subject and its linked exams, questions, schedules, results, enrollment records and invitations. Student accounts will remain. This cannot be undone.'),
+              const SizedBox(height: 16),
+              TextField(controller: confirmation, enabled: !deleting,
+                decoration: InputDecoration(labelText: 'Type $code to confirm'),
+                onChanged: (_) => setDialogState(() {})),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+                child: Text(error!, style: const TextStyle(color: Colors.red))),
+            ],
+          ))),
+          actions: [
+            TextButton(onPressed: deleting ? null : () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: deleting || confirmation.text.trim() != code ? null : () async {
+              setDialogState(() { deleting = true; error = null; });
+              try {
+                await InstructorService.deleteSubject(token: widget.token, subjectId: id);
+                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+              } catch (e) {
+                if (dialogContext.mounted) setDialogState(() { deleting = false; error = _cleanError(e); });
+              }
+            }, style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              child: Text(deleting ? 'Deleting...' : 'Delete Subject')),
+          ],
+        ));
+      }),
+    );
+    confirmation.dispose();
+    if (deleted != true || !mounted) return;
+    if (_toInt(_selectedSubject?['id']) == id) {
+      setState(() { _selectedSubject = null; _selectedSubjectTab = 'Overview'; });
+    }
+    await _loadSubjects();
+    if (mounted) _showMessage('Subject deleted successfully.');
   }
 
   Widget _buildMySubjects() {
@@ -1772,10 +1833,19 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AdminColors.adminTextMuted,
-                    size: 21,
+                  PopupMenuButton<String>(
+                    tooltip: 'Subject actions',
+                    onSelected: (action) {
+                      if (action == 'edit') {
+                        _showCreateSubjectDialog(subject: subject);
+                      } else {
+                        _showDeleteSubjectDialog(subject);
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit Subject')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete Subject', style: TextStyle(color: Colors.red))),
+                    ],
                   ),
                 ],
               ),
@@ -1967,6 +2037,14 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
           const SizedBox(height: 16),
 
+          const SizedBox(height: 16),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(onPressed: () => _showCreateSubjectDialog(subject: subject),
+              icon: const Icon(Icons.edit_outlined), label: const Text('Edit Subject')),
+            TextButton.icon(onPressed: () => _showDeleteSubjectDialog(subject),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              icon: const Icon(Icons.delete_outline), label: const Text('Delete Subject')),
+          ]),
           TextButton.icon(
             onPressed: () {
               setState(() {

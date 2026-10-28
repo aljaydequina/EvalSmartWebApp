@@ -6,6 +6,7 @@ from .student_numbers import (
 from django.urls import reverse
 
 from rest_framework import serializers
+from subjects.scheduling import SubjectScheduleSaveMixin
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -733,6 +734,7 @@ class AdminUserCreateSerializer(
 # =========================================================
 
 class SubjectSerializer(
+    SubjectScheduleSaveMixin,
     serializers.ModelSerializer
 ):
     instructor_username = (

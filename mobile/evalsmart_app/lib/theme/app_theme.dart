@@ -85,6 +85,54 @@ class AppTheme {
       dialogTheme: DialogThemeData(backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        headerBackgroundColor: AppColors.primarySoft,
+        headerForegroundColor: AppColors.textDark,
+        headerHeadlineStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+        headerHelpStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        weekdayStyle: const TextStyle(color: AppColors.textGray, fontWeight: FontWeight.w600),
+        todayBorder: const BorderSide(color: AppColors.adminPrimary, width: 1.5),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? AppColors.adminPrimary : null),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.disabled) ? AppColors.textGray.withValues(alpha: .4)
+          : states.contains(WidgetState.selected) ? Colors.white : AppColors.textDark),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: AppColors.textGray,
+          minimumSize: const Size(76, 44)),
+        confirmButtonStyle: TextButton.styleFrom(backgroundColor: AppColors.adminPrimary,
+          foregroundColor: Colors.white, minimumSize: const Size(92, 44), shape: shape),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        hourMinuteColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? AppColors.primarySoft : AppColors.surfaceMuted),
+        hourMinuteTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? AppColors.adminPrimary : AppColors.textDark),
+        hourMinuteTextStyle: const TextStyle(fontSize: 42, fontWeight: FontWeight.w600),
+        dayPeriodShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        dayPeriodColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? AppColors.adminPrimary : AppColors.surfaceMuted),
+        dayPeriodTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? Colors.white : AppColors.textDark),
+        dayPeriodBorderSide: const BorderSide(color: AppColors.border),
+        dialBackgroundColor: AppColors.surfaceMuted,
+        dialHandColor: AppColors.adminPrimary,
+        dialTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? Colors.white : AppColors.textDark),
+        entryModeIconColor: AppColors.adminPrimary,
+        helpTextStyle: const TextStyle(color: AppColors.textGray, fontSize: 12, fontWeight: FontWeight.w600),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: AppColors.textGray,
+          minimumSize: const Size(76, 44)),
+        confirmButtonStyle: TextButton.styleFrom(backgroundColor: AppColors.adminPrimary,
+          foregroundColor: Colors.white, minimumSize: const Size(92, 44), shape: shape),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true, fillColor: AppColors.surfaceMuted,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

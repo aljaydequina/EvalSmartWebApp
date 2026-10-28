@@ -438,6 +438,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime:
                                       selectedStartTime ??
@@ -472,6 +473,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime:
                                       selectedEndTime ??
@@ -557,6 +559,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime:
                                       selectedDeadlineTime ??
@@ -887,6 +890,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime: selectedStartTime,
                                 );
@@ -913,6 +917,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime: selectedEndTime,
                                 );
@@ -989,6 +994,7 @@ extension _AdmissionSchedulesActions on _AdmissionExamsScreenState {
                             ? null
                             : () async {
                                 final pickedTime = await showTimePicker(
+                                  initialEntryMode: TimePickerEntryMode.inputOnly,
                                   context: dialogContext,
                                   initialTime:
                                       selectedDeadlineTime ??

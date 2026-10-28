@@ -1,6 +1,6 @@
 import 'package:evalsmart_app/theme/mobile_portal.dart';
 import 'package:flutter/material.dart';
-import 'package:evalsmart_app/theme/app_theme.dart' show AppColors;
+import 'package:evalsmart_app/theme/app_theme.dart' show AppColors, AppTheme;
 
 /// Ice Blue: reference-inspired frosted surfaces, scoped to the OSAS portal.
 class OsasColors {
@@ -53,6 +53,8 @@ class OsasDesign {
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
     return base.copyWith(
+      datePickerTheme: AppTheme.light.datePickerTheme,
+      timePickerTheme: AppTheme.light.timePickerTheme,
       scaffoldBackgroundColor: OsasColors.adminBackground,
       textTheme: base.textTheme.apply(bodyColor: OsasColors.adminText,
         displayColor: OsasColors.adminText),

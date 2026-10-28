@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from .scheduling import SubjectScheduleSaveMixin
 
 from .models import (
     Subject,
@@ -12,6 +13,7 @@ from .models import (
 # =========================================================
 
 class SubjectSerializer(
+    SubjectScheduleSaveMixin,
     serializers.ModelSerializer
 ):
     instructor_name = (

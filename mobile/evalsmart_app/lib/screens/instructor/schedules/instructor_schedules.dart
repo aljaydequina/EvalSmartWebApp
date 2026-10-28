@@ -629,6 +629,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                                 ? null
                                 : () async {
                                     final picked = await showTimePicker(
+                                      initialEntryMode: TimePickerEntryMode.inputOnly,
                                       context: context,
                                       initialTime:
                                           startTime ??
@@ -656,6 +657,7 @@ extension _InstructorSchedulesActions on _InstructorDashboardState {
                                 ? null
                                 : () async {
                                     final picked = await showTimePicker(
+                                      initialEntryMode: TimePickerEntryMode.inputOnly,
                                       context: context,
                                       initialTime:
                                           endTime ??
