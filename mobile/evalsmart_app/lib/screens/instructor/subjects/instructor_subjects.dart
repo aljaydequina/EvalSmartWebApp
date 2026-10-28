@@ -7684,5 +7684,4 @@ extension _InstructorSubjectsActions on _InstructorDashboardState {
 
 
 
-}
-
+}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
