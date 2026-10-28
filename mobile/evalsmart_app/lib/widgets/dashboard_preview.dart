@@ -64,6 +64,7 @@ Map<String, List<DashboardPreviewItem>> admissionDashboardGroups(
     'Applicants': dashboardRecords(applicants),
     'Qualified': [],
     'Not qualified': [],
+    'Recorded results': [],
     'Pending results': [],
   };
   final seen = <String>{};
@@ -71,26 +72,24 @@ Map<String, List<DashboardPreviewItem>> admissionDashboardGroups(
     final applicant = result['applicant'] ?? result['applicant_id'];
     final id = applicant is Map ? applicant['id'] : applicant;
     if (id != null) seen.add(id.toString());
-    final status =
-        (result['qualification_status'] ??
-                result['status'] ??
-                result['result_status'] ??
-                '')
-            .toString()
-            .trim()
-            .toUpperCase()
-            .replaceAll('_', ' ');
+    final details = result['qualification_details'];
+    final sections = result['section_scores'];
+    final demo = result['qualification_status'] == 'DEMO' ||
+        (details is Map && details['is_simulated'] == true) ||
+        (sections is List &&
+            sections.whereType<Map>().any((s) => s['is_simulated'] == true));
+    // Match the Applicant Results page: demo is provenance, not a pending result.
+    final rawStatus = demo
+        ? (details is Map ? details['assessment_status'] : null) ?? 'DEMO'
+        : result['qualification_status'] ??
+            (details is Map ? details['status'] : null) ??
+            result['status'] ?? result['result_status'] ?? '';
+    final status = rawStatus.toString().trim().toUpperCase().replaceAll('_', ' ');
     final group = const ['QUALIFIED', 'PASSED', 'PASS'].contains(status)
         ? 'Qualified'
         : const ['NOT QUALIFIED', 'FAILED', 'FAIL'].contains(status)
         ? 'Not qualified'
-        : 'Pending results';
-    final details = result['qualification_details'];
-    final sections = result['section_scores'];
-    final demo =
-        (details is Map && details['is_simulated'] == true) ||
-        (sections is List &&
-            sections.whereType<Map>().any((s) => s['is_simulated'] == true));
+        : 'Recorded results';
     groups[group]!.add(
       DashboardPreviewItem(
         dashboardName(result),
