@@ -398,6 +398,10 @@ extension _ApplicantNavigationActions on _ApplicantDashboardState {
             if (label == 'Admission Requirements') {
               _loadApplicantAdmissionIntakes();
             }
+            if (label == 'Exam Schedule') {
+              _loadAdmissionExams();
+              _loadMyBooking();
+            }
           },
           borderRadius: isMobile
               ? BorderRadius.circular(14)

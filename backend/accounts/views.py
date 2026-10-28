@@ -524,7 +524,19 @@ class AdminNextStudentNumberView(APIView):
         occupied = accounts.filter(role=User.Role.STUDENT).values_list(
             'student_number', flat=True,
         )
-        return Response({'student_number': next_student_number(numbers, occupied)})
+        required_prefix = None
+        applicant_id = request.query_params.get('applicant_id')
+        if applicant_id:
+            try:
+                applicant = User.objects.get(pk=int(applicant_id), role=User.Role.APPLICANT)
+            except (ValueError, TypeError, User.DoesNotExist):
+                return Response({'error': 'Applicant not found.'}, status=400)
+            profile = getattr(applicant, 'applicant_profile', None)
+            if profile and profile.applicant_type == 'TRANSFEREE':
+                required_prefix = 'T'
+        return Response({'student_number': next_student_number(
+            numbers, occupied, required_prefix=required_prefix,
+        )})
 
 
 class AdminUserListCreateView(
@@ -747,6 +759,14 @@ class AdminConvertApplicantToStudentView(APIView):
         if student_number_error:
             return Response(
                 {'error': student_number_error},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        profile = getattr(user, 'applicant_profile', None)
+        if (profile and profile.applicant_type == 'TRANSFEREE'
+                and not student_number.startswith('T')):
+            return Response(
+                {'error': 'Transferee student numbers must start with T.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

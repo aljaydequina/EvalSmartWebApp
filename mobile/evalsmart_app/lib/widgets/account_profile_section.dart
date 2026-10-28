@@ -88,8 +88,7 @@ class AccountProfileSection extends StatefulWidget {
   });
 
   @override
-  State<AccountProfileSection> createState() =>
-      _AccountProfileSectionState();
+  State<AccountProfileSection> createState() => _AccountProfileSectionState();
 }
 
 class _AccountProfileSectionState extends State<AccountProfileSection> {
@@ -185,7 +184,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       }
       final bytes = file.bytes;
       if (bytes == null || bytes.isEmpty) {
-        _showMessage('Unable to read this photo. Choose another image.', isError: true);
+        _showMessage(
+          'Unable to read this photo. Choose another image.',
+          isError: true,
+        );
         return;
       }
       setState(() {
@@ -205,7 +207,11 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
     if (_isSavingPhoto || bytes == null || name == null) return;
     setState(() => _isSavingPhoto = true);
     try {
-      final result = await AuthService.uploadProfilePhoto(widget.token, bytes, name);
+      final result = await AuthService.uploadProfilePhoto(
+        widget.token,
+        bytes,
+        name,
+      );
       Uint8List? savedBytes;
       try {
         savedBytes = await AuthService.getProfilePhoto(widget.token);
@@ -217,7 +223,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         _photoBytes = savedBytes ?? bytes;
         _pendingPhotoBytes = null;
         _pendingPhotoName = null;
-        _profile = {...?_profile, 'has_profile_photo': result['has_profile_photo']};
+        _profile = {
+          ...?_profile,
+          'has_profile_photo': result['has_profile_photo'],
+        };
       });
       _showMessage('Profile photo updated successfully.');
     } catch (error) {
@@ -235,7 +244,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       return;
     }
     if (_emailPasswordController.text.isEmpty) {
-      _showMessage('Enter your current password to save your email.', isError: true);
+      _showMessage(
+        'Enter your current password to save your email.',
+        isError: true,
+      );
       return;
     }
 
@@ -255,7 +267,9 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         _showEmailPassword = false;
         _isEditingEmail = false;
       });
-      _showMessage('Personal email saved. Student credentials will be sent here when issued by the admin.');
+      _showMessage(
+        'Personal email saved. Student credentials will be sent here when issued by the admin.',
+      );
     } catch (error) {
       if (mounted) _showMessage(_cleanError(error), isError: true);
     } finally {
@@ -279,7 +293,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
     }
 
     if (_emailPasswordController.text.isEmpty) {
-      _showMessage('Enter your current password to save your recovery email.', isError: true);
+      _showMessage(
+        'Enter your current password to save your recovery email.',
+        isError: true,
+      );
       return;
     }
 
@@ -305,9 +322,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         _isEditingEmail = false;
       });
 
-      _showMessage(
-        'Recovery email saved successfully.',
-      );
+      _showMessage('Recovery email saved successfully.');
     } catch (error) {
       if (!mounted) return;
       _showMessage(_cleanError(error), isError: true);
@@ -420,11 +435,9 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
   String get _studentNumber =>
       _profile?['student_number']?.toString().trim() ?? '';
 
-  String get _schoolEmail =>
-      _profile?['school_email']?.toString().trim() ?? '';
+  String get _schoolEmail => _profile?['school_email']?.toString().trim() ?? '';
 
-  String get _accountEmail =>
-      _profile?['email']?.toString().trim() ?? '';
+  String get _accountEmail => _profile?['email']?.toString().trim() ?? '';
 
   bool get _isApplicant => _profile?['role'] == 'APPLICANT';
 
@@ -459,6 +472,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
               ],
             ),
           ),
+          ..._savedApplicantDetails(),
         ],
       );
     }
@@ -475,11 +489,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
 
             if (constraints.maxWidth < 820) {
               return Column(
-                children: [
-                  personal,
-                  const SizedBox(height: 18),
-                  security,
-                ],
+                children: [personal, const SizedBox(height: 18), security],
               );
             }
 
@@ -493,8 +503,105 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
             );
           },
         ),
+        ..._savedApplicantDetails(),
       ],
     );
+  }
+
+  List<Widget> _savedApplicantDetails() {
+    final details = _profile?['applicant_profile'];
+    if (details is! Map) return const [];
+    String value(String key) {
+      final text = details[key]?.toString().trim() ?? '';
+      return text.isEmpty ? 'Not provided' : text;
+    }
+
+    return [
+      const SizedBox(height: 18),
+      _sectionCard(
+        icon: Icons.badge_outlined,
+        title: 'Personal Details',
+        subtitle: 'Your saved application information.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _readOnlyRow('Middle Name', value('middle_name')),
+            _detailDivider(),
+            _readOnlyRow('Suffix', value('suffix')),
+            _detailDivider(),
+            _readOnlyRow('Date of Birth', value('birth_date')),
+            _detailDivider(),
+            _readOnlyRow('Place of Birth', value('birth_place')),
+            _detailDivider(),
+            _readOnlyRow('Sex', value('sex_label')),
+            _detailDivider(),
+            _readOnlyRow('Civil Status', value('civil_status_label')),
+            _detailDivider(),
+            _readOnlyRow('Nationality', value('nationality')),
+            _detailDivider(),
+            _readOnlyRow('Applicant Type', value('applicant_type_label')),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
+      _sectionCard(
+        icon: Icons.badge_outlined,
+        title: 'Contact and Address',
+        subtitle: 'Your saved application information.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _readOnlyRow('Mobile Number', value('mobile_number')),
+            _detailDivider(),
+            _readOnlyRow('Address', value('address_line')),
+            _detailDivider(),
+            _readOnlyRow('Barangay', value('barangay')),
+            _detailDivider(),
+            _readOnlyRow('City / Municipality', value('city_municipality')),
+            _detailDivider(),
+            _readOnlyRow('Province', value('province')),
+            _detailDivider(),
+            _readOnlyRow('Postal Code', value('postal_code')),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
+      _sectionCard(
+        icon: Icons.badge_outlined,
+        title: 'Education',
+        subtitle: 'Your saved application information.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _readOnlyRow('LRN', value('lrn')),
+            _detailDivider(),
+            _readOnlyRow('Last School Attended', value('last_school_attended')),
+            _detailDivider(),
+            _readOnlyRow('School Address', value('last_school_address')),
+            _detailDivider(),
+            _readOnlyRow('Year Graduated', value('year_graduated')),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
+      _sectionCard(
+        icon: Icons.badge_outlined,
+        title: 'Guardian',
+        subtitle: 'Your saved application information.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _readOnlyRow('Guardian Name', value('guardian_name')),
+            _detailDivider(),
+            _readOnlyRow('Relationship', value('guardian_relationship')),
+            _detailDivider(),
+            _readOnlyRow('Contact Number', value('guardian_contact_number')),
+            _detailDivider(),
+            _readOnlyRow('Email', value('guardian_email')),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _buildProfileSummary() {
@@ -510,35 +617,35 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-        children: [
-          _buildProfileAvatar(),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _fullName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.adminText,
-                  ),
+            children: [
+              _buildProfileAvatar(),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.adminText,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _role,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.adminTextMuted,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _role,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.adminTextMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Wrap(
@@ -546,25 +653,37 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
-                onPressed: _isPickingPhoto || _isSavingPhoto ? null : _pickProfilePhoto,
+                onPressed: _isPickingPhoto || _isSavingPhoto
+                    ? null
+                    : _pickProfilePhoto,
                 icon: const Icon(Icons.add_a_photo_outlined, size: 17),
                 label: Text(_isPickingPhoto ? 'Choosing...' : 'Change Photo'),
               ),
               if (_pendingPhotoBytes != null) ...[
                 TextButton(
-                  onPressed: _isSavingPhoto ? null : () {
-                    setState(() {
-                      _pendingPhotoBytes = null;
-                      _pendingPhotoName = null;
-                    });
-                  },
+                  onPressed: _isSavingPhoto
+                      ? null
+                      : () {
+                          setState(() {
+                            _pendingPhotoBytes = null;
+                            _pendingPhotoName = null;
+                          });
+                        },
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton.icon(
-                  onPressed: _isPickingPhoto || _isSavingPhoto ? null : _saveProfilePhoto,
+                  onPressed: _isPickingPhoto || _isSavingPhoto
+                      ? null
+                      : _saveProfilePhoto,
                   icon: _isSavingPhoto
-                      ? const SizedBox(width: 15, height: 15,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
                       : const Icon(Icons.save_outlined, size: 17),
                   label: Text(_isSavingPhoto ? 'Saving...' : 'Save Photo'),
                 ),
@@ -576,7 +695,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
             _pendingPhotoBytes == null
                 ? 'JPG or PNG, up to 2 MB.'
                 : 'Preview only. Select Save Photo to update your account.',
-            style: const TextStyle(fontSize: 10.5, color: AppColors.adminTextMuted),
+            style: const TextStyle(
+              fontSize: 10.5,
+              color: AppColors.adminTextMuted,
+            ),
           ),
         ],
       ),
@@ -585,8 +707,11 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
 
   Widget _buildProfileAvatar() {
     final bytes = _pendingPhotoBytes ?? _photoBytes;
-    const placeholder = Icon(Icons.person_outline_rounded,
-        color: AppColors.adminPrimary, size: 29);
+    const placeholder = Icon(
+      Icons.person_outline_rounded,
+      color: AppColors.adminPrimary,
+      size: 29,
+    );
     return Semantics(
       image: true,
       label: 'Profile photo',
@@ -594,16 +719,20 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
         width: 58,
         height: 58,
         decoration: const BoxDecoration(
-            color: AppColors.adminPrimarySoft, shape: BoxShape.circle),
+          color: AppColors.adminPrimarySoft,
+          shape: BoxShape.circle,
+        ),
         child: ClipOval(
-          child: bytes == null ? placeholder : Image.memory(
-            bytes,
-            width: 58,
-            height: 58,
-            fit: BoxFit.cover,
-            cacheWidth: 174,
-            errorBuilder: (_, __, ___) => placeholder,
-          ),
+          child: bytes == null
+              ? placeholder
+              : Image.memory(
+                  bytes,
+                  width: 58,
+                  height: 58,
+                  fit: BoxFit.cover,
+                  cacheWidth: 174,
+                  errorBuilder: (_, __, ___) => placeholder,
+                ),
         ),
       ),
     );
@@ -618,112 +747,144 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       autocorrect: false,
       enableSuggestions: false,
       autofillHints: const [AutofillHints.password],
-      decoration: _inputDecoration(
-        hintText: 'Confirm with your current password',
-        prefixIcon: Icons.lock_outline,
-      ).copyWith(
-        labelText: 'Current password',
-        suffixIcon: IconButton(
-          onPressed: _isSavingEmail ? null : () => setState(() {
-            _showEmailPassword = !_showEmailPassword;
-          }),
-          tooltip: _showEmailPassword ? 'Hide password' : 'Show password',
-          icon: Icon(_showEmailPassword
-              ? Icons.visibility_off_outlined
-              : Icons.visibility_outlined),
-        ),
-      ),
+      decoration:
+          _inputDecoration(
+            hintText: 'Confirm with your current password',
+            prefixIcon: Icons.lock_outline,
+          ).copyWith(
+            labelText: 'Current password',
+            suffixIcon: IconButton(
+              onPressed: _isSavingEmail
+                  ? null
+                  : () => setState(() {
+                      _showEmailPassword = !_showEmailPassword;
+                    }),
+              tooltip: _showEmailPassword ? 'Hide password' : 'Show password',
+              icon: Icon(
+                _showEmailPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+            ),
+          ),
     );
   }
 
   Widget _buildApplicantEmailFields() {
     return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!_isEditingEmail) ...[
-            _readOnlyRow(
-              'Registered Email',
-              _accountEmail.isEmpty ? 'No email added yet' : _accountEmail,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!_isEditingEmail) ...[
+          _readOnlyRow(
+            'Registered Email',
+            _accountEmail.isEmpty ? 'No email added yet' : _accountEmail,
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => setState(() {
+              _emailController.text = _accountEmail;
+              _emailPasswordController.clear();
+              _showEmailPassword = false;
+              _isEditingEmail = true;
+            }),
+            icon: Icon(
+              _accountEmail.isEmpty ? Icons.add : Icons.edit_outlined,
+              size: 17,
             ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: () => setState(() {
-                _emailController.text = _accountEmail;
-                _emailPasswordController.clear();
-                _showEmailPassword = false;
-                _isEditingEmail = true;
-              }),
-              icon: Icon(_accountEmail.isEmpty ? Icons.add : Icons.edit_outlined, size: 17),
-              label: Text(_accountEmail.isEmpty ? 'Add Registered Email' : 'Edit Registered Email'),
+            label: Text(
+              _accountEmail.isEmpty
+                  ? 'Add Registered Email'
+                  : 'Edit Registered Email',
             ),
-          ] else ...[
-            TextField(
-              key: const ValueKey('registered-email-input'),
-              controller: _emailController,
-              enabled: !_isSavingEmail,
-              keyboardType: TextInputType.emailAddress,
-              textCapitalization: TextCapitalization.none,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              decoration: _inputDecoration(
-                hintText: 'Your personal email (e.g. name@gmail.com)',
-                prefixIcon: Icons.email_outlined,
-              ).copyWith(labelText: 'Registered email'),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _emailPasswordController,
-              enabled: !_isSavingEmail,
-              obscureText: !_showEmailPassword,
-              autocorrect: false,
-              enableSuggestions: false,
-              autofillHints: const [AutofillHints.password],
-              onSubmitted: (_) => _saveApplicantEmail(),
-              decoration: _inputDecoration(
-                hintText: 'Confirm with your current password',
-                prefixIcon: Icons.lock_outline,
-              ).copyWith(
-                labelText: 'Current password',
-                suffixIcon: IconButton(
-                  onPressed: _isSavingEmail ? null : () => setState(() {
-                    _showEmailPassword = !_showEmailPassword;
-                  }),
-                  tooltip: _showEmailPassword ? 'Hide password' : 'Show password',
-                  icon: Icon(_showEmailPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          ),
+        ] else ...[
+          TextField(
+            key: const ValueKey('registered-email-input'),
+            controller: _emailController,
+            enabled: !_isSavingEmail,
+            keyboardType: TextInputType.emailAddress,
+            textCapitalization: TextCapitalization.none,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.email],
+            decoration: _inputDecoration(
+              hintText: 'Your personal email (e.g. name@gmail.com)',
+              prefixIcon: Icons.email_outlined,
+            ).copyWith(labelText: 'Registered email'),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _emailPasswordController,
+            enabled: !_isSavingEmail,
+            obscureText: !_showEmailPassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.password],
+            onSubmitted: (_) => _saveApplicantEmail(),
+            decoration:
+                _inputDecoration(
+                  hintText: 'Confirm with your current password',
+                  prefixIcon: Icons.lock_outline,
+                ).copyWith(
+                  labelText: 'Current password',
+                  suffixIcon: IconButton(
+                    onPressed: _isSavingEmail
+                        ? null
+                        : () => setState(() {
+                            _showEmailPassword = !_showEmailPassword;
+                          }),
+                    tooltip: _showEmailPassword
+                        ? 'Hide password'
+                        : 'Show password',
+                    icon: Icon(
+                      _showEmailPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: _isSavingEmail ? null : _saveApplicantEmail,
+                icon: _isSavingEmail
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined, size: 17),
+                label: Text(
+                  _isSavingEmail ? 'Saving...' : 'Save Registered Email',
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: _isSavingEmail ? null : _saveApplicantEmail,
-                  icon: _isSavingEmail
-                      ? const SizedBox(width: 16, height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.save_outlined, size: 17),
-                  label: Text(_isSavingEmail ? 'Saving...' : 'Save Registered Email'),
-                ),
-                TextButton(
-                  onPressed: _isSavingEmail ? null : () => setState(() {
-                    _emailController.text = _accountEmail;
-                    _emailPasswordController.clear();
-                    _showEmailPassword = false;
-                    _isEditingEmail = false;
-                  }),
-                  child: const Text('Cancel'),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 14),
-          const Text(
-            'Use an email you can access. The admin will send your student login and temporary password here after creating your student account. This is also your applicant password-recovery address.',
-            style: TextStyle(fontSize: 11, color: AppColors.adminTextMuted, height: 1.5),
+              TextButton(
+                onPressed: _isSavingEmail
+                    ? null
+                    : () => setState(() {
+                        _emailController.text = _accountEmail;
+                        _emailPasswordController.clear();
+                        _showEmailPassword = false;
+                        _isEditingEmail = false;
+                      }),
+                child: const Text('Cancel'),
+              ),
+            ],
           ),
         ],
+        const SizedBox(height: 14),
+        const Text(
+          'Use an email you can access. The admin will send your student login and temporary password here after creating your student account. This is also your applicant password-recovery address.',
+          style: TextStyle(
+            fontSize: 11,
+            color: AppColors.adminTextMuted,
+            height: 1.5,
+          ),
+        ),
+      ],
     );
   }
 
@@ -837,7 +998,9 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
                             ),
                           )
                         : const Icon(Icons.save_outlined, size: 17),
-                    label: Text(_isSavingEmail ? 'Saving...' : 'Save Recovery Email'),
+                    label: Text(
+                      _isSavingEmail ? 'Saving...' : 'Save Recovery Email',
+                    ),
                   ),
                 ],
               ),
@@ -1050,38 +1213,40 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
   }
 
   Widget _readOnlyRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10.5,
-              color: AppColors.adminTextMuted,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            value.isEmpty ? '-' : value,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.adminText,
-            ),
-          ),
-        ),
-      ],
+    final labelText = Text(
+      label,
+      style: const TextStyle(fontSize: 12, color: AppColors.adminTextMuted),
+    );
+    final valueText = Text(
+      value.isEmpty ? '-' : value,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.adminText,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < 380) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [labelText, const SizedBox(height: 5), valueText],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 120, child: labelText),
+            const SizedBox(width: 12),
+            Expanded(child: valueText),
+          ],
+        );
+      },
     );
   }
 
-  Widget _detailDivider() => const Divider(
-        height: 22,
-        color: AppColors.adminBorder,
-      );
+  Widget _detailDivider() =>
+      const Divider(height: 22, color: AppColors.adminBorder);
 
   Widget _passwordField({
     required String label,
@@ -1134,17 +1299,10 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       ),
       prefixIcon: prefixIcon == null
           ? null
-          : Icon(
-              prefixIcon,
-              size: 18,
-              color: AppColors.adminTextMuted,
-            ),
+          : Icon(prefixIcon, size: 18, color: AppColors.adminTextMuted),
       filled: true,
       fillColor: AppColors.adminSurfaceMuted,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 13,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: AppColors.adminBorder),
@@ -1155,10 +1313,7 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: AppColors.adminPrimary,
-          width: 1.2,
-        ),
+        borderSide: const BorderSide(color: AppColors.adminPrimary, width: 1.2),
       ),
     );
   }
@@ -1169,8 +1324,9 @@ class _AccountProfileSectionState extends State<AccountProfileSection> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor:
-            isError ? AppColors.adminDanger : AppColors.adminSuccess,
+        backgroundColor: isError
+            ? AppColors.adminDanger
+            : AppColors.adminSuccess,
       ),
     );
   }

@@ -20,7 +20,7 @@ def student_number_error(student_number):
     return None
 
 
-def next_student_number(numbers, occupied_numbers=None):
+def next_student_number(numbers, occupied_numbers=None, *, required_prefix=None):
     """Suggest the first unused positive suffix in the newest saved series.
 
     ``numbers`` supplies the series and padding, newest account first.
@@ -32,9 +32,14 @@ def next_student_number(numbers, occupied_numbers=None):
     if not valid:
         return ''
     prefix = valid[0].split('-')[0]
+    if required_prefix is not None:
+        if required_prefix not in 'ABCT' or len(required_prefix) != 1:
+            raise ValueError('Invalid student-number prefix')
+        prefix = required_prefix + prefix[1:]
     suffixes = [value.split('-')[1] for value in valid
                 if value.startswith(prefix + '-')]
-    width = max(len(value) for value in suffixes)
+    width = max((len(value) for value in suffixes),
+                default=len(valid[0].split('-')[1]))
     occupied = valid if occupied_numbers is None else (
         normalize_student_number(value) for value in occupied_numbers
     )

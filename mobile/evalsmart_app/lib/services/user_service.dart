@@ -18,9 +18,7 @@ class UserService {
   // GET USERS
   // =========================
 
-  static Future<List<Map<String, dynamic>>> getUsers(
-    String token,
-  ) async {
+  static Future<List<Map<String, dynamic>>> getUsers(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/users/'),
       headers: _authHeaders(token),
@@ -50,11 +48,20 @@ class UserService {
   // CREATE USER
   // =========================
 
-  static Future<String> nextStudentNumber(String token) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/users/next-student-number/'),
-      headers: _authHeaders(token),
-    ).timeout(const Duration(seconds: 15));
+  static Future<String> nextStudentNumber(
+    String token, {
+    int? applicantId,
+  }) async {
+    final response = await http
+        .get(
+          Uri.parse('$baseUrl/users/next-student-number/').replace(
+            queryParameters: applicantId == null
+                ? null
+                : {'applicant_id': '$applicantId'},
+          ),
+          headers: _authHeaders(token),
+        )
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw Exception('Could not load the next student number.');
     }
@@ -88,9 +95,7 @@ class UserService {
     );
 
     if (response.statusCode == 201) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
     throw Exception(
@@ -125,9 +130,7 @@ class UserService {
     );
 
     if (response.statusCode == 200) {
-      return Map<String, dynamic>.from(
-        jsonDecode(response.body),
-      );
+      return Map<String, dynamic>.from(jsonDecode(response.body));
     }
 
     throw Exception(
@@ -156,7 +159,6 @@ class UserService {
       );
     }
   }
-
 
   // =========================
   // CONVERT APPLICANT TO STUDENT
@@ -229,9 +231,7 @@ class UserService {
     int limit = 20,
   }) async {
     final response = await http.get(
-      Uri.parse(
-        '$baseUrl/activity-logs/?limit=$limit',
-      ),
+      Uri.parse('$baseUrl/activity-logs/?limit=$limit'),
       headers: _authHeaders(token),
     );
 
@@ -246,9 +246,7 @@ class UserService {
             .toList();
       }
 
-      throw Exception(
-        'Invalid activity logs response.',
-      );
+      throw Exception('Invalid activity logs response.');
     }
 
     throw Exception(
@@ -261,9 +259,7 @@ class UserService {
   // DEPARTMENTS
   // =========================
 
-  static Future<List<dynamic>> getDepartments(
-    String token,
-  ) async {
+  static Future<List<dynamic>> getDepartments(String token) async {
     final response = await http.get(
       Uri.parse('$baseUrl/departments/'),
       headers: _authHeaders(token),
@@ -273,8 +269,6 @@ class UserService {
       return jsonDecode(response.body);
     }
 
-    throw Exception(
-      'Failed to load departments.',
-    );
+    throw Exception('Failed to load departments.');
   }
 }

@@ -1075,7 +1075,7 @@ class _UserManagementState extends State<UserManagement> {
               try {
                 // Use the same available-number endpoint as Add New User.
                 // A number left on an Applicant does not reserve that number.
-                final number = (await UserService.nextStudentNumber(widget.token))
+                final number = (await UserService.nextStudentNumber(widget.token, applicantId: userId))
                     .trim().toUpperCase();
                 if (dialogClosed || !mounted || !dialogContext.mounted) return false;
                 final valid = _studentNumberError(number) == null;

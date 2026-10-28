@@ -3,62 +3,40 @@ part of '../applicant_dashboard.dart';
 extension _ApplicantBookingActions on _ApplicantDashboardState {
   Future<void> _loadAdmissionExams() async {
     if (!mounted) return;
-    setState(() { _dashboardExamsLoading = true; _dashboardExamsError = false; });
+    final request = ++_scheduleRequest;
+    setState(() {
+      _dashboardExamsLoading = true;
+      _dashboardExamsError = false;
+      _schedulesByExam = {};
+      _scheduleErrors.clear();
+    });
     try {
       final exams = await AuthService.getAdmissionExams(widget.token);
-
-      if (!mounted) return;
-
-      setState(() {
-        _admissionExams = exams;
-      });
-      if (mounted) setState(() { _dashboardExamsLoading = false; });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() { _dashboardExamsLoading = false; _dashboardExamsError = true; });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to load admission exams.')),
-      );
-    }
-  }
-
-  Future<void> _toggleExamSchedule(int examId) async {
-    if (_expandedExamId == examId) {
-      setState(() {
-        _expandedExamId = null;
-      });
-
-      return;
-    }
-
-    setState(() {
-      _isLoadingSchedules = true;
-    });
-
-    try {
-      final schedules = await AuthService.getExamSchedules(
-        widget.token,
-        examId,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _expandedExamId = examId;
-        _schedulesByExam[examId] = schedules;
-        _isLoadingSchedules = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoadingSchedules = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to load exam schedules.')),
-      );
+      if (!mounted || request != _scheduleRequest) return;
+      setState(() => _admissionExams = exams);
+      // Fetch fresh verification/capacity for every visible exam, not a cached expansion.
+      for (final exam in exams) {
+        final int id = exam['id'];
+        try {
+          final schedules = await AuthService.getExamSchedules(
+            widget.token,
+            id,
+          );
+          if (!mounted || request != _scheduleRequest) return;
+          setState(() => _schedulesByExam[id] = schedules);
+        } catch (_) {
+          if (!mounted || request != _scheduleRequest) return;
+          setState(() => _scheduleErrors.add(id));
+        }
+      }
+    } catch (_) {
+      if (mounted && request == _scheduleRequest) {
+        setState(() => _dashboardExamsError = true);
+      }
+    } finally {
+      if (mounted && request == _scheduleRequest) {
+        setState(() => _dashboardExamsLoading = false);
+      }
     }
   }
 
@@ -262,12 +240,26 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       return schedule['is_active'] == true;
     }).toList();
 
-    if (_isLoadingSchedules && _expandedExamId != examId) {
+    if (!_schedulesByExam.containsKey(examId) &&
+        !_scheduleErrors.contains(examId)) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: CircularProgressIndicator(color: AppColors.adminPrimary),
         ),
+      );
+    }
+
+    if (_scheduleErrors.contains(examId)) {
+      return Column(
+        children: [
+          const Text('Could not load schedules or verification status.'),
+          TextButton.icon(
+            onPressed: _loadAdmissionExams,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+          ),
+        ],
       );
     }
 
@@ -396,10 +388,7 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
             const SizedBox(height: 7),
             Text(
               '$bookedCount / $capacity applicants',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textGray,
-              ),
+              style: const TextStyle(fontSize: 12, color: AppColors.textGray),
             ),
             const SizedBox(height: 3),
             Text(
@@ -550,7 +539,10 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
 
   Future<void> _loadMyBooking() async {
     if (!mounted) return;
-    setState(() { _dashboardBookingLoading = true; _dashboardBookingError = false; });
+    setState(() {
+      _dashboardBookingLoading = true;
+      _dashboardBookingError = false;
+    });
     try {
       final booking = await AuthService.getMyAdmissionBooking(widget.token);
 
@@ -559,10 +551,16 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       setState(() {
         _myBooking = booking;
       });
-      if (mounted) setState(() { _dashboardBookingLoading = false; });
+      if (mounted)
+        setState(() {
+          _dashboardBookingLoading = false;
+        });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _dashboardBookingLoading = false; _dashboardBookingError = true; });
+      setState(() {
+        _dashboardBookingLoading = false;
+        _dashboardBookingError = true;
+      });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to load selected schedule.')),
@@ -585,9 +583,21 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
         children: [
           const AdminPageHeading(
             title: 'Exam Schedule',
-            subtitle: 'Select an available schedule for your admission examination.',
+            subtitle:
+                'Select an available schedule for your admission examination.',
           ),
-          const SizedBox(height: 22),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _dashboardExamsLoading ? null : _loadAdmissionExams,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Refresh schedules'),
+            ),
+          ),
+          if (_dashboardExamsLoading) const LinearProgressIndicator(),
+          if (_dashboardExamsError)
+            const Text('Could not load exams. Please refresh.'),
+          const SizedBox(height: 12),
           Expanded(
             child: _admissionExams.isEmpty
                 ? const Center(
@@ -600,8 +610,6 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                     itemCount: _admissionExams.length,
                     itemBuilder: (context, index) {
                       final exam = _admissionExams[index];
-                      final int examId = exam['id'];
-                      final bool isExpanded = _expandedExamId == examId;
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -609,11 +617,10 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                           color: Colors.white,
                           clipBehavior: Clip.antiAlias,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(isMobile ? 14 : 10),
-                            side: const BorderSide(
-                              color: Color(0xFFE3E7EF),
+                            borderRadius: BorderRadius.circular(
+                              isMobile ? 14 : 10,
                             ),
+                            side: const BorderSide(color: Color(0xFFE3E7EF)),
                           ),
                           child: Column(
                             children: [
@@ -640,26 +647,16 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
                                     color: AppColors.textGray,
                                   ),
                                 ),
-                                trailing: Icon(
-                                  isExpanded
-                                      ? Icons.expand_less
-                                      : Icons.expand_more,
-                                  color: AppColors.textGray,
-                                ),
-                                onTap: () {
-                                  _toggleExamSchedule(examId);
-                                },
                               ),
-                              if (isExpanded)
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    isMobile ? 12 : 18,
-                                    0,
-                                    isMobile ? 12 : 18,
-                                    isMobile ? 12 : 18,
-                                  ),
-                                  child: _buildAvailableSchedules(exam),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  isMobile ? 12 : 18,
+                                  0,
+                                  isMobile ? 12 : 18,
+                                  isMobile ? 12 : 18,
                                 ),
+                                child: _buildAvailableSchedules(exam),
+                              ),
                             ],
                           ),
                         ),
@@ -671,5 +668,4 @@ extension _ApplicantBookingActions on _ApplicantDashboardState {
       ),
     );
   }
-
 }

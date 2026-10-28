@@ -121,9 +121,8 @@ class _ApplicantDashboardState extends State<ApplicantDashboard> {
 
   Map<int, List<dynamic>> _schedulesByExam = {};
 
-  int? _expandedExamId;
-
-  bool _isLoadingSchedules = false;
+  int _scheduleRequest = 0;
+  final Set<int> _scheduleErrors = {};
 
   Map<String, dynamic>? _myBooking;
 
