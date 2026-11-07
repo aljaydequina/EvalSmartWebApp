@@ -1246,7 +1246,52 @@ def _find_demo_markers(image, expected_ids, valid_groups):
     # page by replacing the first detection with a more convenient second one.
     for marker_id, points in detect(enhanced).items():
         found.setdefault(marker_id, points)
+    if found and not any(set(found) == set(group) for group in valid_groups):
+        # Part of a sheet is visible: its far markers may just be too small.
+        for marker_id, points in _zoomed_demo_markers(gray, expected_ids).items():
+            found.setdefault(marker_id, points)
     return found
+
+
+def _zoomed_demo_markers(gray, expected_ids):
+    """Look again at double size for markers on a far or tilted page."""
+    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_1000)
+    parameters = cv2.aruco.DetectorParameters()
+    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    parameters.minMarkerPerimeterRate = 0.01
+    detector = cv2.aruco.ArucoDetector(dictionary, parameters)
+    zoomed = cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    corners, ids, _ = detector.detectMarkers(zoomed)
+    found = {}
+    if ids is not None:
+        for points, marker_id in zip(corners, ids.flatten()):
+            marker_id = int(marker_id)
+            if marker_id not in expected_ids:
+                continue
+            if marker_id in found:
+                raise StandardizedOMRScanError(
+                    'More than one demo sheet is visible. Capture one page at a time.',
+                    code='DEMO_MARKERS_AMBIGUOUS',
+                )
+            found[marker_id] = np.asarray(points[0], dtype=np.float32) / 2
+    return found
+
+
+def _fit_demo_markers(found, marker_ids):
+    """Fit one homography to all 16 corners; returns it with its worst miss."""
+    detected_points, target_points = [], []
+    for marker_id, (x, y) in zip(marker_ids, DEMO_MARKER_ORIGINS):
+        detected_points.extend(found[marker_id])
+        side = DEMO_MARKER_SIZE
+        target_points.extend(((x, y), (x+side, y), (x+side, y+side), (x, y+side)))
+    detected_points = np.float32(detected_points)
+    target_points = np.float32(target_points)
+    matrix, _ = cv2.findHomography(detected_points, target_points, method=0)
+    if matrix is None or not np.isfinite(matrix).all():
+        return None, float('inf')
+    projected = cv2.perspectiveTransform(detected_points[None], matrix)[0]
+    error = np.linalg.norm(projected-target_points, axis=1)
+    return matrix, float(error.max())
 
 
 def _registered_demo_image(image, template, *, include_layout=False):
@@ -1275,22 +1320,21 @@ def _registered_demo_image(image, template, *, include_layout=False):
             code='DEMO_MARKERS_INCOMPLETE',
         )
     layout_version, page = identity
-    detected_points, target_points = [], []
-    for marker_id, (x, y) in zip(layouts[layout_version][page], DEMO_MARKER_ORIGINS):
-        detected_points.extend(found[marker_id])
-        side = DEMO_MARKER_SIZE
-        target_points.extend(((x, y), (x+side, y), (x+side, y+side), (x, y+side)))
-    detected_points = np.float32(detected_points)
-    target_points = np.float32(target_points)
-    matrix, _ = cv2.findHomography(detected_points, target_points, method=0)
-    if matrix is None or not np.isfinite(matrix).all():
+    marker_ids = layouts[layout_version][page]
+    matrix, worst_error = _fit_demo_markers(found, marker_ids)
+    if matrix is None or worst_error > 4.0:
+        # Corners of tiny markers are imprecise; measure them at double size.
+        zoomed = _zoomed_demo_markers(
+            cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), set(marker_ids),
+        )
+        if set(zoomed) == set(marker_ids):
+            matrix, worst_error = _fit_demo_markers(zoomed, marker_ids)
+    if matrix is None:
         raise StandardizedOMRScanError(
             'The demo sheet could not be aligned. Flatten it and retake the photo.',
             code='DEMO_ALIGNMENT_UNCLEAR',
         )
-    projected = cv2.perspectiveTransform(detected_points[None], matrix)[0]
-    error = np.linalg.norm(projected-target_points, axis=1)
-    if float(error.max()) > 4.0:
+    if worst_error > 4.0:
         raise StandardizedOMRScanError(
             'The alignment marks do not agree. Flatten the complete sheet and rescan.',
             code='DEMO_ALIGNMENT_UNCLEAR',

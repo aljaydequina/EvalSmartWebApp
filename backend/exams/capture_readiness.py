@@ -12,10 +12,10 @@ from .standardized_omr import (
     _registered_standardized_image, MIN_TEMPLATE_MATCH, MIN_PAGE_MATCH_MARGIN,
 )
 
-# The camera guide is portrait, so previews need only upright and upside-down
-# pages. Each extra turn costs a full search on frames that are not ready yet,
-# which slowed detection while the paper was being positioned. The final
-# scan still tries all four turns.
+# Each extra turn costs a full search on frames that are not ready yet, which
+# slowed detection while the paper was being positioned. The any-angle search
+# covers tilted and turned academic pages, so the turns stay a last resort;
+# the final scan still tries all four.
 PREVIEW_ROTATIONS = (0, 2)
 
 
@@ -43,7 +43,11 @@ def check_capture(image_bytes, *, mode, page_number=1, template_code='DAT_L2_FOR
             )
             focus = _academic_focus_score(warped)
             if focus < 28:
-                return {'ready': False, 'message': 'Hold steady; the answer area is blurry.',
+                # A small page loses detail in the preview without being blurry.
+                far_away = cv2.contourArea(np.float32(corners)) < 0.40
+                message = ('Move closer so the paper fills the frame.' if far_away
+                           else 'Hold steady; the answer area is blurry.')
+                return {'ready': False, 'message': message,
                         'code': 'ACADEMIC_IMAGE_BLURRY', 'corners_found': 4}
             key = f"{qr['paper_token']}:{qr['page_number']}"
             details = {'qr_found': True, 'page_number': qr['page_number']}

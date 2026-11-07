@@ -32,12 +32,17 @@ from .omr import (
     _pt_to_px,
     total_omr_pages,
 )
+from .omr_geometry import find_page_poses, find_square_marks, outermost_marks
 
 
 ACADEMIC_QR_PREFIX = 'EVS-A'
 ACADEMIC_QR_SIZE_PT = 78
 ACADEMIC_QR_RIGHT_PT = 50
 ACADEMIC_QR_TOP_PT = 54
+
+GRID_ERROR_CODES = ('ANSWER_GRID_NOT_ALIGNED', 'ANSWER_LAYOUT_UNCLEAR')
+# Under half the gap between neighbouring bubbles on the canonical page.
+BUBBLE_REACH_PX = 17.0
 
 
 class AcademicOMRScanError(Exception):
@@ -1185,17 +1190,20 @@ def _registration_centers_from_binary(binary):
     return best_points
 
 
-def _warp_to_canonical(image, source=None):
-    if source is None:
-        source = _find_registration_centers(image)
-
+def _registration_page_centres():
     marker_half = REG_MARK_SIZE_PT / 2.0
     tl = _pt_to_px(REG_LEFT_X_PT + marker_half, REG_TOP_Y_PT + marker_half)
     tr = _pt_to_px(REG_RIGHT_X_PT + marker_half, REG_TOP_Y_PT + marker_half)
     br = _pt_to_px(REG_RIGHT_X_PT + marker_half, REG_BOTTOM_Y_PT + marker_half)
     bl = _pt_to_px(REG_LEFT_X_PT + marker_half, REG_BOTTOM_Y_PT + marker_half)
+    return [tl, tr, br, bl]
 
-    destination = np.float32([tl, tr, br, bl])
+
+def _warp_to_canonical(image, source=None):
+    if source is None:
+        source = _find_registration_centers(image)
+
+    destination = np.float32(_registration_page_centres())
     matrix = cv2.getPerspectiveTransform(source, destination)
 
     return cv2.warpPerspective(
@@ -1207,7 +1215,7 @@ def _warp_to_canonical(image, source=None):
     )
 
 
-def _decode_qr(image):
+def _decode_qr(image, sharper_view=None):
     detector = cv2.QRCodeDetector()
     # A QR in the opposite corner means the page is upside down. Do not use
     # that alignment for answers even when the QR itself remains readable.
@@ -1219,6 +1227,8 @@ def _decode_qr(image):
         cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC),
         cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray),
     ]
+    if sharper_view is not None:
+        variants.append(sharper_view)
     data = ''
     for variant in variants:
         padded = cv2.copyMakeBorder(
@@ -1262,7 +1272,259 @@ def _decode_qr(image):
 def _registered_academic_image(image, rotations=(0, 1, 2, 3)):
     """Find all four real markers and an upright QR, never guess alignment.
 
-    `rotations` are quarter turns to try; the camera preview check limits
+    Upright photos keep the original search, so their results do not change.
+    A sheet it cannot place goes to the any-angle search, which must pass the
+    same QR check before any answer is read. The remaining quarter turns are
+    the last resort, since they cost a full search each.
+    """
+    try:
+        return _registered_on_quarter_turns(image, rotations[:1])
+    except AcademicOMRScanError as exc:
+        upright_error = exc
+    try:
+        return _registered_at_any_angle(image)
+    except AcademicOMRScanError as exc:
+        any_angle_error = exc
+    if rotations[1:]:
+        try:
+            return _registered_on_quarter_turns(image, rotations[1:])
+        except AcademicOMRScanError:
+            pass
+    # When marks were found, the QR advice is the useful one.
+    if any_angle_error.code.startswith('QR'):
+        raise any_angle_error
+    raise upright_error
+
+
+def _qr_area_has_ink(warped):
+    """Skip slow QR decoding when the page is turned the wrong way round."""
+    height, width = warped.shape[:2]
+    top = int(ACADEMIC_QR_TOP_PT / PAGE_HEIGHT_PT * height)
+    right = width - int(ACADEMIC_QR_RIGHT_PT / PAGE_WIDTH_PT * width)
+    size = int(ACADEMIC_QR_SIZE_PT / PAGE_WIDTH_PT * width)
+    area = cv2.cvtColor(
+        warped[top:top + size, right - size:right], cv2.COLOR_BGR2GRAY,
+    )
+    if area.size == 0:
+        return False
+    dark = area < (int(area.min()) + int(area.max())) / 2
+    return 0.25 <= float(dark.mean()) <= 0.75
+
+
+def _registered_at_any_angle(image, is_acceptable=None):
+    """Place a sheet from its corner marks, however it is turned or tilted."""
+    marks = find_square_marks(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+    if len(marks) < 4:
+        raise AcademicOMRScanError(
+            'Could not detect all four corner markers. Keep the whole paper visible and retake the scan.',
+            code='REGISTRATION_MARKS_NOT_FOUND',
+        )
+
+    height, width = image.shape[:2]
+    page_centres = _registration_page_centres()
+    mark_half = REG_MARK_SIZE_PT / 2.0 * OMR_CANONICAL_WIDTH / PAGE_WIDTH_PT
+    found_poses = False
+    qr_error = None
+    for group in (outermost_marks(marks), marks):
+        poses = find_page_poses(group, page_centres, mark_half, width * height)
+        found_poses = found_poses or bool(poses)
+        for pose in poses:
+            warped = cv2.warpPerspective(
+                image,
+                pose['to_page'],
+                (OMR_CANONICAL_WIDTH, OMR_CANONICAL_HEIGHT),
+                flags=cv2.INTER_LINEAR,
+                borderValue=(255, 255, 255),
+            )
+            if not _qr_area_has_ink(warped):
+                continue
+            try:
+                qr = _decode_qr(
+                    warped, _sharper_qr_view(image, pose['to_page']),
+                )
+            except AcademicOMRScanError as exc:
+                qr_error = exc
+                continue
+            if is_acceptable is not None and not is_acceptable(warped):
+                continue
+            return warped, qr, pose['centres'] / np.float32([width, height])
+
+    if not found_poses:
+        raise AcademicOMRScanError(
+            'The four corner markers do not form a clear answer sheet. Keep the full paper visible and retake the scan.',
+            code='REGISTRATION_MARKS_INCOMPLETE',
+        )
+    raise qr_error or AcademicOMRScanError(
+        'The QR code could not be read. Make sure the upper-right QR is fully visible and in focus.',
+        code='QR_NOT_FOUND',
+    )
+
+
+def _sharper_qr_view(image, to_page):
+    """The QR corner taken straight from the photo at three times page size.
+
+    A far or tilted QR loses too much detail when read from the page-sized
+    warp, so this goes back to the original pixels.
+    """
+    zoom = 3
+    left = int(OMR_CANONICAL_WIDTH * 0.60)
+    zoom_in = np.array([[zoom, 0, -zoom * left], [0, zoom, 0], [0, 0, 1]], dtype=float)
+    return cv2.warpPerspective(
+        cv2.cvtColor(image, cv2.COLOR_BGR2GRAY),
+        zoom_in @ to_page,
+        (
+            (OMR_CANONICAL_WIDTH - left) * zoom,
+            int(OMR_CANONICAL_HEIGHT * 0.28) * zoom,
+        ),
+        flags=cv2.INTER_CUBIC,
+        borderValue=255,
+    )
+
+
+def _soft_gray(warped):
+    return cv2.GaussianBlur(cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY), (3, 3), 0)
+
+
+def _bubble_grid_points(page_question_count, layout_fn):
+    bases, rows, spacing = layout_fn(page_question_count)
+    return np.float32([
+        _pt_to_px(
+            bases[index // rows] + offset,
+            ANSWER_START_Y_PT - (index % rows) * spacing,
+        )
+        for index in range(page_question_count)
+        for offset in ANSWER_BUBBLE_OFFSETS_PT
+    ])
+
+
+def _nearest_bubbles(points, centers):
+    """Printed bubble nearest each point, and whether it is within reach."""
+    gaps = np.linalg.norm(points[:, None, :] - centers[None, :, :], axis=2)
+    nearest = gaps.argmin(axis=1)
+    return nearest, gaps.min(axis=1) < BUBBLE_REACH_PX
+
+
+def _bubbles_near_grid(warped, page_question_count):
+    """True when most bubbles sit near the grid, even if curl bends them off it."""
+    centers = _academic_circle_centers(_soft_gray(warped))
+    if len(centers) == 0:
+        return False
+    return any(
+        _nearest_bubbles(
+            _bubble_grid_points(page_question_count, layout_fn), centers,
+        )[1].mean() >= 0.60
+        for layout_fn in (_academic_answer_page_layout, _answer_page_layout)
+    )
+
+
+def _curve_terms(points, order):
+    u = points[:, 0] / OMR_CANONICAL_WIDTH - 0.5
+    v = points[:, 1] / OMR_CANONICAL_HEIGHT - 0.5
+    terms = [np.ones_like(u), u, v, u * u, u * v, v * v]
+    if order == 3:
+        terms += [u * u * u, u * u * v, u * v * v, v * v * v]
+    return np.stack(terms, axis=1)
+
+
+def _flattened_page(warped, page_question_count):
+    """Undo paper curl, which no single perspective warp can do, or None.
+
+    The printed bubbles show how far each part of the page moved. A smooth
+    curve through them straightens the page. Each bubble may only match within
+    half the gap to its neighbour, so no answer can slide onto another.
+    """
+    centers = _academic_circle_centers(_soft_gray(warped))
+    if len(centers) < 12:
+        return None
+
+    best = None
+    for layout_fn in (_academic_answer_page_layout, _answer_page_layout):
+        grid = _bubble_grid_points(page_question_count, layout_fn).astype(np.float64)
+        guess = grid
+        fit = None
+        for _ in range(3):
+            nearest, reached = _nearest_bubbles(guess, centers)
+            if reached.sum() < max(12, 0.60 * len(grid)):
+                fit = None
+                break
+            order = 3 if reached.sum() >= 60 else 2
+            terms = _curve_terms(grid[reached], order)
+            targets = centers[nearest[reached]].astype(np.float64)
+            coefficients = np.linalg.lstsq(terms, targets, rcond=None)[0]
+            guess = _curve_terms(grid, order) @ coefficients
+            leftover = np.linalg.norm(terms @ coefficients - targets, axis=1)
+            fit = (int(reached.sum()), float(np.median(leftover)), coefficients, order)
+        if fit is not None and fit[1] <= 2.5 and (best is None or fit[0] > best[0]):
+            best = fit
+
+    if best is None:
+        return None
+
+    _, _, coefficients, order = best
+    # The curve is smooth, so a coarse map scaled up loses nothing.
+    step = 8
+    ys, xs = np.mgrid[0:OMR_CANONICAL_HEIGHT + step:step, 0:OMR_CANONICAL_WIDTH + step:step]
+    coarse = np.stack([xs.ravel(), ys.ravel()], axis=1).astype(np.float64)
+    moved = (_curve_terms(coarse, order) @ coefficients).reshape(xs.shape + (2,))
+    size = (OMR_CANONICAL_WIDTH, OMR_CANONICAL_HEIGHT)
+    return cv2.remap(
+        warped,
+        cv2.resize(moved[:, :, 0].astype(np.float32), size, interpolation=cv2.INTER_LINEAR),
+        cv2.resize(moved[:, :, 1].astype(np.float32), size, interpolation=cv2.INTER_LINEAR),
+        cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_REPLICATE,
+    )
+
+
+def _read_after_grid_failure(
+    warped, second_look, image_bytes, qr, page_questions, failure,
+):
+    """The bubbles missed the grid, so try the other ways to line them up.
+
+    Printed shapes can pass as corner marks and still let the QR decode, and
+    curled paper bends the grid. Every attempt must pass the same grid check.
+    """
+    if second_look is None:
+        second_look = _second_registration(image_bytes, qr, len(page_questions))
+
+    def attempts():
+        if second_look is not None:
+            yield second_look
+            yield _flattened_page(second_look, len(page_questions))
+        yield _flattened_page(warped, len(page_questions))
+
+    for view in attempts():
+        if view is None:
+            continue
+        try:
+            return _choose_academic_layout(_soft_gray(view), page_questions)
+        except AcademicOMRScanError as exc:
+            if exc.code not in GRID_ERROR_CODES:
+                raise
+    raise failure
+
+
+def _second_registration(image_bytes, qr, page_question_count):
+    """Re-place a page whose first alignment failed its checks, or None.
+
+    This time the printed bubbles must also sit near the answer grid, which
+    a slightly wrong alignment can pass the QR check without doing.
+    """
+    def bubbles_fit(warped):
+        return _bubbles_near_grid(warped, page_question_count)
+
+    image = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        return None
+    try:
+        warped, second_qr, _ = _registered_at_any_angle(image, bubbles_fit)
+    except AcademicOMRScanError:
+        return None
+    return warped if second_qr == qr else None
+
+
+def _registered_on_quarter_turns(image, rotations):
+    """`rotations` are quarter turns to try; the camera preview check limits
     them, while a final scan always tries all four.
     """
     marker_error = None
@@ -1332,11 +1594,6 @@ def scan_academic_omr_page(image_bytes, *, questions, registered=None):
         )
 
     warped, qr = registered or register_academic_paper(image_bytes)
-    if _academic_focus_score(warped) < 28.0:
-        raise AcademicOMRScanError(
-            'The answer area is too blurry. Hold steady and focus on the paper.',
-            code='ACADEMIC_IMAGE_BLURRY',
-        )
 
     if qr['total_pages'] != expected_total_pages:
         raise AcademicOMRScanError(
@@ -1351,11 +1608,21 @@ def scan_academic_omr_page(image_bytes, *, questions, registered=None):
             code='INVALID_PAGE',
         )
 
-    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
-    gray = cv2.GaussianBlur(gray, (3, 3), 0)
-
     page_start = (page_number - 1) * OMR_ITEMS_PER_PAGE
     page_questions = questions[page_start: page_start + OMR_ITEMS_PER_PAGE]
+
+    second_look = None
+    if _academic_focus_score(warped) < 28.0:
+        second_look = _second_registration(image_bytes, qr, len(page_questions))
+        if second_look is None or _academic_focus_score(second_look) < 28.0:
+            raise AcademicOMRScanError(
+                'The answer area is too blurry. Hold steady and focus on the paper.',
+                code='ACADEMIC_IMAGE_BLURRY',
+            )
+        warped = second_look
+
+    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
 
     answers = []
     issues = []
@@ -1366,7 +1633,14 @@ def scan_academic_omr_page(image_bytes, *, questions, registered=None):
     # geometry. Detect which grid actually matches the photographed sheet so a
     # 30-item legacy print does not become BLANK simply because the backend was
     # updated after it was printed.
-    layout_candidate = _choose_academic_layout(gray, page_questions)
+    try:
+        layout_candidate = _choose_academic_layout(gray, page_questions)
+    except AcademicOMRScanError as exc:
+        if exc.code not in GRID_ERROR_CODES:
+            raise
+        layout_candidate = _read_after_grid_failure(
+            warped, second_look, image_bytes, qr, page_questions, exc,
+        )
     thresholds = layout_candidate['thresholds']
 
     for local_index, question in enumerate(page_questions):
