@@ -172,10 +172,13 @@ class PlatformScanCamera extends ScanCameraController {
     required int maxEdge,
     required double quality,
   }) async {
-    if (!ready || _video.videoWidth == 0)
+    final frameWidth = _video.videoWidth;
+    final frameHeight = _video.videoHeight;
+    if (!ready || frameWidth == 0 || frameHeight == 0)
       throw StateError('Camera is not ready.');
-    final scale = math.min(1.0, maxEdge / math.max(width, height));
-    final w = (width * scale).round(), h = (height * scale).round();
+    // Phone rotation can change the stream dimensions after the camera opens.
+    final scale = math.min(1.0, maxEdge / math.max(frameWidth, frameHeight));
+    final w = (frameWidth * scale).round(), h = (frameHeight * scale).round();
     final sideways = turns.isOdd;
     final canvas = html.CanvasElement(
       width: sideways ? h : w,

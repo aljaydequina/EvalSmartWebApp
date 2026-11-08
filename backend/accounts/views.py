@@ -906,7 +906,7 @@ class AdminSendStudentAccountView(APIView):
 
         message = (
             f'Hello {full_name},\n\n'
-            'Your OptiQ student account is ready.\n\n'
+            'Your official MSEUF account is ready.\n\n'
             f'Name: {full_name}\n'
             f'Student Number: {user.student_number}\n'
             f'Student Portal Login: {user.school_email}\n'
@@ -921,7 +921,7 @@ class AdminSendStudentAccountView(APIView):
                 user.save(update_fields=['password'])
 
                 sent = send_mail(
-                    subject='Your OptiQ Student Account',
+                    subject='Your Official MSEUF Account',
                     message=message,
                     from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
                     recipient_list=[personal_email],

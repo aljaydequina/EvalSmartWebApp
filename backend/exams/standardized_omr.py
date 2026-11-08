@@ -188,14 +188,10 @@ def get_standardized_template(template_code):
 
 def _order_points(points):
     pts = np.asarray(points, dtype=np.float32)
-    sums = pts.sum(axis=1)
-    diffs = np.diff(pts, axis=1).reshape(-1)
-    return np.float32([
-        pts[np.argmin(sums)],
-        pts[np.argmin(diffs)],
-        pts[np.argmax(sums)],
-        pts[np.argmax(diffs)],
-    ])
+    centre = pts.mean(axis=0)
+    # Sum/difference extrema can select the same vertex twice at 45 degrees.
+    ordered = pts[np.argsort(np.arctan2(pts[:, 1] - centre[1], pts[:, 0] - centre[0]))]
+    return np.roll(ordered, -int(np.argmin(ordered.sum(axis=1))), axis=0)
 
 
 def _robust_linear_fit(independent, dependent, *, iterations=5):
@@ -446,12 +442,14 @@ def _detect_page_quad_legacy(image):
     image_area = float(image.shape[0] * image.shape[1])
     for contour in sorted(contours, key=cv2.contourArea, reverse=True):
         area = cv2.contourArea(contour)
-        if area < image_area * 0.30:
+        # A diagonal or off-centre page occupies less of the frame. Focus and
+        # the full bubble-template match still decide whether it is readable.
+        if area < image_area * 0.10:
             continue
 
         perimeter = cv2.arcLength(contour, True)
         approx = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
-        if len(approx) == 4:
+        if len(approx) == 4 and cv2.isContourConvex(approx):
             return _order_points(approx.reshape(4, 2))
 
     raise StandardizedOMRScanError(
@@ -1088,21 +1086,21 @@ def _scan_focus_score(gray):
 
 
 def _registered_standardized_image(image, template, rotations=(0, 1, 2, 3)):
-    """Try physical rotation without weakening the existing template guards.
+    """Find the page once, then test its four possible upright orientations.
 
-    `rotations` are quarter turns to try; the camera preview check limits
-    them, while a final scan always tries all four.
+    Cyclic corner assignments also cover diagonals where rotating the photo
+    and reordering extrema can miss one orientation. Template guards remain.
     """
     demo = _registered_demo_image(image, template)
     if demo is not None:
         return demo
+    page_corners = _detect_page_quad(image)
     best = None
     last_error = None
     for turns in rotations:
-        rotated = np.ascontiguousarray(np.rot90(image, turns))
         try:
-            source = _detect_page_quad(rotated)
-            warped = _warp_document(rotated, source)
+            source = np.roll(page_corners, -turns, axis=0)
+            warped = _warp_document(image, source)
             gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
             focus = _scan_focus_score(gray)
             if focus < MIN_FOCUS_SCORE:
@@ -1114,7 +1112,7 @@ def _registered_standardized_image(image, template, rotations=(0, 1, 2, 3)):
             centres = _detect_bubble_centres(gray)
             detected, matches = _detect_standardized_page(centres, template)
             candidate = (warped, gray, centres, detected, matches, focus,
-                         source / np.float32([rotated.shape[1], rotated.shape[0]]))
+                         source / np.float32([image.shape[1], image.shape[0]]))
             if best is None or matches[detected] > best[4][best[3]]:
                 best = candidate
             if matches[detected] >= MIN_TEMPLATE_MATCH:
@@ -1417,7 +1415,7 @@ def scan_standardized_omr_page(
         raise StandardizedOMRScanError(
             (
                 'The answer sheet could not be matched reliably. Keep the '
-                'complete page visible, upright in portrait orientation, '
+                'complete page and all answer bubbles visible, '
                 'and retake the image in good lighting.'
             ),
             code='LOW_TEMPLATE_MATCH',
@@ -1430,8 +1428,7 @@ def scan_standardized_omr_page(
         raise StandardizedOMRScanError(
             (
                 f'This appears to be Page {detected_page}, not Page '
-                f'{page_number}. Scan the correct page upright in portrait '
-                'orientation.'
+                f'{page_number}. Scan the correct page with all corners visible.'
             ),
             code='WRONG_STANDARDIZED_PAGE',
         )

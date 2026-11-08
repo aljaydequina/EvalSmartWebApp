@@ -84,7 +84,9 @@ extension _InstructorDashboardPreviews on _InstructorDashboardState {
   Widget _dashboardQuickActions(VoidCallback onSchedule) => Container(
     padding: const EdgeInsets.all(16),
     decoration: AdminDesign.panel,
-    child: Column(
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
@@ -124,6 +126,7 @@ extension _InstructorDashboardPreviews on _InstructorDashboardState {
           onTap: onSchedule,
         ),
       ],
+      ),
     ),
   );
 

@@ -58,7 +58,9 @@ def check_capture(image_bytes, *, mode, page_number=1, template_code='DAT_L2_FOR
                 raise ValueError('Invalid standardized page.')
             _, _, _, detected, matches, focus, corners = (
                 _registered_standardized_image(
-                    image, template, rotations=PREVIEW_ROTATIONS,
+                    # Unmarked sheets need all four orientations; unlike the
+                    # academic path they have no QR-led any-angle fallback.
+                    image, template, rotations=(0, 1, 2, 3),
                 )
             )
             if matches[detected] < MIN_TEMPLATE_MATCH:

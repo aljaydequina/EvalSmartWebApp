@@ -101,6 +101,14 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
 
   Widget _savedApplicantResultCard(Map<String, dynamic> result) {
     final status = _resultStatus(result);
+    final details = result['qualification_details'];
+    // Use this exam intake's application, never an alternative recommendation.
+    final programName = details is Map
+        ? details['program_name']?.toString().trim() ?? ''
+        : '';
+    final programCode = details is Map
+        ? details['program_code']?.toString().trim() ?? ''
+        : '';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -153,6 +161,13 @@ extension _ApplicantResultsActions on _ApplicantDashboardState {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          _sectionMetric(
+            'Program applied for',
+            programName.isEmpty
+                ? 'Program not available'
+                : programCode.isEmpty ? programName : '$programCode — $programName',
           ),
           const SizedBox(height: 16),
           _resultStatusBadge(status, demo: _isDemoResult(result)),

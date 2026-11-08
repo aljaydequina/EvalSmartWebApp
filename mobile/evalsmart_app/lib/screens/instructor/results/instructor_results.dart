@@ -936,7 +936,9 @@ extension _InstructorResultsActions on _InstructorDashboardState {
                       icon: Icons.fact_check_outlined,
                       title: 'Item Analysis',
                       subtitle:
-                          'Correct, incorrect, blank, answer distribution, and difficulty per item.',
+                          'Difficulty = correct responses ÷ recorded responses × 100, including blanks in the denominator. '
+                          'Easy: 75–100%; Moderate: 50–<75%; Difficult: <50%; No Data: no recorded responses. '
+                          'A higher percentage means an easier item.',
                     ),
                     const SizedBox(height: 10),
                     Container(
