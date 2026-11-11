@@ -812,6 +812,19 @@ def _choice_metrics(gray, centres, xs, y, centre_offset=None):
     return metrics, snapped_count
 
 
+def _metric_is_uneven_fill(metric):
+    # A substantial dark fill with a much lighter region needs review even
+    # when small capture/JPEG changes move it across the acceptance boundary.
+    # Require strong contrast as printed letters can survive morphology.
+    return (
+        metric['mean_drop'] >= 60.0
+        and metric['upper_drop'] >= 30.0
+        and metric['clean_coverage'] >= 0.60
+        and metric['largest_component'] >= 0.65
+        and metric['fill_uniformity'] < 0.80
+    )
+
+
 def _metric_is_real_mark(metric, mark_threshold):
     strong_coverage = (
         metric['clean_coverage'] >= MIN_CLEAN_COVERAGE
@@ -825,7 +838,8 @@ def _metric_is_real_mark(metric, mark_threshold):
     # Allow a heavily scribbled/filled mark even when the centre median is
     # slightly affected by glare, but never accept contrast alone.
     return (
-        metric['score'] >= mark_threshold
+        not _metric_is_uneven_fill(metric)
+        and metric['score'] >= mark_threshold
         and metric['upper_drop'] >= MIN_BROAD_DROP
         and metric['fill_uniformity'] >= MIN_FILL_UNIFORMITY
         and (
@@ -841,7 +855,7 @@ def _metric_is_real_mark(metric, mark_threshold):
 def _metric_is_weak_mark(metric):
     # Contrast from a printed letter alone must not create a review item.
     # A lighter but spatially broad response is retained for manual review.
-    return (
+    return _metric_is_uneven_fill(metric) or (
         metric['upper_drop'] >= MIN_WEAK_BROAD_DROP
         and metric['fill_uniformity'] >= MIN_FILL_UNIFORMITY
         and metric['mean_drop'] >= MIN_MEAN_DROP
@@ -1538,7 +1552,7 @@ def scan_standardized_omr_page(
                 3,
             ),
             'blank_ceiling': round(
-                float(thresholds['blank_ceiling']),
+                float(thresholds['blank_ceiling']), 
                 3,
             ),
         },
