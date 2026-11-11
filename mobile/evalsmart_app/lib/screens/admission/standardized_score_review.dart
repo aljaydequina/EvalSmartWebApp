@@ -336,7 +336,7 @@ class _StandardizedScoreReviewScreenState
                 border: Border.all(color: const Color(0xFFFDBA74)),
               ),
               child: const Text(
-                'There are UNCLEAR or MULTIPLE marks. Rescan the affected page before saving the final result.',
+                'UNCLEAR and MULTIPLE marks count as incorrect (0 points) and remain in the total. You may proceed and save; their review labels are retained.',
                 style: TextStyle(color: Color(0xFF9A3412)),
               ),
             ),
@@ -400,7 +400,6 @@ class _StandardizedScoreReviewScreenState
             child: ElevatedButton.icon(
               onPressed:
                   _saving ||
-                      reviewCount > 0 ||
                       (_isDemo && _preview?['can_save_final'] != true)
                   ? null
                   : _saveResult,

@@ -68,15 +68,16 @@ def add_demo_norms(exam, scoring):
         row.update(percentile=None, stanine=None)
     all_blank = (scoring.get('total_items', 0) > 0
                  and scoring.get('blank_count', 0) == scoring['total_items'])
-    if scoring.get('review_count', 0) > 0 or all_blank:
+    if all_blank:
         result['metrics_mode'] = 'demo_pending_scan'
         result['metrics_notice'] = (
             'DEMO ONLY: No filled answers were detected. If the sheet is shaded, '
-            'rescan it before reviewing simulated standard scores.' if all_blank else
-            'DEMO ONLY: Rescan UNCLEAR or MULTIPLE marks before calculating '
-            'simulated standard scores.'
+            'rescan it before reviewing simulated standard scores.'
         )
         return result
+
+    if scoring.get('review_count', 0):
+        result['metrics_notice'] += ' UNCLEAR and MULTIPLE items count as incorrect (0 points) and remain in the total.'
 
     stanines = []
     for row in result['section_scores']:
@@ -103,7 +104,7 @@ def complete_standardized_metrics(exam, scoring, metrics):
     if not simulated['can_save_final']:
         raise StandardizedScoringError(
             'Rescan the sheet before saving demo scores: no filled answers were '
-            'detected, or UNCLEAR/MULTIPLE marks remain.',
+            'detected.',
             code='DEMO_SCAN_REVIEW_REQUIRED',
         )
     # The JSON rows retain provenance even if the exam's answer key is renamed.

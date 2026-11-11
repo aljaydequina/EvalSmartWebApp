@@ -2305,12 +2305,6 @@ class AdmissionStandardizedResultSaveView(APIView):
                 required_sections=required_sections,
             )
 
-            if scoring['review_count'] > 0:
-                raise StandardizedScoringError(
-                    'Resolve or rescan all UNCLEAR/MULTIPLE marks before saving the final result.',
-                    code='STANDARDIZED_SCAN_REVIEW_REQUIRED',
-                )
-
             completed_sections, stanine_average, overall_stanine = (
                 complete_standardized_metrics(exam, scoring, metrics)
             )

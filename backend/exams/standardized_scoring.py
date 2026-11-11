@@ -211,6 +211,8 @@ def score_standardized_pages(exam, pages, required_sections=None):
     total_items = 0
     total_blank = 0
     total_review = 0
+    total_unclear = 0
+    total_multiple = 0
 
     for key_section in key_sections:
         normalized = _normalize(key_section['section_title'])
@@ -238,6 +240,9 @@ def score_standardized_pages(exam, pages, required_sections=None):
         blank_count = 0
         review_count = 0
         wrong_count = 0
+        unclear_items = []
+        multiple_count = 0
+        multiple_items = []
 
         for item_number, correct_answer in key_section['answers'].items():
             detected_answer = scanned['answers'].get(item_number)
@@ -257,8 +262,16 @@ def score_standardized_pages(exam, pages, required_sections=None):
             if status == 'OK' and options is not None and selected not in options:
                 raise StandardizedScoringError('Invalid detected bubble label; rescan the page.', code='INVALID_STANDARDIZED_SCAN')
 
-            if status in {'UNCLEAR', 'MULTIPLE'}:
+            if status == 'UNCLEAR':
+                # No guessed answer earns credit; retain the item for audit.
                 review_count += 1
+                wrong_count += 1
+                unclear_items.append({'item': item_number, 'status': 'UNCLEAR'})
+            elif status == 'MULTIPLE':
+                review_count += 1
+                multiple_count += 1
+                wrong_count += 1
+                multiple_items.append({'item': item_number, 'status': 'MULTIPLE'})
             elif selected is None or status == 'BLANK':
                 blank_count += 1
             elif selected == correct_answer:
@@ -281,12 +294,18 @@ def score_standardized_pages(exam, pages, required_sections=None):
             'blank_count': blank_count,
             'wrong_count': wrong_count,
             'review_count': review_count,
+            'unclear_count': len(unclear_items),
+            'unclear_items': unclear_items,
+            'multiple_count': multiple_count,
+            'multiple_items': multiple_items,
         })
 
         total_raw += raw_score
         total_items += item_count
         total_blank += blank_count
         total_review += review_count
+        total_unclear += len(unclear_items)
+        total_multiple += multiple_count
 
     return {
         'pages_received': page_numbers,
@@ -297,6 +316,8 @@ def score_standardized_pages(exam, pages, required_sections=None):
         'percentage': round((total_raw / total_items) * 100, 2) if total_items else 0.0,
         'blank_count': total_blank,
         'review_count': total_review,
+        'unclear_count': total_unclear,
+        'multiple_count': total_multiple,
     }
 
 
